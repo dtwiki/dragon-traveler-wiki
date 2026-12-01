@@ -14,7 +14,7 @@ import { LINK_BLOCK_RESET_STYLE } from '@/constants/styles';
 import RelicTypeTag from '@/features/wiki/relics/components/RelicTypeTag';
 import type { OracleScrollRef, Relic } from '@/features/wiki/relics/types';
 import { CARD_GRID_COLS } from '@/constants/ui';
-import { useGradientAccent } from '@/hooks';
+import { useAssetManifest, useGradientAccent } from '@/hooks';
 
 interface OracleScrollsTabProps {
   loading: boolean;
@@ -95,6 +95,7 @@ export default function OracleScrollsTab({
   relicsByOracle,
 }: OracleScrollsTabProps) {
   const { accent } = useGradientAccent();
+  const assetManifest = useAssetManifest();
   return (
     <ListPageShell
       loading={loading}
@@ -124,7 +125,9 @@ export default function OracleScrollsTab({
         <SimpleGrid cols={CARD_GRID_COLS} spacing="md">
           {pageItems.map((scroll) => {
             const items = relicsByOracle.get(scroll.slug) ?? [];
-            const videoSrc = getOracleScrollVideo(scroll.slug);
+            const videoSrc = assetManifest.loading
+              ? undefined
+              : getOracleScrollVideo(scroll.slug, assetManifest.data.assets);
             return (
               <InteractiveSurface
                 key={scroll.slug}

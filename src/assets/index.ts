@@ -172,9 +172,17 @@ export function getRelicIcon(
   return `${BASE}relic/${normalizeQualityKey(quality)}/${normalizeKey(name)}.png`;
 }
 
-export function getOracleScrollVideo(slug: string): string | undefined {
+/**
+ * Oracle scroll video URL, versioned from the asset manifest so a re-rendered
+ * video is not served from a cached copy of the previous one.
+ */
+export function getOracleScrollVideo(
+  slug: string,
+  assets?: Record<string, { sha256: string }>,
+): string | undefined {
   if (!slug) return undefined;
-  return `${BASE}relic/oracle_scroll/${slug}.mp4`;
+  const path = `relic/oracle_scroll/${slug}.mp4`;
+  return getVersionedAssetUrl(path, assets?.[path]);
 }
 
 // ── Resource ─────────────────────────────────────────────────────────────────
