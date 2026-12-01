@@ -23,6 +23,7 @@ import {
 } from '@/features/wiki/hooks/use-wiki-data';
 import {
   useAdjacentItems,
+  useAssetManifest,
   useDarkMode,
   useGradientAccent,
   useMobileTooltip,
@@ -62,6 +63,7 @@ export default function OracleScrollPage() {
   const { data: relics, loading, error, retry } = useRelics();
   const { data: changesData } = useRelicChanges();
   const { data: statusEffects } = useStatusEffects();
+  const assetManifest = useAssetManifest();
 
   // All distinct oracle scrolls, sorted by name
   const oracleScrolls = useMemo(() => {
@@ -164,7 +166,10 @@ export default function OracleScrollPage() {
     );
   }
 
-  const illustrationSrc = getOracleScrollVideo(currentScroll.slug);
+  // Wait for the manifest so the first request is already the versioned URL.
+  const illustrationSrc = assetManifest.loading
+    ? undefined
+    : getOracleScrollVideo(currentScroll.slug, assetManifest.data.assets);
 
   // Collect per-relic change histories to display alongside the scroll
   const relicHistories = scrollRelics
