@@ -24,6 +24,7 @@ export type RouteFallbackKind =
   | 'wyrmspell-list'
   | 'wyrm-list'
   | 'resource-list'
+  | 'cosmetic-list'
   | 'status-effect-list'
   | 'subclass-list'
   | 'gear-list'
@@ -99,6 +100,18 @@ export const ROUTE_CATALOG = [
       title: 'Character Details',
       description:
         'Detailed character page with kit analysis, recommended gear/artifacts, team role, and progression tips.',
+    },
+  },
+  {
+    id: 'cosmetics',
+    pattern: '/cosmetics',
+    fallback: 'cosmetic-list',
+    searchKeywords:
+      'cosmetics profile avatars avatar frames titles badges chat bubbles halos',
+    meta: {
+      title: 'Cosmetics',
+      description:
+        'Browse profile avatars, avatar frames, titles, badges, chat bubbles, and halos with how to unlock each one.',
     },
   },
   {

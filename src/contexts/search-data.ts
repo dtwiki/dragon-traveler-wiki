@@ -4,6 +4,7 @@ import type { Team } from '@/features/teams/types';
 import type { TierList } from '@/features/tier-list/types';
 import type { Artifact } from '@/features/wiki/artifacts/types';
 import type { Code } from '@/features/wiki/codes/types';
+import type { CosmeticSearchItem } from '@/features/wiki/cosmetics/types';
 import type { GameEvent } from '@/features/wiki/events/types';
 import type { Gear } from '@/features/wiki/gear/types';
 import type { Howlkin } from '@/features/wiki/howlkins/types';
@@ -23,6 +24,7 @@ export interface SearchDataContextValue {
   howlkins: Howlkin[];
   relics: Relic[];
   resources: Resource[];
+  cosmetics: CosmeticSearchItem[];
   statusEffects: StatusEffect[];
   subclasses: Subclass[];
   wyrms: Wyrm[];
@@ -44,6 +46,7 @@ export const SearchDataContext = createContext<SearchDataContextValue>({
   howlkins: [],
   relics: [],
   resources: [],
+  cosmetics: [],
   statusEffects: [],
   subclasses: [],
   wyrms: [],

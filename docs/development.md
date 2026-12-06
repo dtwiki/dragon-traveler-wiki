@@ -85,6 +85,7 @@ Data-fetching hooks for wiki entities live in `features/wiki/hooks/use-wiki-data
 | `/`                                                              | Home                                     |
 | `/artifacts` / `/artifacts/:name`                                | Artifact list / detail                   |
 | `/characters` / `/characters/:name`                              | Character list / detail                  |
+| `/cosmetics`                                                     | Profile cosmetics gallery                |
 | `/gear` / `/gear-sets/:setName`                                  | Gear list / gear set detail              |
 | `/relics` / `/oracle-scrolls/:scrollName`                        | Relic list / oracle scroll detail        |
 | `/howlkins` / `/howlkins/:allianceSlug`                          | Howlkin list / golden alliance detail    |

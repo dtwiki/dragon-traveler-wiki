@@ -196,6 +196,43 @@ export function getResourceIcon(
   return `${BASE}resource/${category.toLowerCase()}/${slug}.png`;
 }
 
+// ── Cosmetics ────────────────────────────────────────────────────────────────
+
+export function getAvatarIcon(slug: string): string {
+  return `${BASE}cosmetic/avatar/${slug}.png`;
+}
+
+/** Frame art is split into layers drawn behind and in front of the avatar. */
+export function getAvatarFrameLayers(slug: string): {
+  back: string;
+  front: string;
+} {
+  return {
+    back: `${BASE}cosmetic/avatar_frame/back/${slug}.png`,
+    front: `${BASE}cosmetic/avatar_frame/front/${slug}.png`,
+  };
+}
+
+/** A title is a base plate with an icon drawn over its left end. */
+export function getTitleLayers(slug: string): { base: string; icon: string } {
+  return {
+    base: `${BASE}cosmetic/title/base/${slug}.png`,
+    icon: `${BASE}cosmetic/title/icon/${slug}.png`,
+  };
+}
+
+export function getProfileBadgeImage(slug: string): string {
+  return `${BASE}cosmetic/badge/${slug}.png`;
+}
+
+export function getChatBubbleImage(slug: string): string {
+  return `${BASE}cosmetic/chat_bubble/${slug}.png`;
+}
+
+export function getHaloImage(slug: string): string {
+  return `${BASE}cosmetic/halo/${slug}.png`;
+}
+
 // ── Skill ────────────────────────────────────────────────────────────────────
 
 /** Build a Divinity choice icon path from its shared icon slug (a generic stat badge reused across many heroes' choices, not per-choice art). */
