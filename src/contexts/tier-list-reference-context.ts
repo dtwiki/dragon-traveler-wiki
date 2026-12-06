@@ -21,7 +21,10 @@ import {
   getTierListEntityType,
   type TierList as TierListType,
 } from '@/features/tier-list/types';
-import { loadSavedTierLists } from '@/features/tier-list/saved-tier-lists';
+import {
+  loadSavedTierLists,
+  SAVED_TIER_LISTS_CHANGED_EVENT,
+} from '@/features/tier-list/saved-tier-lists';
 
 /** Stored choice meaning "show no tiers"; no stored value means "follow the site default". */
 const NONE = '__none__';
@@ -110,10 +113,10 @@ export function TierListReferenceProvider({
     const handleStorage = (e: StorageEvent) => {
       if (e.key === STORAGE_KEY.TIER_LIST_MY_SAVED) refreshSaved();
     };
-    window.addEventListener('tier-list:saved-changed', refreshSaved);
+    window.addEventListener(SAVED_TIER_LISTS_CHANGED_EVENT, refreshSaved);
     window.addEventListener('storage', handleStorage);
     return () => {
-      window.removeEventListener('tier-list:saved-changed', refreshSaved);
+      window.removeEventListener(SAVED_TIER_LISTS_CHANGED_EVENT, refreshSaved);
       window.removeEventListener('storage', handleStorage);
     };
   }, [refreshSaved]);

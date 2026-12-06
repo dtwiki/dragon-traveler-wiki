@@ -12,7 +12,6 @@ interface UseSavedBuilderItemOptions<T extends SavedBuilderItem> {
   collectionLabel: string;
   hasSavedItem: (key: string) => boolean;
   saveItem: (key: string, item: T) => void;
-  onSaved?: () => void;
 }
 
 export function useSavedBuilderItem<T extends SavedBuilderItem>({
@@ -21,7 +20,6 @@ export function useSavedBuilderItem<T extends SavedBuilderItem>({
   collectionLabel,
   hasSavedItem,
   saveItem,
-  onSaved,
 }: UseSavedBuilderItemOptions<T>) {
   const [pendingOverwriteKey, setPendingOverwriteKey] = useState<string | null>(
     null,
@@ -30,7 +28,6 @@ export function useSavedBuilderItem<T extends SavedBuilderItem>({
   function save(key: string) {
     try {
       saveItem(key, withSavedTimestamp(item));
-      onSaved?.();
       showSuccessToast({
         title: 'Saved!',
         message: `"${key}" saved to ${collectionLabel}.`,

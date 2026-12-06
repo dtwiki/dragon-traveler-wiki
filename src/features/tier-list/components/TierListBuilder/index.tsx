@@ -146,8 +146,6 @@ export default function TierListBuilder({
     collectionLabel: 'My Saved Tier Lists',
     hasSavedItem: hasSavedTierList,
     saveItem: saveTierList,
-    onSaved: () =>
-      window.dispatchEvent(new CustomEvent('tier-list:saved-changed')),
   });
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),

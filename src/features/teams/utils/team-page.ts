@@ -11,11 +11,6 @@ export function hasTeamWyrmspells(team: Team): boolean {
   );
 }
 
-export function hasTeamBuilderDraft(storageKey: string): boolean {
-  if (typeof window === 'undefined') return false;
-  return Boolean(window.localStorage.getItem(storageKey));
-}
-
 export async function exportTeamCompositionAsImage(
   exportRef: RefObject<HTMLDivElement | null>,
   teamName: string,

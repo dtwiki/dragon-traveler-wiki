@@ -1,10 +1,7 @@
-import { useMemo } from 'react';
 import { useSearchParams } from 'react-router';
 import {
-  resolveEntityTabName,
   resolveTabParam,
   setDefaultOmittingSearchParam,
-  setEntitySearchParam,
 } from '@/utils/search-param-tabs';
 
 /**
@@ -31,31 +28,4 @@ export function useTabParam(
   }
 
   return [tab, setTab];
-}
-
-/**
- * Syncs an entity selection (by name) with a URL search parameter using slugs.
- * Matches the URL slug against items via toEntitySlug, falling back to the first item.
- *
- * @param paramName The search param key (e.g. 'list')
- * @param items     The list of entities with a `name` field to match against
- */
-export function useEntityTabParam(
-  paramName: string,
-  items: readonly { name: string }[],
-): [string | undefined, (name: string | null) => void] {
-  const [searchParams, setSearchParams] = useSearchParams();
-  const param = searchParams.get(paramName);
-
-  const activeValue = useMemo(() => {
-    return resolveEntityTabName(param, items);
-  }, [param, items]);
-
-  function setItem(name: string | null) {
-    setSearchParams((previous) =>
-      setEntitySearchParam(previous, paramName, name),
-    );
-  }
-
-  return [activeValue, setItem];
 }

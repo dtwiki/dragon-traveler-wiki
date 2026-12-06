@@ -42,6 +42,9 @@ const WyrmsListPage = lazy(() => import('@/pages/wyrms/ListPage'));
 const WyrmPage = lazy(() => import('@/pages/wyrms/DetailPage'));
 const TierList = lazy(() => import('@/pages/tier-list/Page'));
 const TierListPage = lazy(() => import('@/pages/tier-list/TierListPage'));
+const SavedTierListPage = lazy(
+  () => import('@/pages/tier-list/SavedTierListPage'),
+);
 const Teams = lazy(() => import('@/pages/teams/ListPage'));
 const TeamPage = lazy(() => import('@/pages/teams/TeamPage'));
 const SavedTeamPage = lazy(() => import('@/pages/teams/SavedTeamPage'));
@@ -407,6 +410,10 @@ export default function AppRoutes() {
         <Route path={ROUTE_PATH.wyrms} element={<WyrmsListPage />} />
         <Route path={ROUTE_PATH.wyrmDetail} element={<WyrmPage />} />
         <Route path={ROUTE_PATH.tierList} element={<TierList />} />
+        <Route
+          path={ROUTE_PATH.savedTierList}
+          element={<SavedTierListPage />}
+        />
         <Route path={ROUTE_PATH.tierListDetail} element={<TierListPage />} />
         <Route path={ROUTE_PATH.teams} element={<Teams />} />
         <Route path={ROUTE_PATH.savedTeam} element={<SavedTeamPage />} />

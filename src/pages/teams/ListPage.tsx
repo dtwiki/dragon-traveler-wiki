@@ -26,6 +26,7 @@ import {
   matchesTeamFilters,
   type TeamFilters,
 } from '@/features/teams/filters';
+import { getSavedBuilderItemKey } from '@/features/builders/saved-builder-item';
 import { loadSavedTeams, removeSavedTeam } from '@/features/teams/saved-teams';
 import type { Team } from '@/features/teams/types';
 import { useCharacterResolution } from '@/features/characters/hooks/use-character-resolution';
@@ -48,7 +49,6 @@ import {
   useSavedItemsForMode,
 } from '@/hooks/use-community-browse-state';
 import { getLatestTimestamp, parseTabMode } from '@/utils';
-import { toEntitySlug } from '@/utils/entity-slug';
 import { showErrorToast } from '@/utils/toast';
 import { retryFailedDataSources } from '@/utils/retry-failed-data-sources';
 import { Container, SegmentedControl, Stack } from '@mantine/core';
@@ -168,7 +168,7 @@ export default function Teams() {
 
   function deleteSavedTeam(name: string) {
     try {
-      removeSavedTeam(toEntitySlug(name));
+      removeSavedTeam(getSavedBuilderItemKey(name));
       setSavedTeams((prev) => prev.filter((team) => team.name !== name));
     } catch {
       showErrorToast({

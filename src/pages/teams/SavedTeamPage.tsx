@@ -5,6 +5,7 @@ import ConfirmActionModal from '@/components/ui/ConfirmActionModal';
 import EntityNotFound from '@/components/ui/EntityNotFound';
 import { DetailPageLoading } from '@/components/layout/PageLoadingSkeleton';
 import { STORAGE_KEY, PAGE_WIDTH } from '@/constants/ui';
+import { hasBuilderDraft } from '@/features/builders/builder-draft';
 import { useCharacterResolution } from '@/features/characters/hooks/use-character-resolution';
 import { useCharacters } from '@/features/characters/hooks/use-characters-data';
 import {
@@ -22,10 +23,8 @@ import { useTeamDetailData } from '@/features/teams/hooks/use-team-detail-data';
 import { getSavedTeam, removeSavedTeam } from '@/features/teams/saved-teams';
 import type { Team } from '@/features/teams/types';
 import { showErrorToast } from '@/utils/toast';
-import {
-  exportTeamCompositionAsImage,
-  hasTeamBuilderDraft,
-} from '@/features/teams/utils/team-page';
+import { exportTeamCompositionAsImage } from '@/features/teams/utils/team-page';
+import { SAVED_TEAMS_PATH } from '@/features/teams/utils/team-route';
 import { TeamHeroSection } from '@/features/teams/components/TeamHeroSection';
 import TeamDetailContent from '@/features/teams/components/TeamDetailContent';
 
@@ -86,7 +85,7 @@ export default function SavedTeamPage() {
         entityType="Saved Team"
         name={slug}
         backLabel="Back to Teams"
-        backPath="/teams"
+        backPath={SAVED_TEAMS_PATH}
       />
     );
   }
@@ -96,7 +95,7 @@ export default function SavedTeamPage() {
   };
 
   const requestLoadInBuilder = () => {
-    if (!hasTeamBuilderDraft(STORAGE_KEY.TEAMS_BUILDER_DRAFT)) {
+    if (!hasBuilderDraft(STORAGE_KEY.TEAMS_BUILDER_DRAFT)) {
       openInBuilder();
       return;
     }
@@ -106,7 +105,7 @@ export default function SavedTeamPage() {
   const handleDelete = () => {
     try {
       removeSavedTeam(slug);
-      navigate('/teams?mode=saved', { replace: true });
+      navigate(SAVED_TEAMS_PATH, { replace: true });
     } catch {
       showErrorToast({
         title: 'Could not delete team',

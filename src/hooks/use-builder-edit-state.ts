@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { hasBuilderDraft } from '@/features/builders/builder-draft';
 import type { Dispatch, SetStateAction } from 'react';
 import type { NavigateFunction } from 'react-router';
 import type { SetURLSearchParams } from 'react-router';
@@ -51,18 +52,13 @@ export function useBuilderEditState<T>({
     }
   }, [navigationInitialItem, navigate]);
 
-  function hasBuilderDraft() {
-    if (typeof window === 'undefined') return true;
-    return Boolean(window.localStorage.getItem(draftStorageKey));
-  }
-
   function openInBuilder(item: T) {
     setEditData(item);
     setSearchParams({ mode: 'builder' });
   }
 
   function requestEdit(item: T) {
-    if (!hasBuilderDraft()) {
+    if (!hasBuilderDraft(draftStorageKey)) {
       openInBuilder(item);
       return;
     }

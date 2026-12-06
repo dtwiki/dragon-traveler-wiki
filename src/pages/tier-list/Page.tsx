@@ -15,6 +15,7 @@ import {
 } from '@/components/layout/PageLoadingSkeleton';
 import ConfirmActionModal from '@/components/ui/ConfirmActionModal';
 import DataFetchError from '@/components/ui/DataFetchError';
+import { getSavedBuilderItemKey } from '@/features/builders/saved-builder-item';
 import { CONTENT_TYPE_OPTIONS } from '@/constants/content-types';
 import {
   BUILDER_SIDE_LAYOUT_CONTAINER_SIZE,
@@ -48,7 +49,6 @@ import {
   countActiveFilters,
   getPageSizeStorageKey,
   useBuilderEditState,
-  useDarkMode,
   useGradientAccent,
   useIsMobile,
   usePageSize,
@@ -62,13 +62,11 @@ import {
   useSavedItemsForMode,
 } from '@/hooks/use-community-browse-state';
 import { getLatestTimestamp, parseTabMode } from '@/utils';
-import { toEntitySlug } from '@/utils/entity-slug';
-import { downloadElementAsImage } from '@/utils/export-image';
 import { showErrorToast } from '@/utils/toast';
 import { retryFailedDataSources } from '@/utils/retry-failed-data-sources';
 import { Container, SegmentedControl, Stack } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
 
 const TIER_LISTS_PER_PAGE = 12;
@@ -149,11 +147,6 @@ export default function TierList() {
     storageKey: STORAGE_KEY.TIER_LIST_VIEW_MODE,
     defaultMode: 'grid',
   });
-  const [isCapturingTierList, setIsCapturingTierList] = useState<string | null>(
-    null,
-  );
-  const exportRefs = useRef<Map<string, HTMLDivElement>>(new Map());
-  const isDark = useDarkMode();
   const isMobile = useIsMobile();
   const { accent } = useGradientAccent();
   const {
@@ -260,9 +253,8 @@ export default function TierList() {
 
   function deleteSavedTierList(name: string) {
     try {
-      removeSavedTierList(toEntitySlug(name));
+      removeSavedTierList(getSavedBuilderItemKey(name));
       setSavedTierLists((prev) => prev.filter((t) => t.name !== name));
-      window.dispatchEvent(new CustomEvent('tier-list:saved-changed'));
     } catch {
       showErrorToast({
         title: 'Could not delete tier list',
@@ -335,28 +327,6 @@ export default function TierList() {
     JSON.stringify({ debouncedSearch, sort, viewFilters }),
   );
   const paginatedTierLists = filteredTierLists.slice(offset, offset + pageSize);
-
-  const handleRequestExport = useCallback(
-    async (name: string) => {
-      const el = exportRefs.current.get(name);
-      if (!el) return;
-      setIsCapturingTierList(name);
-      try {
-        await downloadElementAsImage(el, name, isDark);
-      } finally {
-        setIsCapturingTierList(null);
-      }
-    },
-    [isDark],
-  );
-
-  const exportRefCallback = useCallback(
-    (name: string, node: HTMLDivElement | null) => {
-      if (node) exportRefs.current.set(name, node);
-      else exportRefs.current.delete(name);
-    },
-    [],
-  );
 
   const filterControls = (mode === 'view' || mode === 'saved') && (
     <PageFilterHeaderControls
@@ -499,19 +469,15 @@ export default function TierList() {
               <TierListSavedTab
                 savedTierLists={savedTierLists}
                 filteredSavedTierLists={filteredSavedTierLists}
-                resolveTierEntryEntity={resolveTierEntryEntity}
+                charMap={charMap}
+                characterByIdentity={characterByIdentity}
                 viewMode={viewMode}
                 search={search}
                 onClearFilters={handleClearFilters}
                 onOpenFilters={toggleFilter}
                 onRequestEdit={requestEditTierList}
-                onRequestExport={handleRequestExport}
-                isExporting={isCapturingTierList}
-                exportRefCallback={exportRefCallback}
                 onRequestDelete={setPendingDeleteSavedTierList}
                 onGoToBuilder={() => setSearchParams({ mode: 'builder' })}
-                entityFilter={matchesEntityViewFilters}
-                hasEntityFilters={hasEntityFilters}
               />
             )}
 
