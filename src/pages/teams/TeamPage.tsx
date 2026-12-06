@@ -18,10 +18,8 @@ import {
   useStatusEffects,
   useWyrmspells,
 } from '@/features/wiki/hooks/use-wiki-data';
-import {
-  exportTeamCompositionAsImage,
-  hasTeamBuilderDraft,
-} from '@/features/teams/utils/team-page';
+import { hasBuilderDraft } from '@/features/builders/builder-draft';
+import { exportTeamCompositionAsImage } from '@/features/teams/utils/team-page';
 import {
   useDarkMode,
   useFactions,
@@ -119,7 +117,7 @@ export default function TeamPage() {
   };
 
   const requestEdit = () => {
-    if (hasTeamBuilderDraft(STORAGE_KEY.TEAMS_BUILDER_DRAFT)) {
+    if (hasBuilderDraft(STORAGE_KEY.TEAMS_BUILDER_DRAFT)) {
       setConfirmEditOpen(true);
       return;
     }

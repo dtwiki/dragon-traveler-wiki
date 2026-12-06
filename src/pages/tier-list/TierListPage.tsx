@@ -22,6 +22,7 @@ import {
   STORAGE_KEY,
   PAGE_WIDTH,
 } from '@/constants/ui';
+import { hasBuilderDraft } from '@/features/builders/builder-draft';
 import { useCharacterResolution } from '@/features/characters/hooks/use-character-resolution';
 import { useCharacters } from '@/features/characters/hooks/use-characters-data';
 import { getCharacterIdentityKey } from '@/features/characters/utils/character-route';
@@ -113,10 +114,7 @@ export default function TierListPage() {
   };
 
   const requestEdit = () => {
-    if (
-      typeof window !== 'undefined' &&
-      window.localStorage.getItem(STORAGE_KEY.TIER_LIST_BUILDER_DRAFT)
-    ) {
+    if (hasBuilderDraft(STORAGE_KEY.TIER_LIST_BUILDER_DRAFT)) {
       setConfirmEditOpen(true);
       return;
     }
@@ -215,7 +213,6 @@ export default function TierListPage() {
           <TierListContent
             tierList={tierList}
             resolveTierEntryEntity={resolveTierEntryEntity}
-            viewMode="grid"
             bylineActions={
               tierList.community && (
                 <CommunityActions

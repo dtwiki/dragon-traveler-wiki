@@ -36,7 +36,7 @@ export { useEffectiveNavLayout } from './use-effective-nav-layout';
 export { useNavBadgeCounts } from './use-nav-badge-counts';
 export { useSidebar } from './use-sidebar';
 export { applyDir, useSortState } from './use-sort';
-export { useEntityTabParam, useTabParam } from './use-tab-param';
+export { useTabParam } from './use-tab-param';
 export {
   useSearchParamFilter,
   useSearchParamText,

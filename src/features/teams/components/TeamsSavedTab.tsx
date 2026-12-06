@@ -24,7 +24,7 @@ import { getMinWidthStyle } from '@/constants/styles';
 import type { Character } from '@/features/characters/types';
 import { FACTION_SLUG_TO_NAME } from '@/types/faction';
 import type { Team } from '@/features/teams/types';
-import { toEntitySlug } from '@/utils/entity-slug';
+import { getSavedTeamRoutePath } from '@/features/teams/utils/team-route';
 import {
   getTeamBenchEntryName,
   getTeamBenchEntryQuality,
@@ -99,7 +99,7 @@ export default function TeamsSavedTab({
             team={team}
             charMap={charMap}
             characterByIdentity={characterByIdentity}
-            to={`/teams/saved/${toEntitySlug(team.name)}`}
+            to={getSavedTeamRoutePath(team)}
             actions={
               <EntityActionButtons
                 onEdit={() => onRequestEdit(team)}

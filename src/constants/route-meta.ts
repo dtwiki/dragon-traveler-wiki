@@ -276,6 +276,16 @@ export const ROUTE_CATALOG = [
     },
   },
   {
+    id: 'savedTierList',
+    pattern: '/tier-list/saved/:tierListSlug',
+    kind: 'detail',
+    meta: {
+      title: 'Saved Tier List',
+      description:
+        'View a saved custom tier list with its ranked entries and content type.',
+    },
+  },
+  {
     id: 'tierListDetail',
     pattern: '/tier-list/:tierListId/:tierListSlug',
     kind: 'detail',
