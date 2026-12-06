@@ -98,6 +98,22 @@ export const CHARACTER_GRID_COLS = {
   xl: 8,
 } as const;
 
+// Grid breakpoints for cosmetic gallery cards: compact square art, and wide
+// art such as titles and chat bubbles
+export const COSMETIC_GRID_COLS = {
+  base: 2,
+  xs: 3,
+  md: 4,
+  xl: 5,
+} as const;
+
+export const COSMETIC_WIDE_GRID_COLS = {
+  base: 1,
+  xs: 2,
+  md: 3,
+  xl: 4,
+} as const;
+
 // Grid breakpoints for builder character pools and tier rows
 export const BUILDER_GRID_COLS = {
   base: 4,
@@ -161,6 +177,9 @@ export const STORAGE_KEY = {
   NOBLE_PHANTASM_USAGE_CHARACTERS: 'noble-phantasms:usageCharacters',
   NOBLE_PHANTASM_USAGE_SEARCH: 'noble-phantasms:usageSearch',
   NOBLE_PHANTASM_USAGE_SORT: 'noble-phantasms:usageSort',
+  COSMETIC_VIEW_MODE: 'cosmetics:viewMode',
+  COSMETIC_FILTERS: 'cosmetics:filters',
+  COSMETIC_SORT: 'cosmetics:sort',
   RESOURCE_VIEW_MODE: 'resources:viewMode',
   RESOURCE_FILTERS: 'resources:filters',
   SUBCLASS_VIEW_MODE: 'subclasses:viewMode',

@@ -1,16 +1,24 @@
 import {
   getArtifactIcon,
+  getAvatarFrameLayers,
+  getAvatarIcon,
+  getChatBubbleImage,
   getGearIcon,
+  getHaloImage,
   getHowlkinIcon,
   getNoblePhantasmIcon,
+  getProfileBadgeImage,
   getRelicIcon,
   getResourceIcon,
   getStatusEffectIcon,
   getSubclassIcon,
+  getTitleLayers,
   getWyrmPortrait,
   getWyrmspellIcon,
 } from '@/assets';
 import { normalizeContentType } from '@/constants/content-types';
+import type { CosmeticTabId } from '@/features/wiki/cosmetics/types';
+import { COSMETIC_TABS } from '@/features/wiki/cosmetics/utils';
 import type { SearchDataContextValue } from '@/contexts/search-data';
 import {
   buildCharacterByIdentityMap,
@@ -47,6 +55,7 @@ export type SearchResultType =
   | 'artifact'
   | 'character'
   | 'code'
+  | 'cosmetic'
   | 'event'
   | 'gear'
   | 'howlkin'
@@ -79,6 +88,7 @@ export const SEARCH_CATEGORY_LABELS: Record<SearchResultType, string> = {
   artifact: 'Artifacts',
   character: 'Characters',
   code: 'Codes',
+  cosmetic: 'Cosmetics',
   event: 'Events',
   gear: 'Gear',
   howlkin: 'Howlkins',
@@ -123,6 +133,19 @@ function createSearchAdapter<T>(
         .map(({ item }) => toResult(item)),
   };
 }
+
+const COSMETIC_SEARCH_IMAGE: Record<CosmeticTabId, (slug: string) => string> = {
+  avatars: getAvatarIcon,
+  frames: (slug) => getAvatarFrameLayers(slug).back,
+  titles: (slug) => getTitleLayers(slug).icon,
+  badges: getProfileBadgeImage,
+  'chat-bubbles': getChatBubbleImage,
+  halos: getHaloImage,
+};
+
+const COSMETIC_NOUN = Object.fromEntries(
+  COSMETIC_TABS.map((tab) => [tab.id, tab.noun]),
+) as Record<CosmeticTabId, string>;
 
 const PAGE_ADAPTER = createSearchAdapter(
   SEARCH_PAGES,
@@ -302,6 +325,25 @@ export function buildSearchRegistry(
         icon:
           getResourceIcon(resource.slug, resource.category) ?? IoCubeOutline,
         color: 'teal',
+      }),
+    ),
+    createSearchAdapter(
+      data.cosmetics,
+      {
+        keys: [
+          { name: 'name', weight: 2 },
+          { name: 'description', weight: 0.5 },
+        ],
+        threshold: 0.3,
+      },
+      5,
+      (cosmetic) => ({
+        type: 'cosmetic',
+        title: cosmetic.name,
+        subtitle: COSMETIC_NOUN[cosmetic.tab],
+        path: searchPath('/cosmetics', cosmetic.name, { tab: cosmetic.tab }),
+        icon: COSMETIC_SEARCH_IMAGE[cosmetic.tab](cosmetic.slug),
+        color: 'pink',
       }),
     ),
     createSearchAdapter(

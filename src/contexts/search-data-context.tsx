@@ -4,6 +4,7 @@ import { useTierListsFull } from '@/features/tier-list/hooks/use-tier-list-data'
 import {
   useArtifacts,
   useCodes,
+  useCosmeticSearchItems,
   useEvents,
   useGear,
   useHowlkins,
@@ -26,6 +27,7 @@ export function SearchDataProvider({ children }: { children: ReactNode }) {
   const howlkinResult = useHowlkins();
   const relicResult = useRelics();
   const resourceResult = useResources();
+  const cosmeticResult = useCosmeticSearchItems();
   const statusEffectResult = useStatusEffects();
   const subclassResult = useSubclasses();
   const wyrmspellResult = useWyrmspells();
@@ -44,6 +46,7 @@ export function SearchDataProvider({ children }: { children: ReactNode }) {
     howlkinResult.loading ||
     relicResult.loading ||
     resourceResult.loading ||
+    cosmeticResult.loading ||
     statusEffectResult.loading ||
     subclassResult.loading ||
     wyrmspellResult.loading ||
@@ -61,6 +64,7 @@ export function SearchDataProvider({ children }: { children: ReactNode }) {
   const howlkins = howlkinResult.data;
   const relics = relicResult.data;
   const resources = resourceResult.data;
+  const cosmetics = cosmeticResult.data;
   const statusEffects = statusEffectResult.data;
   const subclasses = subclassResult.data;
   const wyrmspells = wyrmspellResult.data;
@@ -80,6 +84,7 @@ export function SearchDataProvider({ children }: { children: ReactNode }) {
       howlkins,
       relics,
       resources,
+      cosmetics,
       statusEffects,
       subclasses,
       wyrms,
@@ -98,6 +103,7 @@ export function SearchDataProvider({ children }: { children: ReactNode }) {
         howlkinResult.error,
         relicResult.error,
         resourceResult.error,
+        cosmeticResult.error,
         statusEffectResult.error,
         subclassResult.error,
         wyrmspellResult.error,
@@ -117,6 +123,7 @@ export function SearchDataProvider({ children }: { children: ReactNode }) {
       howlkins,
       relics,
       resources,
+      cosmetics,
       statusEffects,
       subclasses,
       wyrms,
@@ -134,6 +141,7 @@ export function SearchDataProvider({ children }: { children: ReactNode }) {
       howlkinResult.error,
       relicResult.error,
       resourceResult.error,
+      cosmeticResult.error,
       statusEffectResult.error,
       subclassResult.error,
       wyrmspellResult.error,

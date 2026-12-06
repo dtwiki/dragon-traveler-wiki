@@ -1,4 +1,15 @@
 import type { Artifact } from '@/features/wiki/artifacts/types';
+import type {
+  Avatar,
+  AvatarFrame,
+  ChatBubble,
+  CosmeticBase,
+  CosmeticSearchItem,
+  CosmeticTabId,
+  Halo,
+  ProfileBadge,
+  Title,
+} from '@/features/wiki/cosmetics/types';
 import type { GameEvent } from '@/features/wiki/events/types';
 import type { Gear, GearSet } from '@/features/wiki/gear/types';
 import type { GoldenAlliance, Howlkin } from '@/features/wiki/howlkins/types';
@@ -137,6 +148,77 @@ export function useCodes() {
 export function useResources() {
   const path = useLocalePath('resources.json');
   return useEntityArray<Resource>(path);
+}
+
+export function useAvatars() {
+  const path = useLocalePath('avatars.json');
+  return useEntityArray<Avatar>(path);
+}
+
+export function useAvatarFrames() {
+  const path = useLocalePath('avatar-frames.json');
+  return useEntityArray<AvatarFrame>(path);
+}
+
+export function useTitles() {
+  const path = useLocalePath('titles.json');
+  return useEntityArray<Title>(path);
+}
+
+export function useProfileBadges() {
+  const path = useLocalePath('badges.json');
+  return useEntityArray<ProfileBadge>(path);
+}
+
+export function useChatBubbles() {
+  const path = useLocalePath('chat-bubbles.json');
+  return useEntityArray<ChatBubble>(path);
+}
+
+export function useHalos() {
+  const path = useLocalePath('halos.json');
+  return useEntityArray<Halo>(path);
+}
+
+/** Every cosmetic type in one list, for global search. */
+export function useCosmeticSearchItems() {
+  const avatars = useAvatars();
+  const frames = useAvatarFrames();
+  const titles = useTitles();
+  const badges = useProfileBadges();
+  const chatBubbles = useChatBubbles();
+  const halos = useHalos();
+  const data = useMemo(() => {
+    const byTab: [CosmeticTabId, CosmeticBase[]][] = [
+      ['avatars', avatars.data],
+      ['frames', frames.data],
+      ['titles', titles.data],
+      ['badges', badges.data],
+      ['chat-bubbles', chatBubbles.data],
+      ['halos', halos.data],
+    ];
+    return byTab.flatMap(([tab, items]) =>
+      items.map(({ slug, name, description }): CosmeticSearchItem => ({
+        tab,
+        slug,
+        name,
+        description,
+      })),
+    );
+  }, [
+    avatars.data,
+    frames.data,
+    titles.data,
+    badges.data,
+    chatBubbles.data,
+    halos.data,
+  ]);
+  const results = [avatars, frames, titles, badges, chatBubbles, halos];
+  return {
+    data,
+    loading: results.some((result) => result.loading),
+    error: results.find((result) => result.error)?.error ?? null,
+  };
 }
 
 export function useUsefulLinks() {

@@ -13,7 +13,12 @@ import {
 } from '@/components/layout/PageLoadingSkeleton';
 import { Container, Group, Skeleton, Stack } from '@mantine/core';
 import { getRouteFallbackKind, ROUTE_PATH } from '@/constants/route-meta';
-import { CODE_GRID_COLS, STORAGE_KEY, PAGE_WIDTH } from '@/constants/ui';
+import {
+  CODE_GRID_COLS,
+  COSMETIC_GRID_COLS,
+  STORAGE_KEY,
+  PAGE_WIDTH,
+} from '@/constants/ui';
 import { getInitialViewMode, type ViewMode } from '@/hooks/use-filters';
 import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes, useLocation, useParams } from 'react-router';
@@ -34,6 +39,7 @@ const NoblePhantasmPage = lazy(
   () => import('@/pages/noble-phantasms/DetailPage'),
 );
 const Resources = lazy(() => import('@/pages/resources/Page'));
+const Cosmetics = lazy(() => import('@/pages/cosmetics/Page'));
 const Subclasses = lazy(() => import('@/pages/subclasses/ListPage'));
 const StatusEffects = lazy(() => import('@/pages/status-effects/ListPage'));
 const DragonSpells = lazy(() => import('@/pages/wyrmspells/ListPage'));
@@ -177,6 +183,20 @@ function RouteFallback() {
         storageKey={STORAGE_KEY.RESOURCE_VIEW_MODE}
         defaultViewMode="list"
       />
+    );
+  }
+
+  if (fallbackKind === 'cosmetic-list') {
+    return (
+      <ListRouteLoading tabs={6}>
+        <ViewModeLoading
+          viewMode={getInitialViewMode(STORAGE_KEY.COSMETIC_VIEW_MODE, 'grid')}
+          listType="table"
+          gridCols={COSMETIC_GRID_COLS}
+          withToolbar
+          showPagination
+        />
+      </ListRouteLoading>
     );
   }
 
@@ -385,6 +405,7 @@ export default function AppRoutes() {
         <Route path={ROUTE_PATH.artifactDetail} element={<ArtifactPage />} />
         <Route path={ROUTE_PATH.characters} element={<Characters />} />
         <Route path={ROUTE_PATH.characterDetail} element={<CharacterPage />} />
+        <Route path={ROUTE_PATH.cosmetics} element={<Cosmetics />} />
         <Route path={ROUTE_PATH.gear} element={<GearPage />} />
         <Route path={ROUTE_PATH.gearSetDetail} element={<GearSetPage />} />
         <Route path={ROUTE_PATH.relics} element={<RelicPage />} />
