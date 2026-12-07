@@ -277,6 +277,11 @@ export function getBossSkillIcon(icon: string): string {
   return `${BASE}boss/skill/${icon}.png`;
 }
 
+/** Stat and skill node icons; subclass nodes use {@link getSubclassIcon}. */
+export function getTalentNodeIcon(icon: string): string {
+  return `${BASE}talent_tree/${icon}.png`;
+}
+
 // ── Banner ───────────────────────────────────────────────────────────────────
 
 /** Banner posters are named by the banner's `poster`, which reruns share. */
