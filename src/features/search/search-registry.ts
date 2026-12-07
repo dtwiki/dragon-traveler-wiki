@@ -3,6 +3,7 @@ import {
   getAvatarFrameLayers,
   getAvatarIcon,
   getChatBubbleImage,
+  getChatStickerImage,
   getGearIcon,
   getHaloImage,
   getHowlkinIcon,
@@ -147,6 +148,7 @@ const COSMETIC_SEARCH_IMAGE: Record<CosmeticTabId, (slug: string) => string> = {
   badges: getProfileBadgeImage,
   'chat-bubbles': getChatBubbleImage,
   halos: getHaloImage,
+  stickers: getChatStickerImage,
 };
 
 const COSMETIC_NOUN = Object.fromEntries(

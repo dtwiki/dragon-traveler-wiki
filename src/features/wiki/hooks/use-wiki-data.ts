@@ -3,6 +3,7 @@ import type {
   Avatar,
   AvatarFrame,
   ChatBubble,
+  ChatSticker,
   CosmeticBase,
   CosmeticSearchItem,
   CosmeticTabId,
@@ -194,6 +195,11 @@ export function useHalos() {
   return useEntityArray<Halo>(path);
 }
 
+export function useChatStickers() {
+  const path = useLocalePath('chat-stickers.json');
+  return useEntityArray<ChatSticker>(path);
+}
+
 /** Every cosmetic type in one list, for global search. */
 export function useCosmeticSearchItems() {
   const avatars = useAvatars();
@@ -202,21 +208,23 @@ export function useCosmeticSearchItems() {
   const badges = useProfileBadges();
   const chatBubbles = useChatBubbles();
   const halos = useHalos();
+  const stickers = useChatStickers();
   const data = useMemo(() => {
-    const byTab: [CosmeticTabId, CosmeticBase[]][] = [
+    const byTab: [CosmeticTabId, Pick<CosmeticBase, 'slug' | 'name'>[]][] = [
       ['avatars', avatars.data],
       ['frames', frames.data],
       ['titles', titles.data],
       ['badges', badges.data],
       ['chat-bubbles', chatBubbles.data],
       ['halos', halos.data],
+      ['stickers', stickers.data],
     ];
     return byTab.flatMap(([tab, items]) =>
-      items.map(({ slug, name, description }): CosmeticSearchItem => ({
+      items.map((item): CosmeticSearchItem => ({
         tab,
-        slug,
-        name,
-        description,
+        slug: item.slug,
+        name: item.name,
+        description: 'description' in item ? String(item.description) : '',
       })),
     );
   }, [
@@ -226,8 +234,17 @@ export function useCosmeticSearchItems() {
     badges.data,
     chatBubbles.data,
     halos.data,
+    stickers.data,
   ]);
-  const results = [avatars, frames, titles, badges, chatBubbles, halos];
+  const results = [
+    avatars,
+    frames,
+    titles,
+    badges,
+    chatBubbles,
+    halos,
+    stickers,
+  ];
   return {
     data,
     loading: results.some((result) => result.loading),

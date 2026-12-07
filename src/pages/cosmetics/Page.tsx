@@ -18,6 +18,7 @@ import {
   COSMETIC_WIDE_GRID_COLS,
   PAGE_WIDTH,
 } from '@/constants/ui';
+import ChatStickerTab from '@/features/wiki/cosmetics/components/ChatStickerTab';
 import CosmeticAvatar from '@/features/wiki/cosmetics/components/CosmeticAvatar';
 import CosmeticTab from '@/features/wiki/cosmetics/components/CosmeticTab';
 import CosmeticTitle from '@/features/wiki/cosmetics/components/CosmeticTitle';
@@ -37,6 +38,7 @@ import {
   useAvatarFrames,
   useAvatars,
   useChatBubbles,
+  useChatStickers,
   useHalos,
   useProfileBadges,
   useTitles,
@@ -101,15 +103,18 @@ export default function CosmeticsPage() {
   const badges = useProfileBadges();
   const chatBubbles = useChatBubbles();
   const halos = useHalos();
+  const stickers = useChatStickers();
 
-  const results: Record<CosmeticTabId, { data: CosmeticBase[] }> = {
-    avatars,
-    frames,
-    titles,
-    badges,
-    'chat-bubbles': chatBubbles,
-    halos,
-  };
+  const results: Record<CosmeticTabId, { data: { last_updated?: number }[] }> =
+    {
+      avatars,
+      frames,
+      titles,
+      badges,
+      'chat-bubbles': chatBubbles,
+      halos,
+      stickers,
+    };
   const active = TABS.find((tab) => tab.id === activeTab) ?? TABS[0];
   const activeData = results[active.id].data;
   const mostRecentUpdate = useMemo(
@@ -145,7 +150,7 @@ export default function CosmeticsPage() {
         <ListPageHeader
           title="Cosmetics"
           timestamp={mostRecentUpdate}
-          description="Profile avatars, frames, titles, badges, chat bubbles and halos, shown as static art."
+          description="Profile avatars, frames, titles, badges, chat bubbles, halos and chat stickers, shown as static art."
         >
           <Group gap="xs">
             <ExportButton data={activeData} filename={`${active.id}.json`} />
@@ -303,6 +308,15 @@ export default function CosmeticsPage() {
                   loading="lazy"
                 />
               )}
+            />
+          </Tabs.Panel>
+
+          <Tabs.Panel value="stickers" pt="md">
+            <ChatStickerTab
+              items={stickers.data}
+              loading={stickers.loading}
+              error={stickers.error}
+              onRetry={stickers.retry}
             />
           </Tabs.Panel>
         </Tabs>

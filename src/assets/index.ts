@@ -233,6 +233,10 @@ export function getHaloImage(slug: string): string {
   return `${BASE}cosmetic/halo/${slug}.png`;
 }
 
+export function getChatStickerImage(slug: string): string {
+  return `${BASE}chat_sticker/${slug}.png`;
+}
+
 // ── Banner ───────────────────────────────────────────────────────────────────
 
 /** Banner posters are named by the banner's `poster`, which reruns share. */
