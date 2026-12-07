@@ -4,14 +4,19 @@ import type {
   AvatarFrame,
   ChatBubble,
   ChatSticker,
-  CosmeticBase,
+  CollectibleBase,
   CosmeticSearchItem,
   CosmeticTabId,
+  GuildEmblem,
   Halo,
+  LobbyTheme,
   ProfileBadge,
+  StewardSkin,
   Title,
+  Wallpaper,
 } from '@/features/wiki/cosmetics/types';
 import type { GameEvent } from '@/features/wiki/events/types';
+import type { MusicTrack } from '@/features/wiki/music/types';
 import type {
   LoreChapter,
   LoreDate,
@@ -200,6 +205,31 @@ export function useChatStickers() {
   return useEntityArray<ChatSticker>(path);
 }
 
+export function useWallpapers() {
+  const path = useLocalePath('wallpapers.json');
+  return useEntityArray<Wallpaper>(path);
+}
+
+export function useLobbyThemes() {
+  const path = useLocalePath('lobby-themes.json');
+  return useEntityArray<LobbyTheme>(path);
+}
+
+export function useStewardSkins() {
+  const path = useLocalePath('steward-skins.json');
+  return useEntityArray<StewardSkin>(path);
+}
+
+export function useGuildEmblems() {
+  const path = useLocalePath('guild-emblems.json');
+  return useEntityArray<GuildEmblem>(path);
+}
+
+export function useMusicTracks() {
+  const path = useLocalePath('music.json');
+  return useEntityArray<MusicTrack>(path);
+}
+
 /** Every cosmetic type in one list, for global search. */
 export function useCosmeticSearchItems() {
   const avatars = useAvatars();
@@ -209,8 +239,15 @@ export function useCosmeticSearchItems() {
   const chatBubbles = useChatBubbles();
   const halos = useHalos();
   const stickers = useChatStickers();
+  const wallpapers = useWallpapers();
+  const lobbyThemes = useLobbyThemes();
+  const stewardSkins = useStewardSkins();
+  const guildEmblems = useGuildEmblems();
   const data = useMemo(() => {
-    const byTab: [CosmeticTabId, Pick<CosmeticBase, 'slug' | 'name'>[]][] = [
+    const byTab: [
+      CosmeticTabId,
+      Pick<CollectibleBase, 'slug' | 'name' | 'description'>[],
+    ][] = [
       ['avatars', avatars.data],
       ['frames', frames.data],
       ['titles', titles.data],
@@ -218,13 +255,17 @@ export function useCosmeticSearchItems() {
       ['chat-bubbles', chatBubbles.data],
       ['halos', halos.data],
       ['stickers', stickers.data],
+      ['wallpapers', wallpapers.data],
+      ['lobby-themes', lobbyThemes.data],
+      ['steward-skins', stewardSkins.data],
+      ['guild-emblems', guildEmblems.data],
     ];
     return byTab.flatMap(([tab, items]) =>
-      items.map((item): CosmeticSearchItem => ({
+      items.map(({ slug, name, description }): CosmeticSearchItem => ({
         tab,
-        slug: item.slug,
-        name: item.name,
-        description: 'description' in item ? String(item.description) : '',
+        slug,
+        name,
+        description: description ?? '',
       })),
     );
   }, [
@@ -235,6 +276,10 @@ export function useCosmeticSearchItems() {
     chatBubbles.data,
     halos.data,
     stickers.data,
+    wallpapers.data,
+    lobbyThemes.data,
+    stewardSkins.data,
+    guildEmblems.data,
   ]);
   const results = [
     avatars,
@@ -244,6 +289,10 @@ export function useCosmeticSearchItems() {
     chatBubbles,
     halos,
     stickers,
+    wallpapers,
+    lobbyThemes,
+    stewardSkins,
+    guildEmblems,
   ];
   return {
     data,

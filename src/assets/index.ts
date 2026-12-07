@@ -237,6 +237,31 @@ export function getChatStickerImage(slug: string): string {
   return `${BASE}chat_sticker/${slug}.png`;
 }
 
+export function getWallpaperImage(slug: string): string {
+  return `${BASE}cosmetic/wallpaper/${slug}.png`;
+}
+
+export function getLobbyThemeImage(slug: string): string {
+  return `${BASE}cosmetic/lobby_theme/${slug}.png`;
+}
+
+export function getStewardSkinImage(slug: string): string {
+  return `${BASE}cosmetic/steward_skin/${slug}.png`;
+}
+
+export function getGuildEmblemImage(slug: string): string {
+  return `${BASE}cosmetic/guild_emblem/${slug}.png`;
+}
+
+export function getMusicCover(slug: string): string {
+  return `${BASE}music/cover/${slug}.png`;
+}
+
+/** One pass of the track's seamless in-game loop. */
+export function getMusicTrack(slug: string): string {
+  return `${BASE}music/${slug}.m4a`;
+}
+
 // ── Banner ───────────────────────────────────────────────────────────────────
 
 /** Banner posters are named by the banner's `poster`, which reruns share. */

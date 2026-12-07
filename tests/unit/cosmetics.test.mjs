@@ -129,3 +129,29 @@ test('filterChatStickers matches the name within the chosen kind', () => {
   ]);
   assert.deepEqual(slugs(filterChatStickers(stickers, 'sorrow', 'emoji')), []);
 });
+
+test('matchesCosmeticFilters handles collectibles without description or hidden', () => {
+  const wallpaper = {
+    slug: 'showtime_68',
+    name: 'Showtime',
+    unlock: 'Event - Buff 101 Limited Unlock',
+    animated: true,
+    last_updated: 0,
+  };
+  const filters = (overrides) => ({ ...EMPTY_COSMETIC_FILTERS, ...overrides });
+  assert.equal(
+    matchesCosmeticFilters(wallpaper, filters({ search: 'buff' })),
+    true,
+  );
+  assert.equal(
+    matchesCosmeticFilters(wallpaper, filters({ search: 'gone' })),
+    false,
+  );
+  assert.equal(
+    matchesCosmeticFilters(
+      wallpaper,
+      filters({ visibility: ['In collection'] }),
+    ),
+    true,
+  );
+});

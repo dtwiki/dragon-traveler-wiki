@@ -4,7 +4,7 @@ import type {
   AvatarKind,
   ChatSticker,
   ChatStickerKind,
-  CosmeticBase,
+  CollectibleBase,
   CosmeticTabId,
 } from './types.ts';
 
@@ -20,6 +20,10 @@ export const COSMETIC_TABS: readonly {
   { id: 'chat-bubbles', label: 'Chat Bubbles', noun: 'chat bubble' },
   { id: 'halos', label: 'Halos', noun: 'halo' },
   { id: 'stickers', label: 'Chat Stickers', noun: 'chat sticker' },
+  { id: 'wallpapers', label: 'Wallpapers', noun: 'wallpaper' },
+  { id: 'lobby-themes', label: 'Lobby Themes', noun: 'lobby theme' },
+  { id: 'steward-skins', label: 'Steward Skins', noun: 'steward skin' },
+  { id: 'guild-emblems', label: 'Guild Emblems', noun: 'guild emblem' },
 ];
 
 /** The avatar every player starts with, used to preview frames. */
@@ -58,7 +62,7 @@ export const EMPTY_COSMETIC_FILTERS: CosmeticFilters = {
   visibility: [],
 };
 
-type FilterableCosmetic = CosmeticBase & { kind?: AvatarKind };
+type FilterableCosmetic = CollectibleBase & { kind?: AvatarKind };
 
 export function matchesCosmeticFilters(
   item: FilterableCosmetic,
@@ -70,7 +74,7 @@ export function matchesCosmeticFilters(
     : 'In collection';
   return (
     (!query ||
-      [item.name, item.description, item.unlock ?? ''].some((text) =>
+      [item.name, item.description ?? '', item.unlock ?? ''].some((text) =>
         text.toLocaleLowerCase().includes(query),
       )) &&
     (filters.qualities.length === 0 ||
@@ -87,8 +91,8 @@ export function matchesCosmeticFilters(
  * which already groups tiers of a series together.
  */
 export function compareCosmetics(
-  left: CosmeticBase,
-  right: CosmeticBase,
+  left: CollectibleBase,
+  right: CollectibleBase,
   column: string | null,
   direction: 'asc' | 'desc',
 ): number {
@@ -126,7 +130,7 @@ export function filterChatStickers(
 }
 
 /** True when the game schedules the item for a day after `today` (YYYY-MM-DD). */
-export function isUpcoming(item: CosmeticBase, today: string): boolean {
+export function isUpcoming(item: CollectibleBase, today: string): boolean {
   return item.release_date !== undefined && item.release_date > today;
 }
 
