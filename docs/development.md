@@ -98,6 +98,7 @@ Data-fetching hooks for wiki entities live in `features/wiki/hooks/use-wiki-data
 | `/wyrms` / `/wyrms/:name`                                        | Wyrm list / detail                       |
 | `/wyrmspells` / `/wyrmspells/:name`                              | Wyrmspell list / detail                  |
 | `/subclasses`                                                    | Subclass list                            |
+| `/talent-trees`                                                  | Class talent trees                       |
 | `/status-effects`                                                | Status effects list                      |
 | `/resources`                                                     | Resources directory                      |
 | `/toolbox/useful-links`                                          | Community links directory                |

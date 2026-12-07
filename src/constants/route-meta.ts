@@ -290,6 +290,17 @@ export const ROUTE_CATALOG = [
     },
   },
   {
+    id: 'talentTrees',
+    pattern: '/talent-trees',
+    searchKeywords:
+      'talent trees class talents tree nodes mastery notes fragments stats subclass passives',
+    meta: {
+      title: 'Talent Trees',
+      description:
+        "Every class's talent tree, with each node's stats, subclass or passive, prerequisites and per-level costs.",
+    },
+  },
+  {
     id: 'statusEffects',
     pattern: '/status-effects',
     fallback: 'status-effect-list',

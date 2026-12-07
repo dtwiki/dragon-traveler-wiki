@@ -27,6 +27,7 @@ import type {
 } from '@/features/wiki/lore/types';
 import type { Banner } from '@/features/wiki/banners/types';
 import type { Boss } from '@/features/wiki/bosses/types';
+import type { TalentTree } from '@/features/wiki/talent-trees/types';
 import type { Gear, GearSet } from '@/features/wiki/gear/types';
 import type { GoldenAlliance, Howlkin } from '@/features/wiki/howlkins/types';
 import type { NoblePhantasm } from '@/features/wiki/noble-phantasms/types';
@@ -159,6 +160,11 @@ export function useBanners() {
 export function useBosses() {
   const path = useLocalePath('bosses.json');
   return useEntityArray<Boss>(path);
+}
+
+export function useTalentTrees() {
+  const path = useLocalePath('talent-trees.json');
+  return useEntityArray<TalentTree>(path);
 }
 
 export function useEvents() {

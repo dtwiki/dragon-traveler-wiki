@@ -47,6 +47,7 @@ const Lore = lazy(() => import('@/pages/lore/Page'));
 const Music = lazy(() => import('@/pages/music/Page'));
 const LoreScript = lazy(() => import('@/pages/lore/ScriptPage'));
 const Subclasses = lazy(() => import('@/pages/subclasses/ListPage'));
+const TalentTrees = lazy(() => import('@/pages/talent-trees/Page'));
 const StatusEffects = lazy(() => import('@/pages/status-effects/ListPage'));
 const DragonSpells = lazy(() => import('@/pages/wyrmspells/ListPage'));
 const WyrmspellPage = lazy(() => import('@/pages/wyrmspells/DetailPage'));
@@ -437,6 +438,7 @@ export default function AppRoutes() {
         />
         <Route path={ROUTE_PATH.resources} element={<Resources />} />
         <Route path={ROUTE_PATH.subclasses} element={<Subclasses />} />
+        <Route path={ROUTE_PATH.talentTrees} element={<TalentTrees />} />
         <Route path={ROUTE_PATH.statusEffects} element={<StatusEffects />} />
         <Route path={ROUTE_PATH.wyrmspells} element={<DragonSpells />} />
         <Route path={ROUTE_PATH.wyrmspellDetail} element={<WyrmspellPage />} />
