@@ -282,6 +282,11 @@ export function getTalentNodeIcon(icon: string): string {
   return `${BASE}talent_tree/${icon}.png`;
 }
 
+/** Runestone type and tier icons, named by their `icon` field. */
+export function getRunestoneIcon(icon: string): string {
+  return `${BASE}runestone/${icon}.png`;
+}
+
 // ── Banner ───────────────────────────────────────────────────────────────────
 
 /** Banner posters are named by the banner's `poster`, which reruns share. */

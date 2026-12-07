@@ -80,6 +80,8 @@ const DATA_FILES: { file: string; label: string }[] = [
   { file: 'banners', label: 'Banners' },
   { file: 'bosses', label: 'Bosses' },
   { file: 'talent-trees', label: 'Talent Trees' },
+  { file: 'runestones', label: 'Runestones' },
+  { file: 'runestone-summons', label: 'Runestone Summon' },
 ];
 
 // Categories keyed by `slug` in their changes file, with a separate `name` field
@@ -120,6 +122,8 @@ const SLUG_KEYED_FILES = new Set([
   'banners',
   'bosses',
   'talent-trees',
+  'runestones',
+  'runestone-summons',
 ]);
 
 interface CategoryResult {

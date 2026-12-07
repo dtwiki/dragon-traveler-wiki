@@ -279,6 +279,17 @@ export const ROUTE_CATALOG = [
     },
   },
   {
+    id: 'runestones',
+    pattern: '/runestones',
+    searchKeywords:
+      'runestones runestone tiers artifact inlay forge mutation affixes dismantle summon odds pool level ring of inspiration',
+    meta: {
+      title: 'Runestones',
+      description:
+        'Every runestone type and tier with its stats, forge mutation, affixes, forging and dismantling, plus the Runestone Summon odds at each pool level.',
+    },
+  },
+  {
     id: 'subclasses',
     pattern: '/subclasses',
     fallback: 'subclass-list',

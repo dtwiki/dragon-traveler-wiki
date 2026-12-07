@@ -28,6 +28,10 @@ import type {
 import type { Banner } from '@/features/wiki/banners/types';
 import type { Boss } from '@/features/wiki/bosses/types';
 import type { TalentTree } from '@/features/wiki/talent-trees/types';
+import type {
+  Runestone,
+  RunestoneSummonLevel,
+} from '@/features/wiki/runestones/types';
 import type { Gear, GearSet } from '@/features/wiki/gear/types';
 import type { GoldenAlliance, Howlkin } from '@/features/wiki/howlkins/types';
 import type { NoblePhantasm } from '@/features/wiki/noble-phantasms/types';
@@ -165,6 +169,16 @@ export function useBosses() {
 export function useTalentTrees() {
   const path = useLocalePath('talent-trees.json');
   return useEntityArray<TalentTree>(path);
+}
+
+export function useRunestones() {
+  const path = useLocalePath('runestones.json');
+  return useEntityArray<Runestone>(path);
+}
+
+export function useRunestoneSummons() {
+  const path = useLocalePath('runestone-summons.json');
+  return useEntityArray<RunestoneSummonLevel>(path);
 }
 
 export function useEvents() {
