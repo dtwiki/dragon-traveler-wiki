@@ -3,6 +3,7 @@ import test from 'node:test';
 import {
   compareCosmetics,
   EMPTY_COSMETIC_FILTERS,
+  filterChatStickers,
   isUpcoming,
   matchesCosmeticFilters,
   parseTitleText,
@@ -106,4 +107,25 @@ test('isUpcoming compares the release date with today', () => {
     !isUpcoming(makeCosmetic({ release_date: '2026-12-06' }), '2026-12-06'),
   );
   assert.ok(!isUpcoming(makeCosmetic(), '2026-12-06'));
+});
+
+test('filterChatStickers matches the name within the chosen kind', () => {
+  const stickers = [
+    { slug: 'thumbs_up', name: 'Thumbs Up', kind: 'sticker', last_updated: 0 },
+    { slug: 'sorrow', name: 'Sorrow', kind: 'sticker', last_updated: 0 },
+    { slug: 'emoji_01', name: 'Emoji 1', kind: 'emoji', last_updated: 0 },
+  ];
+  const slugs = (items) => items.map((item) => item.slug);
+  assert.deepEqual(slugs(filterChatStickers(stickers, '', null)), [
+    'thumbs_up',
+    'sorrow',
+    'emoji_01',
+  ]);
+  assert.deepEqual(slugs(filterChatStickers(stickers, ' thumbs ', null)), [
+    'thumbs_up',
+  ]);
+  assert.deepEqual(slugs(filterChatStickers(stickers, '', 'emoji')), [
+    'emoji_01',
+  ]);
+  assert.deepEqual(slugs(filterChatStickers(stickers, 'sorrow', 'emoji')), []);
 });

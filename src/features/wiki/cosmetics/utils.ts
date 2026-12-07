@@ -1,6 +1,12 @@
 import type { Quality } from '../../../types/quality.ts';
 import { compareQuality } from '../../../utils/quality.ts';
-import type { AvatarKind, CosmeticBase, CosmeticTabId } from './types.ts';
+import type {
+  AvatarKind,
+  ChatSticker,
+  ChatStickerKind,
+  CosmeticBase,
+  CosmeticTabId,
+} from './types.ts';
 
 export const COSMETIC_TABS: readonly {
   id: CosmeticTabId;
@@ -13,6 +19,7 @@ export const COSMETIC_TABS: readonly {
   { id: 'badges', label: 'Badges', noun: 'badge' },
   { id: 'chat-bubbles', label: 'Chat Bubbles', noun: 'chat bubble' },
   { id: 'halos', label: 'Halos', noun: 'halo' },
+  { id: 'stickers', label: 'Chat Stickers', noun: 'chat sticker' },
 ];
 
 /** The avatar every player starts with, used to preview frames. */
@@ -93,6 +100,29 @@ export function compareCosmetics(
       left.name.localeCompare(right.name);
   }
   return direction === 'desc' ? -comparison : comparison;
+}
+
+export const CHAT_STICKER_KIND_ORDER: readonly ChatStickerKind[] = [
+  'sticker',
+  'emoji',
+];
+
+export const CHAT_STICKER_KIND_LABEL: Record<ChatStickerKind, string> = {
+  sticker: 'Stickers',
+  emoji: 'Emoji',
+};
+
+export function filterChatStickers(
+  items: readonly ChatSticker[],
+  search: string,
+  kind: ChatStickerKind | null,
+): ChatSticker[] {
+  const query = search.trim().toLocaleLowerCase();
+  return items.filter(
+    (item) =>
+      (kind === null || item.kind === kind) &&
+      (!query || item.name.toLocaleLowerCase().includes(query)),
+  );
 }
 
 /** True when the game schedules the item for a day after `today` (YYYY-MM-DD). */

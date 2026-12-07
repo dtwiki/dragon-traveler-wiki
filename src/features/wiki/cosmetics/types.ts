@@ -51,8 +51,26 @@ export interface ChatBubble extends CosmeticBase {
 
 export type Halo = CosmeticBase;
 
+export type ChatStickerKind = 'sticker' | 'emoji';
+
+/** A chat sticker or emoji. Emoji have no game text and are named by number. */
+export interface ChatSticker {
+  slug: string;
+  name: string;
+  kind: ChatStickerKind;
+  is_global?: boolean;
+  machine_translated?: boolean;
+  last_updated: number;
+}
+
 export type CosmeticTabId =
-  'avatars' | 'frames' | 'titles' | 'badges' | 'chat-bubbles' | 'halos';
+  | 'avatars'
+  | 'frames'
+  | 'titles'
+  | 'badges'
+  | 'chat-bubbles'
+  | 'halos'
+  | 'stickers';
 
 /** One cosmetic of any type, flattened for global search. */
 export interface CosmeticSearchItem {
