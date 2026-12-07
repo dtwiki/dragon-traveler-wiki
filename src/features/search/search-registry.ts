@@ -6,6 +6,7 @@ import {
   getGearIcon,
   getHaloImage,
   getHowlkinIcon,
+  getLoreGlossaryImage,
   getNoblePhantasmIcon,
   getProfileBadgeImage,
   getRelicIcon,
@@ -19,6 +20,7 @@ import {
 import { normalizeContentType } from '@/constants/content-types';
 import type { CosmeticTabId } from '@/features/wiki/cosmetics/types';
 import { COSMETIC_TABS } from '@/features/wiki/cosmetics/utils';
+import type { LoreTabId } from '@/features/wiki/lore/types';
 import type { SearchDataContextValue } from '@/contexts/search-data';
 import {
   buildCharacterByIdentityMap,
@@ -34,7 +36,9 @@ import { isGameEventActive } from '@/utils/event-utils';
 import Fuse, { type IFuseOptions } from 'fuse.js';
 import type { IconType } from 'react-icons';
 import {
+  IoBookOutline,
   IoCalendarOutline,
+  IoHeartOutline,
   IoCubeOutline,
   IoDiamondOutline,
   IoDocumentTextOutline,
@@ -59,6 +63,7 @@ export type SearchResultType =
   | 'event'
   | 'gear'
   | 'howlkin'
+  | 'lore'
   | 'noble-phantasm'
   | 'page'
   | 'relic'
@@ -92,6 +97,7 @@ export const SEARCH_CATEGORY_LABELS: Record<SearchResultType, string> = {
   event: 'Events',
   gear: 'Gear',
   howlkin: 'Howlkins',
+  lore: 'Lore',
   'noble-phantasm': 'Noble Phantasms',
   page: 'Pages',
   relic: 'Relics',
@@ -146,6 +152,20 @@ const COSMETIC_SEARCH_IMAGE: Record<CosmeticTabId, (slug: string) => string> = {
 const COSMETIC_NOUN = Object.fromEntries(
   COSMETIC_TABS.map((tab) => [tab.id, tab.noun]),
 ) as Record<CosmeticTabId, string>;
+
+const LORE_SUBTITLE: Record<LoreTabId, string> = {
+  story: 'Story',
+  glossary: 'Glossary entry',
+  dates: 'Date story',
+  letters: 'Letter',
+};
+
+/** Chapters and glossary entries have art; stages and most dates do not. */
+function loreSearchIcon(tab: LoreTabId, slug: string): string | IconType {
+  if (tab === 'glossary') return getLoreGlossaryImage(slug);
+  if (tab === 'dates') return IoHeartOutline;
+  return IoBookOutline;
+}
 
 const PAGE_ADAPTER = createSearchAdapter(
   SEARCH_PAGES,
@@ -298,6 +318,25 @@ export function buildSearchRegistry(
         path: searchPath('/howlkins', howlkin.name, { tab: 'howlkins' }),
         icon: getHowlkinIcon(howlkin.slug, howlkin.quality) ?? IoPawOutline,
         color: 'orange',
+      }),
+    ),
+    createSearchAdapter(
+      data.lore,
+      {
+        keys: [
+          { name: 'name', weight: 2 },
+          { name: 'description', weight: 0.5 },
+        ],
+        threshold: 0.3,
+      },
+      5,
+      (item) => ({
+        type: 'lore',
+        title: item.name,
+        subtitle: LORE_SUBTITLE[item.tab],
+        path: searchPath('/lore', item.name, { tab: item.tab }),
+        icon: loreSearchIcon(item.tab, item.slug),
+        color: 'grape',
       }),
     ),
     createSearchAdapter(

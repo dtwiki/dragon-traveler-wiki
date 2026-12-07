@@ -67,6 +67,10 @@ const DATA_FILES: { file: string; label: string }[] = [
   { file: 'badges', label: 'Badges' },
   { file: 'chat-bubbles', label: 'Chat Bubbles' },
   { file: 'halos', label: 'Halos' },
+  { file: 'lore-chapters', label: 'Story Chapters' },
+  { file: 'lore-glossary', label: 'Glossary' },
+  { file: 'lore-dates', label: 'Date Stories' },
+  { file: 'lore-letters', label: 'Letters' },
 ];
 
 // Categories keyed by `slug` in their changes file, with a separate `name` field
@@ -94,6 +98,10 @@ const SLUG_KEYED_FILES = new Set([
   'badges',
   'chat-bubbles',
   'halos',
+  'lore-chapters',
+  'lore-glossary',
+  'lore-dates',
+  'lore-letters',
 ]);
 
 interface CategoryResult {
