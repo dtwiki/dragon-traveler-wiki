@@ -1,7 +1,11 @@
 import {
   getChatBubbleImage,
+  getGuildEmblemImage,
   getHaloImage,
+  getLobbyThemeImage,
   getProfileBadgeImage,
+  getStewardSkinImage,
+  getWallpaperImage,
 } from '@/assets';
 import type { ChipFilterGroup } from '@/components/common/EntityFilter';
 import {
@@ -19,12 +23,13 @@ import {
   PAGE_WIDTH,
 } from '@/constants/ui';
 import ChatStickerTab from '@/features/wiki/cosmetics/components/ChatStickerTab';
+import CharacterTag from '@/features/characters/components/CharacterTag';
 import CosmeticAvatar from '@/features/wiki/cosmetics/components/CosmeticAvatar';
 import CosmeticTab from '@/features/wiki/cosmetics/components/CosmeticTab';
 import CosmeticTitle from '@/features/wiki/cosmetics/components/CosmeticTitle';
 import { cosmeticTitleHeight } from '@/features/wiki/cosmetics/layout';
 import type {
-  CosmeticBase,
+  CollectibleBase,
   CosmeticTabId,
 } from '@/features/wiki/cosmetics/types';
 import {
@@ -39,9 +44,13 @@ import {
   useAvatars,
   useChatBubbles,
   useChatStickers,
+  useGuildEmblems,
   useHalos,
+  useLobbyThemes,
   useProfileBadges,
+  useStewardSkins,
   useTitles,
+  useWallpapers,
 } from '@/features/wiki/hooks/use-wiki-data';
 import { useTabParam } from '@/hooks';
 import type { Quality } from '@/types/quality';
@@ -66,9 +75,12 @@ const KIND_GROUP: ChipFilterGroup = {
     AVATAR_KIND_LABEL[value as keyof typeof AVATAR_KIND_LABEL] ?? value,
 };
 
-/** Quality and collection filters, offering only qualities the data uses. */
+/**
+ * Quality and collection filters, offering only qualities the data uses and the
+ * collection filter only for files that record it.
+ */
 function filterGroupsFor(
-  items: CosmeticBase[],
+  items: CollectibleBase[],
   extra: ChipFilterGroup[] = [],
 ): ChipFilterGroup[] {
   const qualities = items
@@ -83,7 +95,9 @@ function filterGroupsFor(
           }),
         ]
       : []),
-    VISIBILITY_GROUP,
+    ...(items.some((item) => item.hidden !== undefined)
+      ? [VISIBILITY_GROUP]
+      : []),
   ];
 }
 
@@ -104,6 +118,10 @@ export default function CosmeticsPage() {
   const chatBubbles = useChatBubbles();
   const halos = useHalos();
   const stickers = useChatStickers();
+  const wallpapers = useWallpapers();
+  const lobbyThemes = useLobbyThemes();
+  const stewardSkins = useStewardSkins();
+  const guildEmblems = useGuildEmblems();
 
   const results: Record<CosmeticTabId, { data: { last_updated?: number }[] }> =
     {
@@ -114,6 +132,10 @@ export default function CosmeticsPage() {
       'chat-bubbles': chatBubbles,
       halos,
       stickers,
+      wallpapers,
+      'lobby-themes': lobbyThemes,
+      'steward-skins': stewardSkins,
+      'guild-emblems': guildEmblems,
     };
   const active = TABS.find((tab) => tab.id === activeTab) ?? TABS[0];
   const activeData = results[active.id].data;
@@ -143,6 +165,22 @@ export default function CosmeticsPage() {
     [chatBubbles.data],
   );
   const haloGroups = useMemo(() => filterGroupsFor(halos.data), [halos.data]);
+  const wallpaperGroups = useMemo(
+    () => filterGroupsFor(wallpapers.data),
+    [wallpapers.data],
+  );
+  const lobbyThemeGroups = useMemo(
+    () => filterGroupsFor(lobbyThemes.data),
+    [lobbyThemes.data],
+  );
+  const stewardSkinGroups = useMemo(
+    () => filterGroupsFor(stewardSkins.data),
+    [stewardSkins.data],
+  );
+  const guildEmblemGroups = useMemo(
+    () => filterGroupsFor(guildEmblems.data),
+    [guildEmblems.data],
+  );
 
   return (
     <Container size={PAGE_WIDTH.WIDE} py={{ base: 'lg', sm: 'xl' }}>
@@ -150,7 +188,7 @@ export default function CosmeticsPage() {
         <ListPageHeader
           title="Cosmetics"
           timestamp={mostRecentUpdate}
-          description="Profile avatars, frames, titles, badges, chat bubbles, halos and chat stickers, shown as static art."
+          description="Profile avatars, frames, titles, badges, chat bubbles, halos, chat stickers, wallpapers, lobby themes, steward skins and guild emblems, shown as static art."
         >
           <Group gap="xs">
             <ExportButton data={activeData} filename={`${active.id}.json`} />
@@ -317,6 +355,121 @@ export default function CosmeticsPage() {
               loading={stickers.loading}
               error={stickers.error}
               onRetry={stickers.retry}
+            />
+          </Tabs.Panel>
+
+          <Tabs.Panel value="wallpapers" pt="md">
+            <CosmeticTab
+              tab="wallpapers"
+              noun="wallpaper"
+              items={wallpapers.data}
+              loading={wallpapers.loading}
+              error={wallpapers.error}
+              onRetry={wallpapers.retry}
+              filterGroups={wallpaperGroups}
+              gridCols={COSMETIC_WIDE_GRID_COLS}
+              previewHeight={150}
+              renderPreview={(item, view) => (
+                <SafeImage
+                  src={getWallpaperImage(item.slug)}
+                  alt={item.name}
+                  w={view === 'grid' ? 320 : 120}
+                  h={view === 'grid' ? 150 : 56}
+                  fit="contain"
+                  loading="lazy"
+                />
+              )}
+              renderMetadata={(item) =>
+                item.character_slug ? (
+                  <CharacterTag slug={item.character_slug} size="sm" />
+                ) : null
+              }
+            />
+          </Tabs.Panel>
+
+          <Tabs.Panel value="lobby-themes" pt="md">
+            <CosmeticTab
+              tab="lobby-themes"
+              noun="lobby theme"
+              items={lobbyThemes.data}
+              loading={lobbyThemes.loading}
+              error={lobbyThemes.error}
+              onRetry={lobbyThemes.retry}
+              filterGroups={lobbyThemeGroups}
+              gridCols={COSMETIC_WIDE_GRID_COLS}
+              previewHeight={160}
+              renderPreview={(item, view) => (
+                <SafeImage
+                  src={getLobbyThemeImage(item.slug)}
+                  alt={item.name}
+                  w={view === 'grid' ? 320 : 120}
+                  h={view === 'grid' ? 160 : 60}
+                  fit="contain"
+                  loading="lazy"
+                />
+              )}
+            />
+          </Tabs.Panel>
+
+          <Tabs.Panel value="steward-skins" pt="md">
+            <CosmeticTab
+              tab="steward-skins"
+              noun="steward skin"
+              items={stewardSkins.data}
+              loading={stewardSkins.loading}
+              error={stewardSkins.error}
+              onRetry={stewardSkins.retry}
+              filterGroups={stewardSkinGroups}
+              gridCols={COSMETIC_GRID_COLS}
+              previewHeight={185}
+              renderPreview={(item, view) => (
+                <SafeImage
+                  src={getStewardSkinImage(item.slug)}
+                  alt={item.name}
+                  w={view === 'grid' ? 160 : 52}
+                  h={view === 'grid' ? 185 : 60}
+                  fit="contain"
+                  loading="lazy"
+                />
+              )}
+            />
+          </Tabs.Panel>
+
+          <Tabs.Panel value="guild-emblems" pt="md">
+            <CosmeticTab
+              tab="guild-emblems"
+              noun="guild emblem"
+              items={guildEmblems.data}
+              loading={guildEmblems.loading}
+              error={guildEmblems.error}
+              onRetry={guildEmblems.retry}
+              filterGroups={guildEmblemGroups}
+              gridCols={COSMETIC_GRID_COLS}
+              previewHeight={96}
+              renderPreview={(item, view) => (
+                <SafeImage
+                  src={getGuildEmblemImage(item.slug)}
+                  alt={item.name}
+                  w={view === 'grid' ? 96 : 48}
+                  h={view === 'grid' ? 96 : 48}
+                  fit="contain"
+                  loading="lazy"
+                />
+              )}
+              renderMetadata={(item) => (
+                <>
+                  {item.default && (
+                    <Badge variant="light" size="sm">
+                      Starter
+                    </Badge>
+                  )}
+                  {item.valid_days && (
+                    <Badge variant="outline" size="sm">
+                      Lasts {item.valid_days} days
+                    </Badge>
+                  )}
+                </>
+              )}
             />
           </Tabs.Panel>
         </Tabs>

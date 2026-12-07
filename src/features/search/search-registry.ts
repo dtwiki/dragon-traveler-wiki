@@ -4,6 +4,10 @@ import {
   getAvatarIcon,
   getChatBubbleImage,
   getChatStickerImage,
+  getGuildEmblemImage,
+  getLobbyThemeImage,
+  getStewardSkinImage,
+  getWallpaperImage,
   getGearIcon,
   getHaloImage,
   getHowlkinIcon,
@@ -149,6 +153,10 @@ const COSMETIC_SEARCH_IMAGE: Record<CosmeticTabId, (slug: string) => string> = {
   'chat-bubbles': getChatBubbleImage,
   halos: getHaloImage,
   stickers: getChatStickerImage,
+  wallpapers: getWallpaperImage,
+  'lobby-themes': getLobbyThemeImage,
+  'steward-skins': getStewardSkinImage,
+  'guild-emblems': getGuildEmblemImage,
 };
 
 const COSMETIC_NOUN = Object.fromEntries(

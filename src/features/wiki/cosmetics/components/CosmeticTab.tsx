@@ -23,7 +23,7 @@ import {
   type SimpleGridProps,
 } from '@mantine/core';
 import type { ReactNode } from 'react';
-import type { CosmeticBase, CosmeticTabId } from '../types';
+import type { CollectibleBase, CosmeticTabId } from '../types';
 import {
   compareCosmetics,
   EMPTY_COSMETIC_FILTERS,
@@ -34,7 +34,7 @@ import {
 
 const TODAY = new Date().toISOString().slice(0, 10);
 
-function CosmeticStatusBadges({ item }: { item: CosmeticBase }) {
+function CosmeticStatusBadges({ item }: { item: CollectibleBase }) {
   return (
     <>
       {isUpcoming(item, TODAY) && (
@@ -56,7 +56,7 @@ function CosmeticStatusBadges({ item }: { item: CosmeticBase }) {
   );
 }
 
-interface CosmeticTabProps<T extends CosmeticBase> {
+interface CosmeticTabProps<T extends CollectibleBase> {
   tab: CosmeticTabId;
   noun: string;
   items: T[];
@@ -73,7 +73,7 @@ interface CosmeticTabProps<T extends CosmeticBase> {
 }
 
 /** One cosmetic type as a filterable gallery and table. */
-export default function CosmeticTab<T extends CosmeticBase>({
+export default function CosmeticTab<T extends CollectibleBase>({
   tab,
   noun,
   items,
@@ -121,6 +121,7 @@ export default function CosmeticTab<T extends CosmeticBase>({
 
   const showQuality = items.some((item) => item.quality);
   const showUnlock = items.some((item) => item.unlock);
+  const showDescription = items.some((item) => item.description);
 
   return (
     <ListPageShell
@@ -235,7 +236,7 @@ export default function CosmeticTab<T extends CosmeticBase>({
                       Quality
                     </SortableTh>
                   )}
-                  <Table.Th>Description</Table.Th>
+                  {showDescription && <Table.Th>Description</Table.Th>}
                   {showUnlock && <Table.Th>How to unlock</Table.Th>}
                 </Table.Tr>
               </Table.Thead>
@@ -263,11 +264,13 @@ export default function CosmeticTab<T extends CosmeticBase>({
                         {item.quality && <QualityIcon quality={item.quality} />}
                       </Table.Td>
                     )}
-                    <Table.Td>
-                      <Text size="sm" c="dimmed" lineClamp={3}>
-                        <InlineMarkup text={item.description} />
-                      </Text>
-                    </Table.Td>
+                    {showDescription && (
+                      <Table.Td>
+                        <Text size="sm" c="dimmed" lineClamp={3}>
+                          <InlineMarkup text={item.description ?? ''} />
+                        </Text>
+                      </Table.Td>
+                    )}
                     {showUnlock && (
                       <Table.Td>
                         <Text size="sm" lineClamp={3}>

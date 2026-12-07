@@ -118,11 +118,11 @@ export const ROUTE_CATALOG = [
     pattern: '/cosmetics',
     fallback: 'cosmetic-list',
     searchKeywords:
-      'cosmetics profile avatars avatar frames titles badges chat bubbles halos',
+      'cosmetics profile avatars avatar frames titles badges chat bubbles halos stickers wallpapers lobby themes steward skins guild emblems',
     meta: {
       title: 'Cosmetics',
       description:
-        'Browse profile avatars, avatar frames, titles, badges, chat bubbles, and halos with how to unlock each one.',
+        'Browse profile avatars, avatar frames, titles, badges, chat bubbles, halos, chat stickers, wallpapers, lobby themes, steward skins, and guild emblems with how to unlock each one.',
     },
   },
   {
@@ -178,6 +178,16 @@ export const ROUTE_CATALOG = [
       title: 'Lore',
       description:
         'Read the Dragon Traveler story chapter by chapter, with every stage script, the glossary, character dates, and letters.',
+    },
+  },
+  {
+    id: 'music',
+    pattern: '/music',
+    searchKeywords: 'music soundtrack bgm songs tracks audio player',
+    meta: {
+      title: 'Music',
+      description:
+        'Listen to every track of the in-game music player, with its cover art and when it unlocks.',
     },
   },
   {
