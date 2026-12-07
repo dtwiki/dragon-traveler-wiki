@@ -99,6 +99,16 @@ export function cleanGameText(value) {
     .trim();
 }
 
+/** A lore script's kind and opening line, for its page description. */
+export function getLoreScriptDescription(item, fallback) {
+  const opening = (item.lines ?? []).find((line) => line.text);
+  const kind = item.kind === 'date' ? 'Date story' : 'Story stage';
+  if (!opening) return `${kind}. ${fallback}`;
+  const text = opening.text.replaceAll('{0}', 'Player');
+  const speaker = opening.player ? 'Player' : opening.speaker;
+  return `${kind}. ${speaker ? `${speaker}: ` : ''}${text}`;
+}
+
 function truncateText(value, maxLength = 200) {
   const text = cleanGameText(value);
   return text.length <= maxLength
@@ -646,6 +656,12 @@ export function writeRoutePages() {
             : fallback,
         );
       },
+    },
+    {
+      pattern: ROUTE_PATH.loreScript,
+      file: 'enUS/lore-scripts.json',
+      getDescription: (item, fallback) =>
+        truncateText(getLoreScriptDescription(item, fallback)),
     },
   ];
 

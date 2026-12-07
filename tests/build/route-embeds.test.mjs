@@ -7,6 +7,7 @@ import {
   buildSitemapXml,
   cleanGameText,
   findFirstAvailableHowlkinMember,
+  getLoreScriptDescription,
   getOracleScrollReference,
   getParentRoute,
   hasAsset,
@@ -270,5 +271,32 @@ test('sitemap and robots point crawlers at canonical pages', () => {
   assert.equal(
     buildRobotsTxt(['/account'], 'https://dtwiki.org'),
     'User-agent: *\nDisallow: /account\n\nSitemap: https://dtwiki.org/sitemap.xml\n',
+  );
+});
+
+test('lore script descriptions open with the first spoken line', () => {
+  assert.equal(
+    getLoreScriptDescription(
+      {
+        kind: 'story',
+        lines: [
+          { choices: [{ text: 'Hi.' }] },
+          { speaker: 'Melina', text: 'Welcome back, {0}.' },
+        ],
+      },
+      'Fallback.',
+    ),
+    'Story stage. Melina: Welcome back, Player.',
+  );
+  assert.equal(
+    getLoreScriptDescription(
+      { kind: 'date', lines: [{ player: true, text: 'Shall we go?' }] },
+      'Fallback.',
+    ),
+    'Date story. Player: Shall we go?',
+  );
+  assert.equal(
+    getLoreScriptDescription({ kind: 'date', lines: [] }, 'Fallback.'),
+    'Date story. Fallback.',
   );
 });
