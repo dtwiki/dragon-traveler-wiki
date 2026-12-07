@@ -89,6 +89,7 @@ Data-fetching hooks for wiki entities live in `features/wiki/hooks/use-wiki-data
 | `/gear` / `/gear-sets/:setName`                                  | Gear list / gear set detail              |
 | `/relics` / `/oracle-scrolls/:scrollName`                        | Relic list / oracle scroll detail        |
 | `/howlkins` / `/howlkins/:allianceSlug`                          | Howlkin list / golden alliance detail    |
+| `/lore` / `/lore/scripts/:slug`                                  | Lore tabs / story or date script reader  |
 | `/noble-phantasms` / `/noble-phantasms/:name`                    | Noble phantasm list / detail             |
 | `/wyrms` / `/wyrms/:name`                                        | Wyrm list / detail                       |
 | `/wyrmspells` / `/wyrmspells/:name`                              | Wyrmspell list / detail                  |

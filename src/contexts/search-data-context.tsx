@@ -8,6 +8,7 @@ import {
   useEvents,
   useGear,
   useHowlkins,
+  useLoreSearchItems,
   useNoblePhantasms,
   useRelics,
   useResources,
@@ -25,6 +26,7 @@ export function SearchDataProvider({ children }: { children: ReactNode }) {
   const artifactResult = useArtifacts();
   const gearResult = useGear();
   const howlkinResult = useHowlkins();
+  const loreResult = useLoreSearchItems();
   const relicResult = useRelics();
   const resourceResult = useResources();
   const cosmeticResult = useCosmeticSearchItems();
@@ -44,6 +46,7 @@ export function SearchDataProvider({ children }: { children: ReactNode }) {
     artifactResult.loading ||
     gearResult.loading ||
     howlkinResult.loading ||
+    loreResult.loading ||
     relicResult.loading ||
     resourceResult.loading ||
     cosmeticResult.loading ||
@@ -62,6 +65,7 @@ export function SearchDataProvider({ children }: { children: ReactNode }) {
   const artifacts = artifactResult.data;
   const gear = gearResult.data;
   const howlkins = howlkinResult.data;
+  const lore = loreResult.data;
   const relics = relicResult.data;
   const resources = resourceResult.data;
   const cosmetics = cosmeticResult.data;
@@ -82,6 +86,7 @@ export function SearchDataProvider({ children }: { children: ReactNode }) {
       artifacts,
       gear,
       howlkins,
+      lore,
       relics,
       resources,
       cosmetics,
@@ -101,6 +106,7 @@ export function SearchDataProvider({ children }: { children: ReactNode }) {
         artifactResult.error,
         gearResult.error,
         howlkinResult.error,
+        loreResult.error,
         relicResult.error,
         resourceResult.error,
         cosmeticResult.error,
@@ -121,6 +127,7 @@ export function SearchDataProvider({ children }: { children: ReactNode }) {
       artifacts,
       gear,
       howlkins,
+      lore,
       relics,
       resources,
       cosmetics,
@@ -139,6 +146,7 @@ export function SearchDataProvider({ children }: { children: ReactNode }) {
       artifactResult.error,
       gearResult.error,
       howlkinResult.error,
+      loreResult.error,
       relicResult.error,
       resourceResult.error,
       cosmeticResult.error,

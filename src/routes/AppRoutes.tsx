@@ -40,6 +40,8 @@ const NoblePhantasmPage = lazy(
 );
 const Resources = lazy(() => import('@/pages/resources/Page'));
 const Cosmetics = lazy(() => import('@/pages/cosmetics/Page'));
+const Lore = lazy(() => import('@/pages/lore/Page'));
+const LoreScript = lazy(() => import('@/pages/lore/ScriptPage'));
 const Subclasses = lazy(() => import('@/pages/subclasses/ListPage'));
 const StatusEffects = lazy(() => import('@/pages/status-effects/ListPage'));
 const DragonSpells = lazy(() => import('@/pages/wyrmspells/ListPage'));
@@ -414,6 +416,8 @@ export default function AppRoutes() {
           element={<OracleScrollPage />}
         />
         <Route path={ROUTE_PATH.howlkins} element={<Howlkins />} />
+        <Route path={ROUTE_PATH.lore} element={<Lore />} />
+        <Route path={ROUTE_PATH.loreScript} element={<LoreScript />} />
         <Route
           path={ROUTE_PATH.howlkinDetail}
           element={<GoldenAlliancePage />}

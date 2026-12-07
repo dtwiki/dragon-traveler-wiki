@@ -8,6 +8,7 @@ import type { CosmeticSearchItem } from '@/features/wiki/cosmetics/types';
 import type { GameEvent } from '@/features/wiki/events/types';
 import type { Gear } from '@/features/wiki/gear/types';
 import type { Howlkin } from '@/features/wiki/howlkins/types';
+import type { LoreSearchItem } from '@/features/wiki/lore/types';
 import type { NoblePhantasm } from '@/features/wiki/noble-phantasms/types';
 import type { Relic } from '@/features/wiki/relics/types';
 import type { Resource } from '@/features/wiki/resources/types';
@@ -22,6 +23,7 @@ export interface SearchDataContextValue {
   artifacts: Artifact[];
   gear: Gear[];
   howlkins: Howlkin[];
+  lore: LoreSearchItem[];
   relics: Relic[];
   resources: Resource[];
   cosmetics: CosmeticSearchItem[];
@@ -44,6 +46,7 @@ export const SearchDataContext = createContext<SearchDataContextValue>({
   artifacts: [],
   gear: [],
   howlkins: [],
+  lore: [],
   relics: [],
   resources: [],
   cosmetics: [],

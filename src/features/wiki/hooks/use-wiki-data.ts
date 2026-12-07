@@ -11,6 +11,14 @@ import type {
   Title,
 } from '@/features/wiki/cosmetics/types';
 import type { GameEvent } from '@/features/wiki/events/types';
+import type {
+  LoreChapter,
+  LoreDate,
+  LoreGlossaryEntry,
+  LoreLetter,
+  LoreScript,
+  LoreSearchItem,
+} from '@/features/wiki/lore/types';
 import type { Gear, GearSet } from '@/features/wiki/gear/types';
 import type { GoldenAlliance, Howlkin } from '@/features/wiki/howlkins/types';
 import type { NoblePhantasm } from '@/features/wiki/noble-phantasms/types';
@@ -214,6 +222,76 @@ export function useCosmeticSearchItems() {
     halos.data,
   ]);
   const results = [avatars, frames, titles, badges, chatBubbles, halos];
+  return {
+    data,
+    loading: results.some((result) => result.loading),
+    error: results.find((result) => result.error)?.error ?? null,
+  };
+}
+
+export function useLoreChapters() {
+  const path = useLocalePath('lore-chapters.json');
+  return useEntityArray<LoreChapter>(path);
+}
+
+export function useLoreGlossary() {
+  const path = useLocalePath('lore-glossary.json');
+  return useEntityArray<LoreGlossaryEntry>(path);
+}
+
+export function useLoreDates() {
+  const path = useLocalePath('lore-dates.json');
+  return useEntityArray<LoreDate>(path);
+}
+
+export function useLoreLetters() {
+  const path = useLocalePath('lore-letters.json');
+  return useEntityArray<LoreLetter>(path);
+}
+
+/** Every story and date script; a large file, so only the script reader loads it. */
+export function useLoreScripts() {
+  const path = useLocalePath('lore-scripts.json');
+  return useEntityArray<LoreScript>(path);
+}
+
+/** Chapters, stages, glossary entries and dates for global search. */
+export function useLoreSearchItems() {
+  const chapters = useLoreChapters();
+  const glossary = useLoreGlossary();
+  const dates = useLoreDates();
+  const data = useMemo(
+    (): LoreSearchItem[] => [
+      ...chapters.data.flatMap((chapter) => [
+        {
+          tab: 'story' as const,
+          slug: chapter.slug,
+          name: chapter.name,
+          description: chapter.number,
+        },
+        ...chapter.stages.map((stage) => ({
+          tab: 'story' as const,
+          slug: stage.slug,
+          name: stage.name,
+          description: stage.description,
+        })),
+      ]),
+      ...glossary.data.map((entry) => ({
+        tab: 'glossary' as const,
+        slug: entry.slug,
+        name: entry.name,
+        description: entry.description,
+      })),
+      ...dates.data.map((date) => ({
+        tab: 'dates' as const,
+        slug: date.slug,
+        name: date.name,
+        description: date.location ?? '',
+      })),
+    ],
+    [chapters.data, glossary.data, dates.data],
+  );
+  const results = [chapters, glossary, dates];
   return {
     data,
     loading: results.some((result) => result.loading),

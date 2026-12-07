@@ -233,6 +233,29 @@ export function getHaloImage(slug: string): string {
   return `${BASE}cosmetic/halo/${slug}.png`;
 }
 
+// ── Lore ─────────────────────────────────────────────────────────────────────
+
+export function getLoreChapterIcon(slug: string): string {
+  return `${BASE}lore/chapters/icon/${slug}.png`;
+}
+
+export function getLoreIllustration(slug: string): string {
+  return `${BASE}lore/chapters/illustration/${slug}.png`;
+}
+
+export function getLoreGlossaryImage(slug: string): string {
+  return `${BASE}lore/glossary/${slug}.png`;
+}
+
+/** Only special (tier 3) dates have a cover. */
+export function getLoreDateCover(slug: string): string {
+  return `${BASE}lore/dates/${slug}.png`;
+}
+
+export function getLoreLetterImage(slug: string): string {
+  return `${BASE}lore/letters/${slug}.png`;
+}
+
 // ── Skill ────────────────────────────────────────────────────────────────────
 
 /** Build a Divinity choice icon path from its shared icon slug (a generic stat badge reused across many heroes' choices, not per-choice art). */

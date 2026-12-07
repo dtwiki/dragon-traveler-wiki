@@ -159,6 +159,28 @@ export const ROUTE_CATALOG = [
     },
   },
   {
+    id: 'lore',
+    pattern: '/lore',
+    searchKeywords:
+      'lore story chapters stages scripts dialogue glossary dates letters',
+    meta: {
+      title: 'Lore',
+      description:
+        'Read the Dragon Traveler story chapter by chapter, with every stage script, the glossary, character dates, and letters.',
+    },
+  },
+  {
+    id: 'loreScript',
+    pattern: '/lore/scripts/:slug',
+    kind: 'detail',
+    navigationParent: 'lore',
+    meta: {
+      title: 'Story Script',
+      description:
+        'The full dialogue of a Dragon Traveler story stage or character date, with every reply choice.',
+    },
+  },
+  {
     id: 'noblePhantasms',
     pattern: '/noble-phantasms',
     fallback: 'noble-phantasm-list',
