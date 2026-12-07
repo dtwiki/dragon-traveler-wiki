@@ -48,6 +48,7 @@ export const NAV_ITEMS: NavItem[] = [
     icon: IoServer,
     children: [
       routeLeaf('artifacts'),
+      routeLeaf('banners'),
       routeLeaf('characters'),
       routeLeaf('cosmetics'),
       routeLeaf('gear'),

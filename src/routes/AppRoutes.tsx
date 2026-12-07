@@ -26,6 +26,7 @@ import { Navigate, Route, Routes, useLocation, useParams } from 'react-router';
 const Home = lazy(() => import('@/pages/home/Page'));
 const Artifacts = lazy(() => import('@/pages/artifacts/ListPage'));
 const ArtifactPage = lazy(() => import('@/pages/artifacts/DetailPage'));
+const Banners = lazy(() => import('@/pages/banners/Page'));
 const Characters = lazy(() => import('@/pages/characters/ListPage'));
 const CharacterPage = lazy(() => import('@/pages/characters/DetailPage'));
 const GearPage = lazy(() => import('@/pages/gear/ListPage'));
@@ -405,6 +406,7 @@ export default function AppRoutes() {
         <Route path={ROUTE_PATH.home} element={<Home />} />
         <Route path={ROUTE_PATH.artifacts} element={<Artifacts />} />
         <Route path={ROUTE_PATH.artifactDetail} element={<ArtifactPage />} />
+        <Route path={ROUTE_PATH.banners} element={<Banners />} />
         <Route path={ROUTE_PATH.characters} element={<Characters />} />
         <Route path={ROUTE_PATH.characterDetail} element={<CharacterPage />} />
         <Route path={ROUTE_PATH.cosmetics} element={<Cosmetics />} />

@@ -84,6 +84,7 @@ Data-fetching hooks for wiki entities live in `features/wiki/hooks/use-wiki-data
 | ---------------------------------------------------------------- | ---------------------------------------- |
 | `/`                                                              | Home                                     |
 | `/artifacts` / `/artifacts/:name`                                | Artifact list / detail                   |
+| `/banners`                                                       | Summon banner history                    |
 | `/characters` / `/characters/:name`                              | Character list / detail                  |
 | `/cosmetics`                                                     | Profile cosmetics gallery                |
 | `/gear` / `/gear-sets/:setName`                                  | Gear list / gear set detail              |
