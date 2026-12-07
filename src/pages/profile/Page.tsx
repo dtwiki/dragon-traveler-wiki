@@ -1,5 +1,4 @@
 import {
-  Avatar,
   Badge,
   Button,
   Container,
@@ -9,7 +8,6 @@ import {
   Title,
 } from '@mantine/core';
 import { useEffect, useState } from 'react';
-import { IoPersonOutline } from 'react-icons/io5';
 import { useNavigate, useParams } from 'react-router';
 import {
   CommunityCardsLoading,
@@ -34,6 +32,8 @@ import CommunityActions from '@/features/community/CommunityActions';
 import CommunityStatsBadges from '@/features/community/CommunityStatsBadges';
 import ModerationLog from '@/features/community/ModerationLog';
 import PagedGrid from '@/features/community/PagedGrid';
+import ProfileAvatar from '@/features/community/ProfileAvatar';
+import ProfileTitle from '@/features/community/ProfileTitle';
 import SuspendUserModal from '@/features/community/SuspendUserModal';
 import type { PublicProfile } from '@/features/community/types';
 import TeamCard from '@/features/teams/components/TeamCard';
@@ -45,7 +45,11 @@ import { useTierLists } from '@/features/tier-list/hooks/use-tier-list-data';
 import type { TierList } from '@/features/tier-list/types';
 import { getTierListRoutePath } from '@/features/tier-list/utils/tier-list-route';
 import { useGradientAccent, useTabParam } from '@/hooks';
-import { PAGE_WIDTH } from '@/constants/ui';
+import {
+  PAGE_WIDTH,
+  PROFILE_AVATAR_SIZE,
+  PROFILE_TITLE_WIDTH,
+} from '@/constants/ui';
 
 export default function ProfilePage() {
   const { userId } = useParams<{ userId: string }>();
@@ -166,14 +170,13 @@ export default function ProfilePage() {
     <Container size={PAGE_WIDTH.WIDE} py={{ base: 'lg', sm: 'xl' }}>
       <Stack gap="xl">
         <Group wrap="nowrap">
-          <Avatar
-            src={profile.avatarUrl}
-            size="lg"
-            radius="xl"
-            color={accent.primary}
-          >
-            <IoPersonOutline />
-          </Avatar>
+          <ProfileAvatar
+            avatarUrl={profile.avatarUrl}
+            cosmetics={profile.cosmetics}
+            size={PROFILE_AVATAR_SIZE}
+            withFrame
+            alt={profile.displayName}
+          />
           <Stack gap={4} style={{ minWidth: 0 }}>
             <Title
               order={1}
@@ -182,6 +185,10 @@ export default function ProfilePage() {
             >
               {profile.displayName}
             </Title>
+            <ProfileTitle
+              slug={profile.cosmetics?.title}
+              width={PROFILE_TITLE_WIDTH}
+            />
             <CommunityStatsBadges stats={profile.stats} />
             {profile.moderation && (
               <Group gap="xs">

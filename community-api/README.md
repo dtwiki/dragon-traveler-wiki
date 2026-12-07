@@ -94,7 +94,7 @@ publish and report also need an `X-Turnstile-Token`.
 | Auth        | `GET /auth/:provider/start` / `callback`, `GET /auth/me`, `POST /auth/logout`, `DELETE /auth/me`, `DELETE /auth/:provider/unlink`, `PATCH /auth/primary`                                                    |
 | Content     | `GET/POST /teams`, `/tier-lists`; `GET/PATCH/DELETE /:collection/:id`; `GET /:collection/:id/revisions`                                                                                                     |
 | Interaction | `PUT/DELETE /:collection/:id/upvote`, `POST /:collection/:id/reports`                                                                                                                                       |
-| Profiles    | `GET /users/:id`, `GET /me/items`, `GET/DELETE /me/reports`                                                                                                                                                 |
+| Profiles    | `GET /users/:id`, `PATCH /me/profile` (cosmetics), `GET /me/items`, `GET/DELETE /me/reports`                                                                                                                |
 | Site        | `GET /health`, `GET /settings` (pinned reference tier list)                                                                                                                                                 |
 | Moderation  | `POST /:collection/:id/moderate`, `GET /admin/reports`, `PATCH /admin/reports/:id`, `POST /admin/users/:id/suspend` / `unsuspend` / `role`, `GET /admin/actions`, `PUT /admin/settings/reference-tier-list` |
 

@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import type { Context } from 'hono';
 import { HTTPException } from 'hono/http-exception';
+import { cosmeticsFromRow, type CosmeticColumns } from './cosmetics';
 import { parseCookies } from './security';
 import type { CommunityKind, Env, SessionUser } from './types';
 
@@ -161,7 +162,7 @@ export function decodeCursor(
   }
 }
 
-export interface ItemRow {
+export interface ItemRow extends CosmeticColumns {
   id: string;
   kind: CommunityKind;
   slug: string;
@@ -190,6 +191,7 @@ export function presentItem(row: ItemRow, viewerId: string | null) {
       id: row.owner_user_id,
       displayName: row.display_name,
       avatarUrl: row.avatar_url,
+      cosmetics: cosmeticsFromRow(row),
     },
     score: row.score,
     status: row.status,

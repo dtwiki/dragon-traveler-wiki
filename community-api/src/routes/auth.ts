@@ -47,6 +47,7 @@ export function registerAuthRoutes(app: App) {
         id: user.id,
         displayName: user.displayName,
         avatarUrl: user.avatarUrl,
+        cosmetics: user.cosmetics,
         role: user.role,
         openReportCount: openReports?.count ?? 0,
         primaryProvider: user.primaryProvider,

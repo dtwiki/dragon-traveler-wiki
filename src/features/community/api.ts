@@ -6,6 +6,7 @@ import type {
   CommunityUser,
   ModerationAction,
   MyReport,
+  ProfileCosmetics,
   PublicProfile,
   SuspensionDuration,
 } from './types';
@@ -116,6 +117,18 @@ export async function setPrimaryIdentity(
     method: 'PATCH',
     headers: { 'X-CSRF-Token': csrfToken },
     body: JSON.stringify({ provider }),
+  });
+}
+
+/** Absent fields keep their pick; null clears it. */
+export async function updateMyProfile(
+  cosmetics: Partial<ProfileCosmetics>,
+  csrfToken: string,
+): Promise<{ cosmetics: ProfileCosmetics }> {
+  return request('/v1/me/profile', {
+    method: 'PATCH',
+    headers: { 'X-CSRF-Token': csrfToken },
+    body: JSON.stringify(cosmetics),
   });
 }
 

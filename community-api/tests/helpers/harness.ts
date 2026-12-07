@@ -29,6 +29,15 @@ const CATALOG: Record<string, unknown[]> = {
   'enUS/factions.json': [{ slug: 'wild_spirit' }, { slug: 'arcane_wisdom' }],
   'enUS/wyrmspells.json': [],
   'enUS/noble-phantasm.json': [{ slug: 'dwarven_axe' }],
+  'enUS/avatars.json': [
+    { slug: 'athena', hidden: false },
+    { slug: 'secret_avatar', hidden: true },
+  ],
+  'enUS/avatar-frames.json': [{ slug: 'gold_frame', hidden: false }],
+  'enUS/titles.json': [
+    { slug: 'dragon_slayer', hidden: false },
+    { slug: 'future_title', hidden: false, release_date: '2099-01-01' },
+  ],
 };
 
 export interface TestUser {

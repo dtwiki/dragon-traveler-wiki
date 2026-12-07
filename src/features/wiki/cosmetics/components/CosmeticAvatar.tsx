@@ -2,11 +2,7 @@ import { getAvatarFrameLayers, getAvatarIcon } from '@/assets';
 import SafeImage from '@/components/ui/SafeImage';
 import { Box } from '@mantine/core';
 import type { CSSProperties } from 'react';
-
-// From the game's player head prefab: the frame layers span 218 units and the
-// avatar is a 128-unit circle centred between them.
-const FRAME_UNITS = 218;
-const AVATAR_UNITS = 128;
+import { AVATAR_LAYOUT } from '../layout';
 
 const LAYER_STYLE: CSSProperties = {
   position: 'absolute',
@@ -19,6 +15,8 @@ const LAYER_STYLE: CSSProperties = {
 interface CosmeticAvatarProps {
   avatarSlug?: string | null;
   frameSlug?: string | null;
+  /** Picture to show in the circle when there is no avatar, such as a sign-in avatar. */
+  fallbackSrc?: string | null;
   /** Width and height in pixels of the whole card. */
   size: number;
   alt: string;
@@ -31,22 +29,30 @@ interface CosmeticAvatarProps {
 export default function CosmeticAvatar({
   avatarSlug,
   frameSlug,
+  fallbackSrc,
   size,
   alt,
 }: CosmeticAvatarProps) {
+  const avatarSrc = avatarSlug ? getAvatarIcon(avatarSlug) : fallbackSrc;
   const frame = frameSlug ? getAvatarFrameLayers(frameSlug) : null;
   const avatarSize = frame
-    ? Math.round((size * AVATAR_UNITS) / FRAME_UNITS)
+    ? Math.round((size * AVATAR_LAYOUT.avatarUnits) / AVATAR_LAYOUT.frameUnits)
     : size;
 
   return (
+    // A span so it can sit inside a line of text, such as a byline.
     <Box
+      component="span"
       role="img"
       aria-label={alt}
       pos="relative"
       w={size}
       h={size}
-      style={{ flexShrink: 0 }}
+      style={{
+        display: 'inline-block',
+        verticalAlign: 'middle',
+        flexShrink: 0,
+      }}
     >
       {frame && (
         <SafeImage
@@ -59,9 +65,9 @@ export default function CosmeticAvatar({
           style={LAYER_STYLE}
         />
       )}
-      {avatarSlug && (
+      {avatarSrc && (
         <SafeImage
-          src={getAvatarIcon(avatarSlug)}
+          src={avatarSrc}
           alt=""
           w={avatarSize}
           h={avatarSize}

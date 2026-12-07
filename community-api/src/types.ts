@@ -19,10 +19,18 @@ export interface Env {
   TURNSTILE_SECRET: string;
 }
 
+/** Slugs into the game catalog's avatars, avatar-frames and titles files. */
+export interface ProfileCosmetics {
+  avatar: string | null;
+  frame: string | null;
+  title: string | null;
+}
+
 export interface SessionUser {
   id: string;
   displayName: string;
   avatarUrl: string | null;
+  cosmetics: ProfileCosmetics;
   role: 'user' | 'moderator';
   primaryProvider: Provider | null;
   /** The suspension currently in force, if any. */
