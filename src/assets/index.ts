@@ -262,6 +262,21 @@ export function getMusicTrack(slug: string): string {
   return `${BASE}music/${slug}.m4a`;
 }
 
+// ── Boss ─────────────────────────────────────────────────────────────────────
+
+export function getBossPortrait(slug: string): string {
+  return `${BASE}boss/portrait/${slug}.png`;
+}
+
+/** Key art of a Weekly Battle or Guild boss. */
+export function getBossArt(slug: string): string {
+  return `${BASE}boss/art/${slug}.png`;
+}
+
+export function getBossSkillIcon(icon: string): string {
+  return `${BASE}boss/skill/${icon}.png`;
+}
+
 // ── Banner ───────────────────────────────────────────────────────────────────
 
 /** Banner posters are named by the banner's `poster`, which reruns share. */

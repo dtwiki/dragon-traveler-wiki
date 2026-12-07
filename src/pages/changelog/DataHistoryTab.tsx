@@ -78,6 +78,7 @@ const DATA_FILES: { file: string; label: string }[] = [
   { file: 'lore-dates', label: 'Date Stories' },
   { file: 'lore-letters', label: 'Letters' },
   { file: 'banners', label: 'Banners' },
+  { file: 'bosses', label: 'Bosses' },
 ];
 
 // Categories keyed by `slug` in their changes file, with a separate `name` field
@@ -116,6 +117,7 @@ const SLUG_KEYED_FILES = new Set([
   'lore-dates',
   'lore-letters',
   'banners',
+  'bosses',
 ]);
 
 interface CategoryResult {

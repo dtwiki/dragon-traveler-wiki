@@ -658,6 +658,17 @@ export function writeRoutePages() {
       },
     },
     {
+      pattern: ROUTE_PATH.bossDetail,
+      file: 'enUS/bosses.json',
+      getImage: (item) =>
+        makeSquareImage(
+          `boss/portrait/${item.slug}.png`,
+          `${item.name} portrait`,
+        ),
+      getDescription: (item, fallback) =>
+        truncateText(item.description ?? fallback),
+    },
+    {
       pattern: ROUTE_PATH.loreScript,
       file: 'enUS/lore-scripts.json',
       getDescription: (item, fallback) =>
