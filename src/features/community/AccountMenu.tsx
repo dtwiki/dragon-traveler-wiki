@@ -1,5 +1,4 @@
 import {
-  Avatar,
   Badge,
   Button,
   Indicator,
@@ -18,6 +17,7 @@ import {
   IoShieldCheckmarkOutline,
 } from 'react-icons/io5';
 import { useCommunityAuth } from './auth-context';
+import ProfileAvatar from './ProfileAvatar';
 import { Link } from 'react-router';
 
 export default function AccountMenu() {
@@ -104,14 +104,12 @@ export default function AccountMenu() {
             color={accent.primary}
             size="compact-sm"
             leftSection={
-              <Avatar
-                src={user.avatarUrl}
+              <ProfileAvatar
+                avatarUrl={user.avatarUrl}
+                cosmetics={user.cosmetics}
                 size={20}
-                radius="xl"
-                color={accent.primary}
-              >
-                <IoPersonOutline />
-              </Avatar>
+                alt=""
+              />
             }
           >
             <Text span visibleFrom="sm">

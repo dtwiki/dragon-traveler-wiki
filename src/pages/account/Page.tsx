@@ -1,7 +1,6 @@
 import {
   Alert,
   Anchor,
-  Avatar,
   Badge,
   Button,
   Container,
@@ -16,7 +15,6 @@ import {
   IoInformationCircleOutline,
   IoLogoDiscord,
   IoLogoGithub,
-  IoPersonOutline,
 } from 'react-icons/io5';
 import { Link, useSearchParams } from 'react-router';
 import ListPageHeader from '@/components/layout/ListPageHeader';
@@ -26,6 +24,9 @@ import { StaticSurface } from '@/components/ui/Surface';
 import { getMyItems, getMyReports } from '@/features/community/api';
 import MyPublications from '@/features/community/MyPublications';
 import MyReports from '@/features/community/MyReports';
+import ProfileAvatar from '@/features/community/ProfileAvatar';
+import ProfileCosmeticsEditor from '@/features/community/ProfileCosmeticsEditor';
+import ProfileTitle from '@/features/community/ProfileTitle';
 import { errorMessage, runAction } from '@/features/community/run-action';
 import SuspensionNotice from '@/features/community/SuspensionNotice';
 import CommunityStatsBadges from '@/features/community/CommunityStatsBadges';
@@ -33,7 +34,11 @@ import { useCommunityAuth } from '@/features/community/auth-context';
 import type { CommunityItem, MyReport } from '@/features/community/types';
 import { useGradientAccent } from '@/hooks';
 import { showErrorToast, showSuccessToast } from '@/utils/toast';
-import { PAGE_WIDTH } from '@/constants/ui';
+import {
+  PAGE_WIDTH,
+  PROFILE_AVATAR_SIZE,
+  PROFILE_TITLE_WIDTH,
+} from '@/constants/ui';
 
 type IdentityProvider = 'discord' | 'github';
 
@@ -247,14 +252,13 @@ export default function AccountPage() {
     <Container size={PAGE_WIDTH.WIDE} py={{ base: 'lg', sm: 'xl' }}>
       <Stack gap="lg">
         <Group wrap="nowrap">
-          <Avatar
-            src={user.avatarUrl}
-            size="lg"
-            radius="xl"
-            color={accent.primary}
-          >
-            <IoPersonOutline />
-          </Avatar>
+          <ProfileAvatar
+            avatarUrl={user.avatarUrl}
+            cosmetics={user.cosmetics}
+            size={PROFILE_AVATAR_SIZE}
+            withFrame
+            alt={user.displayName}
+          />
           <div style={{ minWidth: 0 }}>
             <Title
               order={1}
@@ -266,6 +270,10 @@ export default function AccountPage() {
             <Text c="dimmed">
               {user.role === 'moderator' ? 'Moderator' : 'Community member'}
             </Text>
+            <ProfileTitle
+              slug={user.cosmetics?.title}
+              width={PROFILE_TITLE_WIDTH}
+            />
           </div>
         </Group>
         {user.suspension && <SuspensionNotice suspension={user.suspension} />}
@@ -366,6 +374,7 @@ export default function AccountPage() {
             </Group>
           </Stack>
         </StaticSurface>
+        <ProfileCosmeticsEditor />
         <MyPublications
           items={items}
           loading={itemsLoading}

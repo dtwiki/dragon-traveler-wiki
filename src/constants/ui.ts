@@ -114,6 +114,10 @@ export const COSMETIC_WIDE_GRID_COLS = {
   xl: 4,
 } as const;
 
+/** Avatar circle size on profile headers (Mantine's lg), framed when picked. */
+export const PROFILE_AVATAR_SIZE = 56;
+export const PROFILE_TITLE_WIDTH = 200;
+
 // Grid breakpoints for builder character pools and tier rows
 export const BUILDER_GRID_COLS = {
   base: 4,

@@ -71,6 +71,12 @@ account and profile lists, with the shared page controls.
 
 - **`MyPublications`**, **`MyReports`** — the account page's tabs (teams and tier lists
   split; reports split into open and closed with withdraw).
+- **`ProfileCosmeticsEditor`** with **`CosmeticPickerModal`**: the account page's
+  section for picking a game avatar, frame and title (any catalog entry, hidden or
+  unreleased ones included; the API only checks the slug exists). **`ProfileAvatar`**
+  and **`ProfileTitle`** draw the picks on the profile and account headers and in
+  `AccountMenu`, falling back to the sign-in avatar. `AuthorLink` adds the picked
+  avatar, without its frame, to bylines.
 - **`SuspensionNotice`** — shown to a suspended user with the reason and how to appeal.
 - **`ModeratedItemsBrowser`**, **`ModerationLog`**, **`SuspendUserModal`** — moderation
   tools; the pages using them are `pages/moderation`, `pages/profile`, `pages/account`.
