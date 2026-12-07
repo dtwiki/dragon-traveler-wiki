@@ -92,6 +92,28 @@ export const ROUTE_CATALOG = [
     },
   },
   {
+    id: 'bosses',
+    pattern: '/bosses',
+    searchKeywords:
+      'bosses boss weekly battle guild boss challenge titanborn ladon skills strategy',
+    meta: {
+      title: 'Bosses',
+      description:
+        'Every Weekly Battle, Guild Boss and Boss Challenge boss, with its skills, strategy, levels and rewards.',
+    },
+  },
+  {
+    id: 'bossDetail',
+    pattern: '/bosses/:slug',
+    kind: 'detail',
+    navigationParent: 'bosses',
+    meta: {
+      title: 'Boss',
+      description:
+        'A Dragon Traveler boss with its skills, strategy, levels and first-clear rewards.',
+    },
+  },
+  {
     id: 'characters',
     pattern: '/characters',
     fallback: 'character-list',

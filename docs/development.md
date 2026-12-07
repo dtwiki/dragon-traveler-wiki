@@ -85,6 +85,8 @@ Data-fetching hooks for wiki entities live in `features/wiki/hooks/use-wiki-data
 | `/`                                                              | Home                                     |
 | `/artifacts` / `/artifacts/:name`                                | Artifact list / detail                   |
 | `/banners`                                                       | Summon banner history                    |
+| `/bosses`                                                        | Weekly Battle, Guild and event bosses    |
+| `/bosses/:slug`                                                  | Boss skills, strategy, levels, rewards   |
 | `/characters` / `/characters/:name`                              | Character list / detail                  |
 | `/cosmetics`                                                     | Cosmetics, wallpapers and themes gallery |
 | `/gear` / `/gear-sets/:setName`                                  | Gear list / gear set detail              |

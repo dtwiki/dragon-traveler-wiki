@@ -49,6 +49,7 @@ export const NAV_ITEMS: NavItem[] = [
     children: [
       routeLeaf('artifacts'),
       routeLeaf('banners'),
+      routeLeaf('bosses'),
       routeLeaf('characters'),
       routeLeaf('cosmetics'),
       routeLeaf('gear'),
