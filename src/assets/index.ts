@@ -233,6 +233,13 @@ export function getHaloImage(slug: string): string {
   return `${BASE}cosmetic/halo/${slug}.png`;
 }
 
+// ── Banner ───────────────────────────────────────────────────────────────────
+
+/** Banner posters are named by the banner's `poster`, which reruns share. */
+export function getBannerPoster(poster: string): string {
+  return `${BASE}banner/${poster}.png`;
+}
+
 // ── Lore ─────────────────────────────────────────────────────────────────────
 
 export function getLoreChapterIcon(slug: string): string {

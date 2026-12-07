@@ -81,6 +81,17 @@ export const ROUTE_CATALOG = [
     },
   },
   {
+    id: 'banners',
+    pattern: '/banners',
+    searchKeywords:
+      'banners banner history summon limited featured return rerun wyrmspell gacha',
+    meta: {
+      title: 'Banners',
+      description:
+        'The history of every Limited Summon, Featured Return, and wyrmspell banner, with their featured characters and dates.',
+    },
+  },
+  {
     id: 'characters',
     pattern: '/characters',
     fallback: 'character-list',

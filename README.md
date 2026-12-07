@@ -8,7 +8,7 @@ Open [dtwiki.org](https://dtwiki.org).
 
 ## Features
 
-- Databases for characters, artifacts, gear, relics, noble phantasms, wyrms, wyrmspells, howlkins, subclasses, status effects, and profile cosmetics, plus the story's lore and full dialogue.
+- Databases for characters, artifacts, gear, relics, noble phantasms, wyrms, wyrmspells, howlkins, subclasses, status effects, profile cosmetics, and summon banner history, plus the story's lore and full dialogue.
 - Game events and redemption codes trackers, resources, and useful links.
 - Tier list and team builders, calculators, guides, and a daily character guessing game.
 - Community accounts (Discord/GitHub sign-in) to publish, vote on, and report public teams and tier lists, with moderation tools.
