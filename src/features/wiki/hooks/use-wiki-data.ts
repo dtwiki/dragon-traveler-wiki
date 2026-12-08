@@ -35,7 +35,7 @@ import type {
 import type { Gear, GearSet } from '@/features/wiki/gear/types';
 import type { GoldenAlliance, Howlkin } from '@/features/wiki/howlkins/types';
 import type { NoblePhantasm } from '@/features/wiki/noble-phantasms/types';
-import type { Relic } from '@/features/wiki/relics/types';
+import type { OracleScroll, Relic } from '@/features/wiki/relics/types';
 import type { StatusEffect } from '@/features/wiki/status-effects/types';
 import type { Subclass } from '@/features/wiki/subclasses/types';
 import type { Wyrmspell } from '@/features/wiki/wyrmspells/types';
@@ -154,6 +154,11 @@ export function useGoldenAlliances() {
 export function useRelics() {
   const path = useLocalePath('relic.json');
   return useEntityArray<Relic>(path);
+}
+
+export function useOracleScrolls() {
+  const path = useLocalePath('oracle-scrolls.json');
+  return useEntityArray<OracleScroll>(path);
 }
 
 export function useBanners() {

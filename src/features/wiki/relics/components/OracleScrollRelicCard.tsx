@@ -3,6 +3,7 @@ import SafeImage from '@/components/ui/SafeImage';
 import { getRelicIcon } from '@/assets';
 import RichText from '@/components/common/RichText';
 import QualityIcon from '@/components/ui/QualityIcon';
+import RelicStatList from '@/features/wiki/relics/components/RelicStatList';
 import type { Relic } from '@/features/wiki/relics/types';
 import type { StatusEffect } from '@/features/wiki/status-effects/types';
 import { QUALITY_COLOR } from '@/constants/quality';
@@ -54,6 +55,7 @@ export default function OracleScrollRelicCard({
                 machineTranslated={relic.machine_translated}
               />
             </Group>
+            <RelicStatList relic={relic} />
           </Stack>
         </Group>
 
