@@ -83,6 +83,9 @@ const DATA_FILES: { file: string; label: string }[] = [
   { file: 'runestones', label: 'Runestones' },
   { file: 'runestone-summons', label: 'Runestone Summon' },
   { file: 'oracle-scrolls', label: 'Oracle Scrolls' },
+  { file: 'trials', label: 'Trials' },
+  { file: 'rift-weather', label: 'Temporal Rift Weather' },
+  { file: 'rift-seasons', label: 'Temporal Rift Seasons' },
 ];
 
 // Categories keyed by `slug` in their changes file, with a separate `name` field
@@ -126,6 +129,9 @@ const SLUG_KEYED_FILES = new Set([
   'runestones',
   'runestone-summons',
   'oracle-scrolls',
+  'trials',
+  'rift-weather',
+  'rift-seasons',
 ]);
 
 interface CategoryResult {

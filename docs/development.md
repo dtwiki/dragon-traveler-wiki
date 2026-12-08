@@ -102,6 +102,8 @@ Data-fetching hooks for wiki entities live in `features/wiki/hooks/use-wiki-data
 | `/status-effects`                                                | Status effects list                      |
 | `/resources`                                                     | Resources directory                      |
 | `/runestones`                                                    | Runestone tiers and summon odds          |
+| `/trials`                                                        | Trials and their Fate modifiers          |
+| `/temporal-rift`                                                 | Temporal Rift weather and seasons        |
 | `/toolbox/useful-links`                                          | Community links directory                |
 | `/tier-list` / `/tier-list/:tierListId/:tierListSlug`            | Tier list viewer/builder / public detail |
 | `/teams` / `/teams/:teamId/:teamSlug` / `/teams/saved/:teamSlug` | Team list / public detail / saved team   |

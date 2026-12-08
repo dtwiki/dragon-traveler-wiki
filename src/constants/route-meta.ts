@@ -290,6 +290,28 @@ export const ROUTE_CATALOG = [
     },
   },
   {
+    id: 'trials',
+    pattern: '/trials',
+    searchKeywords:
+      'trials wyrmbone ruins secret realm elemental wild arcane sanctum otherworld illusion fate modifiers faction',
+    meta: {
+      title: 'Trials',
+      description:
+        'Wyrmbone Ruins and the six faction Trials: when each opens, its areas, and the Fate modifiers that lock factions and change battles.',
+    },
+  },
+  {
+    id: 'temporalRift',
+    pattern: '/temporal-rift',
+    searchKeywords:
+      'temporal rift chrono rift weather season seasons nibelungen ring faction boost',
+    meta: {
+      title: 'Temporal Rift',
+      description:
+        'Temporal Rift weather and the faction each one boosts, plus every season with its dates and featured oracle scroll.',
+    },
+  },
+  {
     id: 'subclasses',
     pattern: '/subclasses',
     fallback: 'subclass-list',
