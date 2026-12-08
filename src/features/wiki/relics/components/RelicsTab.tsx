@@ -4,6 +4,7 @@ import {
   Badge,
   Group,
   ScrollArea,
+  Stack,
   SimpleGrid,
   Table,
   Text,
@@ -25,6 +26,7 @@ import ListPageShell from '@/components/layout/ListPageShell';
 import { ViewModeLoading } from '@/components/layout/PageLoadingSkeleton';
 import SortableTh from '@/components/ui/SortableTh';
 import QualityIcon from '@/components/ui/QualityIcon';
+import RelicStatList from '@/features/wiki/relics/components/RelicStatList';
 import RelicTypeTag from '@/features/wiki/relics/components/RelicTypeTag';
 import type { RelicFilters } from '@/features/wiki/relics/filters';
 import type { Relic } from '@/features/wiki/relics/types';
@@ -191,18 +193,21 @@ export default function RelicsTab({
                     </Group>
                   }
                   metadata={
-                    <Group gap="xs" wrap="wrap">
-                      <RelicTypeTag type={item.type} />
-                      {oracleScroll && (
-                        <Badge
-                          variant="light"
-                          size="sm"
-                          color={accent.secondary}
-                        >
-                          {oracleScroll.name}
-                        </Badge>
-                      )}
-                    </Group>
+                    <Stack gap="xs">
+                      <Group gap="xs" wrap="wrap">
+                        <RelicTypeTag type={item.type} />
+                        {oracleScroll && (
+                          <Badge
+                            variant="light"
+                            size="sm"
+                            color={accent.secondary}
+                          >
+                            {oracleScroll.name}
+                          </Badge>
+                        )}
+                      </Group>
+                      <RelicStatList relic={item} size="xs" />
+                    </Stack>
                   }
                   description={
                     <ExpandableText size="xs">
@@ -220,7 +225,7 @@ export default function RelicsTab({
         }
         tableContent={
           <ScrollArea type="auto" scrollbarSize={6} offsetScrollbars>
-            <Table striped highlightOnHover style={getMinWidthStyle(800)}>
+            <Table striped highlightOnHover style={getMinWidthStyle(1000)}>
               <Table.Thead>
                 <Table.Tr>
                   <Table.Th>Icon</Table.Th>
@@ -256,6 +261,7 @@ export default function RelicsTab({
                   >
                     Oracle Scroll
                   </SortableTh>
+                  <Table.Th>Stats</Table.Th>
                   <Table.Th>Lore</Table.Th>
                 </Table.Tr>
               </Table.Thead>
@@ -330,6 +336,9 @@ export default function RelicsTab({
                             —
                           </Text>
                         )}
+                      </Table.Td>
+                      <Table.Td>
+                        <RelicStatList relic={item} size="xs" />
                       </Table.Td>
                       <Table.Td>
                         <ExpandableText size="sm">

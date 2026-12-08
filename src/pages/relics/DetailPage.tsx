@@ -15,8 +15,14 @@ import { QUALITY_COLOR } from '@/constants/quality';
 import { RELIC_TYPE_ORDER } from '@/constants/relic-colors';
 import { getRelicTypeOrder } from '@/features/wiki/relics/utils';
 import OracleScrollRelicCard from '@/features/wiki/relics/components/OracleScrollRelicCard';
+import {
+  OracleScrollProgression,
+  OracleScrollQuests,
+} from '@/features/wiki/relics/components/OracleScrollDetails';
+import CharacterTag from '@/features/characters/components/CharacterTag';
 import type { OracleScrollRef } from '@/features/wiki/relics/types';
 import {
+  useOracleScrolls,
   useRelicChanges,
   useRelics,
   useStatusEffects,
@@ -62,6 +68,7 @@ export default function OracleScrollPage() {
 
   const { data: relics, loading, error, retry } = useRelics();
   const { data: changesData } = useRelicChanges();
+  const { data: scrollDetails } = useOracleScrolls();
   const { data: statusEffects } = useStatusEffects();
   const assetManifest = useAssetManifest();
 
@@ -85,6 +92,14 @@ export default function OracleScrollPage() {
     if (!shouldRedirectToEntitySlug(scrollName, currentScroll.slug)) return;
     navigate(`/oracle-scrolls/${currentScroll.slug}`, { replace: true });
   }, [currentScroll, navigate, scrollName]);
+
+  const scrollInfo = useMemo(
+    () =>
+      currentScroll
+        ? scrollDetails.find((entry) => entry.slug === currentScroll.slug)
+        : undefined,
+    [scrollDetails, currentScroll],
+  );
 
   const scrollRelics = useMemo(() => {
     if (!currentScroll) return [];
@@ -112,9 +127,15 @@ export default function OracleScrollPage() {
         id: getRelicGroupSectionId(group.type),
         label: group.type,
       })),
+      ...(scrollInfo?.quests.length
+        ? [{ id: 'oracle-scroll-quests', label: 'Elegance Quests' }]
+        : []),
+      ...(scrollInfo
+        ? [{ id: 'oracle-scroll-progression', label: 'Progression' }]
+        : []),
       { id: 'oracle-scroll-history', label: 'History' },
     ],
-    [scrollRelicsByType],
+    [scrollRelicsByType, scrollInfo],
   );
 
   const { previousItem, nextItem } = useAdjacentItems(
@@ -184,12 +205,14 @@ export default function OracleScrollPage() {
         breadcrumbItems={[
           { label: 'Relics', path: '/relics' },
           { label: 'Oracle Scrolls', path: '/relics?tab=oracle-scrolls' },
-          { label: currentScroll.name },
+          { label: scrollInfo?.name ?? currentScroll.name },
         ]}
       >
         <Stack gap={6}>
           <Group gap="sm" align="center" wrap="wrap">
-            <DetailPageTitle>{currentScroll.name}</DetailPageTitle>
+            <DetailPageTitle>
+              {scrollInfo?.name ?? currentScroll.name}
+            </DetailPageTitle>
             <QualityIcon quality={scrollRelics[0].quality} size={32} />
             <RegionBadges
               isGlobal={
@@ -205,6 +228,23 @@ export default function OracleScrollPage() {
               {scrollRelics.length !== 1 ? 's' : ''}
             </Badge>
           </Group>
+          {scrollInfo && (
+            <Group gap="xs" align="center" wrap="wrap">
+              {scrollInfo.character_slug && (
+                <CharacterTag slug={scrollInfo.character_slug} size="sm" />
+              )}
+              {scrollInfo.open_date && (
+                <Badge variant="default" size="lg">
+                  Opens {scrollInfo.open_date}
+                </Badge>
+              )}
+              {scrollInfo.rift_season !== undefined && (
+                <Badge variant="default" size="lg">
+                  Temporal Rift season {scrollInfo.rift_season}
+                </Badge>
+              )}
+            </Group>
+          )}
           <LastUpdated timestamp={lastUpdated} />
         </Stack>
       </DetailPageHero>
@@ -264,6 +304,18 @@ export default function OracleScrollPage() {
                 </SimpleGrid>
               </Stack>
             ))}
+
+            {scrollInfo && scrollInfo.quests.length > 0 && (
+              <Box id="oracle-scroll-quests">
+                <OracleScrollQuests scroll={scrollInfo} />
+              </Box>
+            )}
+
+            {scrollInfo && (
+              <Box id="oracle-scroll-progression">
+                <OracleScrollProgression scroll={scrollInfo} />
+              </Box>
+            )}
           </Stack>
         </ErrorBoundary>
 
