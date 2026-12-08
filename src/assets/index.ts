@@ -282,6 +282,21 @@ export function getTalentNodeIcon(icon: string): string {
   return `${BASE}talent_tree/${icon}.png`;
 }
 
+/** Trial icons, named by the trial's `icon` field. */
+export function getTrialIcon(icon: string): string {
+  return `${BASE}trial/${icon}.png`;
+}
+
+/** Trial Fate modifier icons, named by the fate's `icon` field. */
+export function getTrialFateIcon(icon: string): string {
+  return `${BASE}trial/fate/${icon}.png`;
+}
+
+/** Temporal Rift weather icons, named by the weather's `icon` field. */
+export function getRiftWeatherIcon(icon: string): string {
+  return `${BASE}temporal_rift/weather/${icon}.png`;
+}
+
 /** Runestone type and tier icons, named by their `icon` field. */
 export function getRunestoneIcon(icon: string): string {
   return `${BASE}runestone/${icon}.png`;

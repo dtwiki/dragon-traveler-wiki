@@ -36,6 +36,11 @@ import type { Gear, GearSet } from '@/features/wiki/gear/types';
 import type { GoldenAlliance, Howlkin } from '@/features/wiki/howlkins/types';
 import type { NoblePhantasm } from '@/features/wiki/noble-phantasms/types';
 import type { OracleScroll, Relic } from '@/features/wiki/relics/types';
+import type {
+  RiftSeason,
+  RiftWeather,
+  Trial,
+} from '@/features/wiki/trials/types';
 import type { StatusEffect } from '@/features/wiki/status-effects/types';
 import type { Subclass } from '@/features/wiki/subclasses/types';
 import type { Wyrmspell } from '@/features/wiki/wyrmspells/types';
@@ -179,6 +184,21 @@ export function useTalentTrees() {
 export function useRunestones() {
   const path = useLocalePath('runestones.json');
   return useEntityArray<Runestone>(path);
+}
+
+export function useTrials() {
+  const path = useLocalePath('trials.json');
+  return useEntityArray<Trial>(path);
+}
+
+export function useRiftWeather() {
+  const path = useLocalePath('rift-weather.json');
+  return useEntityArray<RiftWeather>(path);
+}
+
+export function useRiftSeasons() {
+  const path = useLocalePath('rift-seasons.json');
+  return useEntityArray<RiftSeason>(path);
 }
 
 export function useRunestoneSummons() {

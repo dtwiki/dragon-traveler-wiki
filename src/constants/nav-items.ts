@@ -62,6 +62,8 @@ export const NAV_ITEMS: NavItem[] = [
       routeLeaf('runestones'),
       routeLeaf('subclasses'),
       routeLeaf('talentTrees'),
+      routeLeaf('temporalRift'),
+      routeLeaf('trials'),
       routeLeaf('statusEffects'),
       routeLeaf('wyrms'),
       routeLeaf('wyrmspells'),
