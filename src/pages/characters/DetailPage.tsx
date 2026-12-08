@@ -1,4 +1,5 @@
 import { Box, Container, Grid, Stack } from '@mantine/core';
+import ItemSourcesSection from '@/features/wiki/item-sources/components/ItemSourcesSection';
 import { useMediaQuery } from '@mantine/hooks';
 import {
   lazy,
@@ -352,6 +353,7 @@ export default function CharacterPage() {
                   factions={character.factions}
                 />
               </ErrorBoundary>
+              <ItemSourcesSection slugs={character.sources} />
             </Stack>
           </Grid.Col>
         </Grid>

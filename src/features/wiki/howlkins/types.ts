@@ -11,6 +11,8 @@ export interface Howlkin {
   is_global?: boolean;
   machine_translated?: boolean;
   last_updated?: number | null;
+  /** Slugs in `item-sources.json` naming where this item comes from. */
+  sources?: string[];
 }
 
 export interface GoldenAllianceEffect {

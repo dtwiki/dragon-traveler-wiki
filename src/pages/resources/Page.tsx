@@ -1,4 +1,5 @@
 ﻿import SafeImage from '@/components/ui/SafeImage';
+import ItemSourceBadges from '@/features/wiki/item-sources/components/ItemSourceBadges';
 import RegionBadges from '@/components/ui/RegionBadges';
 import {
   Badge,
@@ -201,9 +202,12 @@ export default function Resources() {
                         </Badge>
                       }
                       description={
-                        <Text size="sm" c="dimmed">
-                          <InlineMarkup text={resource.description} />
-                        </Text>
+                        <Stack gap="xs">
+                          <Text size="sm" c="dimmed">
+                            <InlineMarkup text={resource.description} />
+                          </Text>
+                          <ItemSourceBadges slugs={resource.sources} />
+                        </Stack>
                       }
                     />
                   );
@@ -241,6 +245,7 @@ export default function Resources() {
                         Category
                       </SortableTh>
                       <Table.Th>Description</Table.Th>
+                      <Table.Th>Sources</Table.Th>
                     </Table.Tr>
                   </Table.Thead>
                   <Table.Tbody>
@@ -294,6 +299,9 @@ export default function Resources() {
                             <Text size="sm" c="dimmed" lineClamp={3}>
                               <InlineMarkup text={resource.description} />
                             </Text>
+                          </Table.Td>
+                          <Table.Td>
+                            <ItemSourceBadges slugs={resource.sources} />
                           </Table.Td>
                         </Table.Tr>
                       );

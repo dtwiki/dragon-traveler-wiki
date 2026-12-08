@@ -1,4 +1,5 @@
 import RegionBadges from '@/components/ui/RegionBadges';
+import ItemSourceBadges from '@/features/wiki/item-sources/components/ItemSourceBadges';
 import SafeImage from '@/components/ui/SafeImage';
 import { getRelicIcon } from '@/assets';
 import RichText from '@/components/common/RichText';
@@ -62,6 +63,7 @@ export default function OracleScrollRelicCard({
         <StaticSurface p="sm" radius="sm" style={getLoreGlassStyles(isDark)}>
           <RichText text={relic.lore} statusEffects={statusEffects} italic />
         </StaticSurface>
+        <ItemSourceBadges slugs={relic.sources} />
       </Stack>
     </StaticSurface>
   );
