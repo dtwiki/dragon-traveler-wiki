@@ -60,6 +60,17 @@ export const ROUTE_CATALOG = [
     },
   },
   {
+    id: 'affection',
+    pattern: '/affection',
+    searchKeywords:
+      'affection friendship favorability gifts favourite gift levels total affection bonus rewards',
+    meta: {
+      title: 'Affection',
+      description:
+        'Affection gifts and the factions that favour them, the points each affection level needs, and the stat bonuses from total affection.',
+    },
+  },
+  {
     id: 'artifacts',
     pattern: '/artifacts',
     fallback: 'artifact-list',
