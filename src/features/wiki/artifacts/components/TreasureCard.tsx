@@ -1,4 +1,5 @@
 import SafeImage from '@/components/ui/SafeImage';
+import ItemSourceBadges from '@/features/wiki/item-sources/components/ItemSourceBadges';
 import { getTreasureIcon } from '@/assets';
 import ClassTag from '@/components/ui/ClassTag';
 import RichText from '@/components/common/RichText';
@@ -72,6 +73,7 @@ export default function TreasureCard({
         </Group>
         {isMobile ? <ExpandableText>{lore}</ExpandableText> : lore}
         <EffectTable effects={treasure.effect} statusEffects={statusEffects} />
+        <ItemSourceBadges slugs={treasure.sources} />
       </Stack>
     </StaticSurface>
   );

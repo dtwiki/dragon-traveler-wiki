@@ -1,4 +1,5 @@
 import { getRunestoneIcon } from '@/assets';
+import ItemSourceBadges from '@/features/wiki/item-sources/components/ItemSourceBadges';
 import ListPageHeader from '@/components/layout/ListPageHeader';
 import ListPageShell from '@/components/layout/ListPageShell';
 import { CardGridLoading } from '@/components/layout/PageLoadingSkeleton';
@@ -197,6 +198,7 @@ function RunestoneTable({ runestone }: { runestone: Runestone }) {
           Affixes roll randomly; the range runs from the lowest to the highest
           grade.
         </Text>
+        <ItemSourceBadges slugs={runestone.sources} />
         <Table.ScrollContainer minWidth={900}>
           <Table striped verticalSpacing="xs">
             <Table.Thead>

@@ -142,4 +142,6 @@ export interface Character {
   recommended_subclasses?: string[];
   skins: CharacterSkin[];
   last_updated: number | null;
+  /** Slugs in `item-sources.json` naming where this item comes from. */
+  sources?: string[];
 }

@@ -47,6 +47,8 @@ export interface Runestone {
   bonus: string;
   tiers: RunestoneTier[];
   last_updated: number;
+  /** Slugs in `item-sources.json` naming where this item comes from. */
+  sources?: string[];
 }
 
 export interface RunestoneSummonOdds {

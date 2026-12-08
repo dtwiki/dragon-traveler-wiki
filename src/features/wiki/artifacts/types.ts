@@ -11,6 +11,8 @@ export interface ArtifactTreasure {
   lore: string;
   character_class: CharacterClass;
   effect: ArtifactEffect[];
+  /** Slugs in `item-sources.json` naming where this item comes from. */
+  sources?: string[];
 }
 
 export interface Artifact {

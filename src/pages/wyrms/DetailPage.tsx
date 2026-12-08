@@ -1,4 +1,5 @@
 ﻿import SafeImage from '@/components/ui/SafeImage';
+import ItemSourcesSection from '@/features/wiki/item-sources/components/ItemSourcesSection';
 import RegionBadges from '@/components/ui/RegionBadges';
 import {
   getWyrmIcon,
@@ -285,6 +286,7 @@ export default function WyrmPage() {
                   artifacts={artifacts}
                   statusEffects={statusEffects}
                 />
+                <ItemSourcesSection slugs={wyrm.sources} />
               </Stack>
             </Grid.Col>
           </Grid>

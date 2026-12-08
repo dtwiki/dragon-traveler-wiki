@@ -18,6 +18,8 @@ export interface Wyrmspell {
   is_global?: boolean;
   machine_translated?: boolean;
   last_updated: number;
+  /** Slugs in `item-sources.json` naming where this item comes from. */
+  sources?: string[];
 }
 
 /** Returns the highest quality entry (last in the array, which is ordered weakest→strongest). */

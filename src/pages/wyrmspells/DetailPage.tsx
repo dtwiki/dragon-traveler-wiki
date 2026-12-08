@@ -1,4 +1,5 @@
 ﻿import SafeImage from '@/components/ui/SafeImage';
+import ItemSourcesSection from '@/features/wiki/item-sources/components/ItemSourcesSection';
 import RegionBadges from '@/components/ui/RegionBadges';
 import { getWyrmspellIcon } from '@/assets';
 import ChangeHistory from '@/components/common/ChangeHistory';
@@ -174,6 +175,7 @@ export default function WyrmspellPage() {
                 statusEffects={statusEffects}
               />
             </Stack>
+            <ItemSourcesSection slugs={wyrmspell.sources} />
           </Stack>
         </ErrorBoundary>
 

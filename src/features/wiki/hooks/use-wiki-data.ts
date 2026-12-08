@@ -38,6 +38,7 @@ import type {
   AffectionLevel,
   AffectionRewardTrack,
 } from '@/features/wiki/affection/types';
+import type { ItemSource } from '@/features/wiki/item-sources/types';
 import type { Gear, GearSet } from '@/features/wiki/gear/types';
 import type { GoldenAlliance, Howlkin } from '@/features/wiki/howlkins/types';
 import type { NoblePhantasm } from '@/features/wiki/noble-phantasms/types';
@@ -210,6 +211,11 @@ export function useAffectionLevels() {
 export function useAffectionBonuses() {
   const path = useLocalePath('affection-bonuses.json');
   return useEntityArray<AffectionBonus>(path);
+}
+
+export function useItemSources() {
+  const path = useLocalePath('item-sources.json');
+  return useEntityArray<ItemSource>(path);
 }
 
 export function useTrials() {

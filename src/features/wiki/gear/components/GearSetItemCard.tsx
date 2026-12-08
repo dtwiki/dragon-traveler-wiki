@@ -1,4 +1,5 @@
 import RegionBadges from '@/components/ui/RegionBadges';
+import ItemSourceBadges from '@/features/wiki/item-sources/components/ItemSourceBadges';
 import ExpandableText from '@/components/ui/ExpandableText';
 import SafeImage from '@/components/ui/SafeImage';
 import { getGearIcon } from '@/assets';
@@ -84,6 +85,7 @@ export default function GearSetItemCard({
             ))}
           </SimpleGrid>
         </Stack>
+        <ItemSourceBadges slugs={item.sources} />
       </Stack>
     </StaticSurface>
   );

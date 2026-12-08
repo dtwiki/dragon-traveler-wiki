@@ -1,4 +1,5 @@
 ﻿import SafeImage from '@/components/ui/SafeImage';
+import ItemSourcesSection from '@/features/wiki/item-sources/components/ItemSourcesSection';
 import RegionBadges from '@/components/ui/RegionBadges';
 import { getNoblePhantasmIcon } from '@/assets';
 import ChangeHistory from '@/components/common/ChangeHistory';
@@ -213,6 +214,7 @@ export default function NoblePhantasmPage() {
                 />
               </Stack>
             )}
+            <ItemSourcesSection slugs={noblePhantasm.sources} />
           </Stack>
         </ErrorBoundary>
 
