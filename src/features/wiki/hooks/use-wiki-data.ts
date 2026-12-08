@@ -32,6 +32,12 @@ import type {
   Runestone,
   RunestoneSummonLevel,
 } from '@/features/wiki/runestones/types';
+import type {
+  AffectionBonus,
+  AffectionGift,
+  AffectionLevel,
+  AffectionRewardTrack,
+} from '@/features/wiki/affection/types';
 import type { Gear, GearSet } from '@/features/wiki/gear/types';
 import type { GoldenAlliance, Howlkin } from '@/features/wiki/howlkins/types';
 import type { NoblePhantasm } from '@/features/wiki/noble-phantasms/types';
@@ -184,6 +190,26 @@ export function useTalentTrees() {
 export function useRunestones() {
   const path = useLocalePath('runestones.json');
   return useEntityArray<Runestone>(path);
+}
+
+export function useAffectionRewards() {
+  const path = useLocalePath('affection-rewards.json');
+  return useEntityArray<AffectionRewardTrack>(path);
+}
+
+export function useAffectionGifts() {
+  const path = useLocalePath('affection-gifts.json');
+  return useEntityArray<AffectionGift>(path);
+}
+
+export function useAffectionLevels() {
+  const path = useLocalePath('affection-levels.json');
+  return useEntityArray<AffectionLevel>(path);
+}
+
+export function useAffectionBonuses() {
+  const path = useLocalePath('affection-bonuses.json');
+  return useEntityArray<AffectionBonus>(path);
 }
 
 export function useTrials() {

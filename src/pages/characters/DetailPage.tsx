@@ -33,6 +33,7 @@ import {
   getCharacterNavPaths,
   useCharacterPageData,
 } from '@/features/characters/hooks/use-character-page-data';
+import CharacterAffectionSection from '@/features/characters/components/CharacterAffectionSection';
 import CharacterBuildSection from '@/features/characters/components/CharacterBuildSection';
 import CharacterHeroSection from '@/features/characters/components/CharacterHeroSection';
 import CharacterIllustrationPanel from '@/features/characters/components/CharacterIllustrationPanel';
@@ -51,6 +52,7 @@ const CHARACTER_SECTIONS = [
   { id: 'talent-section', label: 'Talent' },
   { id: 'skills-section', label: 'Skills' },
   { id: 'divinity-section', label: 'Divinity' },
+  { id: 'affection-section', label: 'Affection' },
   { id: 'history-section', label: 'History' },
 ];
 
@@ -338,6 +340,16 @@ export default function CharacterPage() {
                   skillIcons={skillIcons}
                   scrollToSkill={scrollToSkill}
                   scrollToTalent={scrollToTalent}
+                />
+              </ErrorBoundary>
+              <ErrorBoundary
+                scope="section"
+                name="character affection"
+                resetKeys={[character.slug]}
+              >
+                <CharacterAffectionSection
+                  characterSlug={character.slug}
+                  factions={character.factions}
                 />
               </ErrorBoundary>
             </Stack>

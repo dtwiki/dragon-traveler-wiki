@@ -86,6 +86,10 @@ const DATA_FILES: { file: string; label: string }[] = [
   { file: 'trials', label: 'Trials' },
   { file: 'rift-weather', label: 'Temporal Rift Weather' },
   { file: 'rift-seasons', label: 'Temporal Rift Seasons' },
+  { file: 'affection-rewards', label: 'Affection Rewards' },
+  { file: 'affection-gifts', label: 'Affection Gifts' },
+  { file: 'affection-levels', label: 'Affection Levels' },
+  { file: 'affection-bonuses', label: 'Total Affection' },
 ];
 
 // Categories keyed by `slug` in their changes file, with a separate `name` field
@@ -132,6 +136,10 @@ const SLUG_KEYED_FILES = new Set([
   'trials',
   'rift-weather',
   'rift-seasons',
+  'affection-rewards',
+  'affection-gifts',
+  'affection-levels',
+  'affection-bonuses',
 ]);
 
 interface CategoryResult {

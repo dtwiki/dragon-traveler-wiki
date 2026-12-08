@@ -24,6 +24,7 @@ import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes, useLocation, useParams } from 'react-router';
 
 const Home = lazy(() => import('@/pages/home/Page'));
+const Affection = lazy(() => import('@/pages/affection/Page'));
 const Artifacts = lazy(() => import('@/pages/artifacts/ListPage'));
 const ArtifactPage = lazy(() => import('@/pages/artifacts/DetailPage'));
 const Banners = lazy(() => import('@/pages/banners/Page'));
@@ -411,6 +412,7 @@ export default function AppRoutes() {
     <Suspense fallback={<RouteFallback />}>
       <Routes>
         <Route path={ROUTE_PATH.home} element={<Home />} />
+        <Route path={ROUTE_PATH.affection} element={<Affection />} />
         <Route path={ROUTE_PATH.artifacts} element={<Artifacts />} />
         <Route path={ROUTE_PATH.artifactDetail} element={<ArtifactPage />} />
         <Route path={ROUTE_PATH.banners} element={<Banners />} />
