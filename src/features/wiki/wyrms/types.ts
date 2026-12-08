@@ -19,6 +19,12 @@ export interface WyrmStarUpgrade {
   description: string;
 }
 
+export interface WyrmBond {
+  name: string;
+  effect: string;
+  artifacts: string[];
+}
+
 export interface Wyrm {
   slug: string;
   name: string;
@@ -31,6 +37,7 @@ export interface Wyrm {
   evolves_to: string | null;
   skills: WyrmSkill[];
   star_upgrades: WyrmStarUpgrade[];
+  bonds: WyrmBond[];
   is_global?: boolean;
   machine_translated?: boolean;
   last_updated: number;

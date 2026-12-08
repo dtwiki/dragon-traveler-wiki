@@ -28,10 +28,12 @@ import { BREAKPOINTS, IMAGE_SIZE, PAGE_WIDTH } from '@/constants/ui';
 import { WYRM_PHASE_COLOR } from '@/constants/wyrm-colors';
 import type { WyrmPhase } from '@/features/wiki/wyrms/types';
 import { WYRM_PHASE_ORDER } from '@/features/wiki/wyrms/types';
+import BondsSection from '@/features/wiki/wyrms/components/BondsSection';
 import EvolutionSection from '@/features/wiki/wyrms/components/EvolutionSection';
 import SkillCard from '@/features/wiki/wyrms/components/SkillCard';
 import StarUpgradesTable from '@/features/wiki/wyrms/components/StarUpgradesTable';
 import {
+  useArtifacts,
   useStatusEffects,
   useWyrmChanges,
   useWyrms,
@@ -75,6 +77,7 @@ export default function WyrmPage() {
 
   const { data: wyrms, loading, error, retry } = useWyrms();
   const { data: statusEffects } = useStatusEffects();
+  const { data: artifacts } = useArtifacts();
   const { data: changesData } = useWyrmChanges();
 
   const wyrm = useMemo(
@@ -276,6 +279,12 @@ export default function WyrmPage() {
                     </SimpleGrid>
                   </Stack>
                 )}
+
+                <BondsSection
+                  bonds={wyrm.bonds}
+                  artifacts={artifacts}
+                  statusEffects={statusEffects}
+                />
               </Stack>
             </Grid.Col>
           </Grid>
