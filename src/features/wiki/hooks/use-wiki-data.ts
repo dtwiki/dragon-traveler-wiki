@@ -37,6 +37,7 @@ import type {
   AffectionGift,
   AffectionLevel,
   AffectionRewardTrack,
+  HeartTrial,
 } from '@/features/wiki/affection/types';
 import type { ItemSource } from '@/features/wiki/item-sources/types';
 import type { Gear, GearSet } from '@/features/wiki/gear/types';
@@ -216,6 +217,11 @@ export function useAffectionBonuses() {
 export function useItemSources() {
   const path = useLocalePath('item-sources.json');
   return useEntityArray<ItemSource>(path);
+}
+
+export function useHeartTrials() {
+  const path = useLocalePath('heart-trials.json');
+  return useEntityArray<HeartTrial>(path);
 }
 
 export function useTrials() {

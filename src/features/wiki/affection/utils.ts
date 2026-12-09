@@ -1,7 +1,11 @@
 import type {
   AffectionBonusStat,
   AffectionReward,
+  HeartTrial,
+  HeartTrialQuality,
+  HeartTrialShards,
 } from '@/features/wiki/affection/types';
+import type { Quality } from '@/types/quality';
 
 export function formatBonusStat(stat: AffectionBonusStat): string {
   return `${stat.stat} +${stat.value.toLocaleString()}${stat.percent ? '%' : ''}`;
@@ -18,4 +22,27 @@ export function groupRewardsByLevel(
     byLevel.set(reward.level, group);
   }
   return [...byLevel.entries()].sort(([a], [b]) => a - b);
+}
+
+export function formatRepeatShards(shards: HeartTrialShards): string {
+  const label = `${shards.quantity} shard${shards.quantity === 1 ? '' : 's'}`;
+  if (shards.chance >= 100) return label;
+  const boost =
+    shards.boosted_chance > shards.chance
+      ? `, ${shards.boosted_chance}% at high affection`
+      : '';
+  return `${label} (${shards.chance}%${boost})`;
+}
+
+/** The difficulties `characterSlug` fights, each paired with the row for its quality. */
+export function heartTrialsForCharacter(
+  trials: HeartTrial[],
+  characterSlug: string,
+  quality: Quality,
+): { trial: HeartTrial; tier: HeartTrialQuality }[] {
+  return trials.flatMap((trial) => {
+    if (!trial.characters.includes(characterSlug)) return [];
+    const tier = trial.qualities.find((entry) => entry.quality === quality);
+    return tier ? [{ trial, tier }] : [];
+  });
 }
