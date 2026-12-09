@@ -4,6 +4,7 @@ import SafeImage from '@/components/ui/SafeImage';
 import { StaticSurface } from '@/components/ui/Surface';
 import { IMAGE_SIZE } from '@/constants/ui';
 import type { AffectionReward } from '@/features/wiki/affection/types';
+import HeartTrialBattleTable from '@/features/wiki/affection/components/HeartTrialBattleTable';
 import HeartTrialTable from '@/features/wiki/affection/components/HeartTrialTable';
 import {
   groupRewardsByLevel,
@@ -14,6 +15,7 @@ import {
   useAffectionGifts,
   useAffectionRewards,
   useAvatars,
+  useHeartTrialBattles,
   useHeartTrials,
   useLoreDates,
 } from '@/features/wiki/hooks/use-wiki-data';
@@ -83,6 +85,7 @@ export default function CharacterAffectionSection({
   const { data: avatarList } = useAvatars();
   const { data: dateList } = useLoreDates();
   const { data: trialList } = useHeartTrials();
+  const { data: battleSets } = useHeartTrialBattles();
 
   const track = useMemo(
     () => tracks.find((entry) => entry.slug === characterSlug),
@@ -112,6 +115,15 @@ export default function CharacterAffectionSection({
     () => heartTrialsForCharacter(trialList, characterSlug, quality),
     [trialList, characterSlug, quality],
   );
+
+  const battles = useMemo(() => {
+    const names = new Map(trialList.map((trial) => [trial.difficulty, trial]));
+    const set = battleSets.find((entry) => entry.slug === characterSlug);
+    return (set?.battles ?? []).map((battle) => ({
+      battle,
+      trial: names.get(battle.difficulty),
+    }));
+  }, [battleSets, trialList, characterSlug]);
 
   if (
     levels.length === 0 &&
@@ -206,6 +218,24 @@ export default function CharacterAffectionSection({
                     </Stack>
                   ),
                   tier,
+                }))}
+              />
+            </Stack>
+          )}
+          {battles.length > 0 && (
+            <Stack gap="xs">
+              <Text size="sm" fw={600}>
+                Heart Trial enemies
+              </Text>
+              <HeartTrialBattleTable
+                rows={battles.map(({ battle, trial }) => ({
+                  key: String(battle.difficulty),
+                  label: (
+                    <Text size="sm" fw={600} style={{ whiteSpace: 'nowrap' }}>
+                      {trial?.name ?? `Difficulty ${battle.difficulty}`}
+                    </Text>
+                  ),
+                  battle,
                 }))}
               />
             </Stack>

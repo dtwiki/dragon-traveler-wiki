@@ -99,12 +99,13 @@ function SkillList({
 
 function LevelTable({ boss }: { boss: Boss }) {
   return (
-    <Table.ScrollContainer minWidth={360}>
+    <Table.ScrollContainer minWidth={480}>
       <Table striped verticalSpacing="xs">
         <Table.Thead>
           <Table.Tr>
             <Table.Th>Level</Table.Th>
             <Table.Th>Recommended level</Table.Th>
+            <Table.Th>Boss power</Table.Th>
             <Table.Th>First-clear rewards</Table.Th>
           </Table.Tr>
         </Table.Thead>
@@ -113,6 +114,7 @@ function LevelTable({ boss }: { boss: Boss }) {
             <Table.Tr key={level.level}>
               <Table.Td>{level.level}</Table.Td>
               <Table.Td>{level.recommended_level ?? '—'}</Table.Td>
+              <Table.Td>{level.boss_power?.toLocaleString() ?? '—'}</Table.Td>
               <Table.Td>
                 <Group gap={4}>
                   {level.first_clear_rewards?.map((reward) => (

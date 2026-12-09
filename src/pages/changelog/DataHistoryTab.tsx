@@ -91,6 +91,7 @@ const DATA_FILES: { file: string; label: string }[] = [
   { file: 'affection-levels', label: 'Affection Levels' },
   { file: 'affection-bonuses', label: 'Total Affection' },
   { file: 'heart-trials', label: 'Heart Trials' },
+  { file: 'heart-trial-battles', label: 'Heart Trial Battles' },
   { file: 'item-sources', label: 'Item Sources' },
 ];
 
@@ -143,6 +144,7 @@ const SLUG_KEYED_FILES = new Set([
   'affection-levels',
   'affection-bonuses',
   'heart-trials',
+  'heart-trial-battles',
   'item-sources',
 ]);
 
