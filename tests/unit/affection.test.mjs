@@ -2,7 +2,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   formatBonusStat,
+  formatRepeatShards,
   groupRewardsByLevel,
+  heartTrialsForCharacter,
 } from '../../src/features/wiki/affection/utils.ts';
 
 test('formatBonusStat shows flat and percent stats', () => {
@@ -30,4 +32,40 @@ test('groupRewardsByLevel groups rewards in ascending level order', () => {
     [8, [item, date]],
   ]);
   assert.deepEqual(groupRewardsByLevel([]), []);
+});
+
+test('formatRepeatShards hides certain drops and shows boosted chances', () => {
+  assert.equal(
+    formatRepeatShards({ quantity: 10, chance: 100, boosted_chance: 100 }),
+    '10 shards',
+  );
+  assert.equal(
+    formatRepeatShards({ quantity: 1, chance: 45, boosted_chance: 55 }),
+    '1 shard (45%, 55% at high affection)',
+  );
+  assert.equal(
+    formatRepeatShards({ quantity: 2, chance: 50, boosted_chance: 50 }),
+    '2 shards (50%)',
+  );
+});
+
+test('heartTrialsForCharacter keeps difficulties the character fights at its quality', () => {
+  const r = { quality: 'R', sweepable: true, first_clear_shards: 20 };
+  const ex = { quality: 'SSR EX', sweepable: false };
+  const trials = [
+    {
+      slug: 'heart_trial_1',
+      qualities: [r, ex],
+      characters: ['dwarf_warrior_r'],
+    },
+    { slug: 'heart_trial_2', qualities: [ex], characters: ['dwarf_warrior_r'] },
+    { slug: 'heart_trial_3', qualities: [r], characters: ['athena_ssr_ex'] },
+  ];
+  assert.deepEqual(heartTrialsForCharacter(trials, 'dwarf_warrior_r', 'R'), [
+    { trial: trials[0], tier: r },
+  ]);
+  assert.deepEqual(
+    heartTrialsForCharacter(trials, 'kotori_itsuka_ssr_plus', 'SSR+'),
+    [],
+  );
 });

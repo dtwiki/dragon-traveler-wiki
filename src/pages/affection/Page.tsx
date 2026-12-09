@@ -5,6 +5,7 @@ import { CardGridLoading } from '@/components/layout/PageLoadingSkeleton';
 import DataCorrectionButton from '@/components/tools/DataCorrectionButton';
 import ExportButton from '@/components/tools/ExportButton';
 import FactionTag from '@/components/ui/FactionTag';
+import QualityIcon from '@/components/ui/QualityIcon';
 import SafeImage from '@/components/ui/SafeImage';
 import { StaticSurface } from '@/components/ui/Surface';
 import { IMAGE_SIZE, PAGE_WIDTH } from '@/constants/ui';
@@ -13,23 +14,35 @@ import type {
   AffectionBonus,
   AffectionGift,
   AffectionLevel,
+  HeartTrial,
 } from '@/features/wiki/affection/types';
+import HeartTrialTable from '@/features/wiki/affection/components/HeartTrialTable';
 import { formatBonusStat } from '@/features/wiki/affection/utils';
 import {
   useAffectionBonuses,
   useAffectionGifts,
   useAffectionLevels,
+  useHeartTrials,
 } from '@/features/wiki/hooks/use-wiki-data';
 import { useTabParam } from '@/hooks/use-tab-param';
 import { getLatestTimestamp } from '@/utils';
-import { Container, Group, Stack, Table, Tabs, Text } from '@mantine/core';
+import {
+  Container,
+  Group,
+  Stack,
+  Table,
+  Tabs,
+  Text,
+  Title,
+} from '@mantine/core';
 import { useContext, useMemo } from 'react';
 
-const TABS = ['gifts', 'levels', 'bonuses'];
+const TABS = ['gifts', 'levels', 'bonuses', 'heart-trial'];
 const FILES: Record<string, string> = {
   gifts: 'affection-gifts.json',
   levels: 'affection-levels.json',
   bonuses: 'affection-bonuses.json',
+  'heart-trial': 'heart-trials.json',
 };
 
 function GiftsTab({ gifts }: { gifts: AffectionGift[] }) {
@@ -166,16 +179,59 @@ function BonusesTab({ bonuses }: { bonuses: AffectionBonus[] }) {
   );
 }
 
+function HeartTrialTab({ trials }: { trials: HeartTrial[] }) {
+  return (
+    <Stack gap="md">
+      <Text size="sm" c="dimmed">
+        Each character with affection has its own Heart Trial, with rewards set
+        by the character's quality. Shards are the character's own. Repeat shard
+        chances rise at high affection.
+      </Text>
+      {trials.map((trial) => (
+        <StaticSurface key={trial.slug} p={{ base: 'md', sm: 'lg' }}>
+          <Stack gap="sm">
+            <Group gap="sm" justify="space-between">
+              <Title order={2} size="h4">
+                {trial.name}
+              </Title>
+              <Text size="sm" c="dimmed">
+                Unlocks at affection Lv. {trial.unlock_level}
+                {trial.affection_points > 0 &&
+                  ` · First clear +${trial.affection_points.toLocaleString()} affection`}
+              </Text>
+            </Group>
+            <HeartTrialTable
+              labelHeader="Quality"
+              rows={trial.qualities.map((tier) => ({
+                key: tier.quality,
+                label: <QualityIcon quality={tier.quality} />,
+                tier,
+              }))}
+            />
+          </Stack>
+        </StaticSurface>
+      ))}
+    </Stack>
+  );
+}
+
 export default function AffectionPage() {
   const gifts = useAffectionGifts();
   const levels = useAffectionLevels();
   const bonuses = useAffectionBonuses();
+  const heartTrials = useHeartTrials();
   const [tab, setTab] = useTabParam('tab', 'gifts', TABS);
-  const sources = { gifts, levels, bonuses };
+  const sources = { gifts, levels, bonuses, 'heart-trial': heartTrials };
   const active = sources[tab as keyof typeof sources] ?? gifts;
   const mostRecentUpdate = useMemo(
-    () => getLatestTimestamp([...gifts.data, ...levels.data, ...bonuses.data]),
-    [gifts.data, levels.data, bonuses.data],
+    () =>
+      getLatestTimestamp([
+        ...gifts.data,
+        ...levels.data,
+        ...bonuses.data,
+        ...heartTrials.data,
+      ]),
+    [gifts.data, levels.data, bonuses.data, heartTrials.data],
   );
   return (
     <Container size={PAGE_WIDTH.WIDE} py={{ base: 'lg', sm: 'xl' }}>
@@ -183,7 +239,7 @@ export default function AffectionPage() {
         <ListPageHeader
           title="Affection"
           timestamp={mostRecentUpdate}
-          description="Affection gifts and the factions that favour them, the points each affection level needs, and the stat bonuses from total affection."
+          description="Affection gifts and the factions that favour them, the points each affection level needs, the stat bonuses from total affection, and Heart Trial rewards."
         >
           <Group gap="xs">
             <ExportButton data={active.data} filename={FILES[tab]} />
@@ -195,6 +251,7 @@ export default function AffectionPage() {
             <Tabs.Tab value="gifts">Gifts</Tabs.Tab>
             <Tabs.Tab value="levels">Levels</Tabs.Tab>
             <Tabs.Tab value="bonuses">Total Affection</Tabs.Tab>
+            <Tabs.Tab value="heart-trial">Heart Trial</Tabs.Tab>
           </Tabs.List>
           <Tabs.Panel value="gifts" pt="md">
             <ListPageShell
@@ -233,6 +290,19 @@ export default function AffectionPage() {
               loadingFallback={<CardGridLoading cardHeight={110} />}
             >
               <BonusesTab bonuses={bonuses.data} />
+            </ListPageShell>
+          </Tabs.Panel>
+          <Tabs.Panel value="heart-trial" pt="md">
+            <ListPageShell
+              loading={heartTrials.loading}
+              error={heartTrials.error}
+              onRetry={heartTrials.retry}
+              errorTitle="Could not load Heart Trials"
+              hasData={heartTrials.data.length > 0}
+              emptyMessage="No Heart Trial data available yet."
+              loadingFallback={<CardGridLoading cardHeight={110} />}
+            >
+              <HeartTrialTab trials={heartTrials.data} />
             </ListPageShell>
           </Tabs.Panel>
         </Tabs>

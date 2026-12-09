@@ -1,3 +1,4 @@
+import type { Quality } from '@/types/quality';
 import type { FactionSlug } from '@/types/faction';
 
 interface AffectionEntryBase {
@@ -47,4 +48,39 @@ export interface AffectionBonusStat {
 /** A total-affection level; `points` is the cumulative total affection needed. */
 export interface AffectionBonus extends AffectionLevel {
   stats: AffectionBonusStat[];
+}
+
+export interface HeartTrialItem {
+  resource_slug: string;
+  quantity: number;
+}
+
+/** Shards a repeat clear or sweep drops; the chance rises to `boosted_chance` at high affection. */
+export interface HeartTrialShards {
+  quantity: number;
+  chance: number;
+  boosted_chance: number;
+}
+
+/** A difficulty's level and rewards for characters of one quality. */
+export interface HeartTrialQuality {
+  quality: Quality;
+  sweepable: boolean;
+  recommended_level?: number;
+  first_clear_items?: HeartTrialItem[];
+  /** A count of the character's own shards. */
+  first_clear_shards?: number;
+  repeat_items?: HeartTrialItem[];
+  repeat_shards?: HeartTrialShards;
+}
+
+export interface HeartTrial extends AffectionEntryBase {
+  difficulty: number;
+  /** The character affection level that unlocks this difficulty. */
+  unlock_level: number;
+  /** Affection points the first clear gives. */
+  affection_points: number;
+  qualities: HeartTrialQuality[];
+  /** Slugs of the characters with a battle at this difficulty. */
+  characters: string[];
 }

@@ -351,6 +351,7 @@ export default function CharacterPage() {
                 <CharacterAffectionSection
                   characterSlug={character.slug}
                   factions={character.factions}
+                  quality={character.quality}
                 />
               </ErrorBoundary>
               <ItemSourcesSection slugs={character.sources} />

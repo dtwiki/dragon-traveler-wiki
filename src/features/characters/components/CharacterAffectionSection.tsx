@@ -4,16 +4,22 @@ import SafeImage from '@/components/ui/SafeImage';
 import { StaticSurface } from '@/components/ui/Surface';
 import { IMAGE_SIZE } from '@/constants/ui';
 import type { AffectionReward } from '@/features/wiki/affection/types';
-import { groupRewardsByLevel } from '@/features/wiki/affection/utils';
+import HeartTrialTable from '@/features/wiki/affection/components/HeartTrialTable';
+import {
+  groupRewardsByLevel,
+  heartTrialsForCharacter,
+} from '@/features/wiki/affection/utils';
 import type { Avatar } from '@/features/wiki/cosmetics/types';
 import {
   useAffectionGifts,
   useAffectionRewards,
   useAvatars,
+  useHeartTrials,
   useLoreDates,
 } from '@/features/wiki/hooks/use-wiki-data';
 import type { LoreDate } from '@/features/wiki/lore/types';
 import type { FactionSlug } from '@/types/faction';
+import type { Quality } from '@/types/quality';
 import { Anchor, Badge, Group, Stack, Table, Text, Title } from '@mantine/core';
 import { useMemo } from 'react';
 import { Link } from 'react-router';
@@ -66,14 +72,17 @@ function RewardLine({
 export default function CharacterAffectionSection({
   characterSlug,
   factions,
+  quality,
 }: {
   characterSlug: string;
   factions: FactionSlug[];
+  quality: Quality;
 }) {
   const { data: tracks } = useAffectionRewards();
   const { data: gifts } = useAffectionGifts();
   const { data: avatarList } = useAvatars();
   const { data: dateList } = useLoreDates();
+  const { data: trialList } = useHeartTrials();
 
   const track = useMemo(
     () => tracks.find((entry) => entry.slug === characterSlug),
@@ -99,7 +108,18 @@ export default function CharacterAffectionSection({
     [dateList],
   );
 
-  if (levels.length === 0 && favouriteGifts.length === 0) return null;
+  const trials = useMemo(
+    () => heartTrialsForCharacter(trialList, characterSlug, quality),
+    [trialList, characterSlug, quality],
+  );
+
+  if (
+    levels.length === 0 &&
+    favouriteGifts.length === 0 &&
+    trials.length === 0
+  ) {
+    return null;
+  }
   return (
     <Stack gap="md" id="affection-section">
       <Group gap="sm" justify="space-between">
@@ -155,6 +175,39 @@ export default function CharacterAffectionSection({
                   <ResourceBadge key={gift.slug} slug={gift.resource_slug} />
                 ))}
               </Group>
+            </Stack>
+          )}
+          {trials.length > 0 && (
+            <Stack gap="xs">
+              <Group gap="sm" justify="space-between">
+                <Text size="sm" fw={600}>
+                  Heart Trial
+                </Text>
+                <Anchor
+                  component={Link}
+                  to="/affection?tab=heart-trial"
+                  size="sm"
+                >
+                  All difficulties
+                </Anchor>
+              </Group>
+              <HeartTrialTable
+                labelHeader="Difficulty"
+                rows={trials.map(({ trial, tier }) => ({
+                  key: trial.slug,
+                  label: (
+                    <Stack gap={0} style={{ whiteSpace: 'nowrap' }}>
+                      <Text size="sm" fw={600}>
+                        {trial.name}
+                      </Text>
+                      <Text size="xs" c="dimmed">
+                        Affection Lv. {trial.unlock_level}
+                      </Text>
+                    </Stack>
+                  ),
+                  tier,
+                }))}
+              />
             </Stack>
           )}
         </Stack>
