@@ -20,6 +20,8 @@ export interface BossLevel {
   level: number;
   recommended_level?: number;
   first_clear_rewards?: BossReward[];
+  /** The boss's power in this level's battle. */
+  boss_power?: number;
 }
 
 /** One run of a Boss Challenge event; recurring runs have no dates. */

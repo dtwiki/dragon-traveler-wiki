@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  battlePower,
   formatBonusStat,
+  formatEnemyLevel,
   formatRepeatShards,
   groupRewardsByLevel,
   heartTrialsForCharacter,
@@ -67,5 +69,42 @@ test('heartTrialsForCharacter keeps difficulties the character fights at its qua
   assert.deepEqual(
     heartTrialsForCharacter(trials, 'kotori_itsuka_ssr_plus', 'SSR+'),
     [],
+  );
+});
+
+test('formatEnemyLevel adds the post level past level 100', () => {
+  assert.equal(
+    formatEnemyLevel({ position: 1, character_slug: 'a', level: 53, power: 1 }),
+    '53',
+  );
+  assert.equal(
+    formatEnemyLevel({
+      position: 1,
+      character_slug: 'a',
+      level: 100,
+      post_level: 30,
+      power: 1,
+    }),
+    '100+30',
+  );
+  assert.equal(
+    formatEnemyLevel({ position: 1, character_slug: 'a', power: 1 }),
+    '—',
+  );
+});
+
+test('battlePower sums enemies and the wyrm', () => {
+  const enemies = [
+    { position: 2, character_slug: 'a', level: 60, power: 10276 },
+    { position: 7, character_slug: 'b', level: 53, power: 6899 },
+  ];
+  assert.equal(battlePower({ difficulty: 1, enemies }), 17175);
+  assert.equal(
+    battlePower({
+      difficulty: 1,
+      enemies,
+      wyrm: { name: 'Ringsworn', level: 55, power: 5708 },
+    }),
+    22883,
   );
 });

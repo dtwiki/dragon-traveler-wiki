@@ -84,3 +84,31 @@ export interface HeartTrial extends AffectionEntryBase {
   /** Slugs of the characters with a battle at this difficulty. */
   characters: string[];
 }
+
+/** An enemy character in formation slot `position` (1-9); `post_level` is set past level 100. */
+export interface BattleEnemy {
+  position: number;
+  character_slug: string;
+  level?: number;
+  post_level?: number;
+  power: number;
+}
+
+/** The enemy wyrm; `wyrm_slug` is set when wyrms.json publishes it. */
+export interface BattleWyrm {
+  name: string;
+  wyrm_slug?: string;
+  level: number;
+  power: number;
+}
+
+export interface HeartTrialBattle {
+  difficulty: number;
+  enemies: BattleEnemy[];
+  wyrm?: BattleWyrm;
+}
+
+/** One character's Heart Trial battles; `slug` is the character slug. */
+export interface HeartTrialBattleSet extends AffectionEntryBase {
+  battles: HeartTrialBattle[];
+}

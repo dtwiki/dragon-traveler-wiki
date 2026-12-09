@@ -38,6 +38,7 @@ import type {
   AffectionLevel,
   AffectionRewardTrack,
   HeartTrial,
+  HeartTrialBattleSet,
 } from '@/features/wiki/affection/types';
 import type { ItemSource } from '@/features/wiki/item-sources/types';
 import type { Gear, GearSet } from '@/features/wiki/gear/types';
@@ -222,6 +223,11 @@ export function useItemSources() {
 export function useHeartTrials() {
   const path = useLocalePath('heart-trials.json');
   return useEntityArray<HeartTrial>(path);
+}
+
+export function useHeartTrialBattles() {
+  const path = useLocalePath('heart-trial-battles.json');
+  return useEntityArray<HeartTrialBattleSet>(path);
 }
 
 export function useTrials() {
