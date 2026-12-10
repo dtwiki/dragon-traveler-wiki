@@ -35,6 +35,7 @@ import {
   useCharacterPageData,
 } from '@/features/characters/hooks/use-character-page-data';
 import CharacterAffectionSection from '@/features/characters/components/CharacterAffectionSection';
+import CharacterAwakeningSection from '@/features/characters/components/CharacterAwakeningSection';
 import CharacterBuildSection from '@/features/characters/components/CharacterBuildSection';
 import CharacterHeroSection from '@/features/characters/components/CharacterHeroSection';
 import CharacterIllustrationPanel from '@/features/characters/components/CharacterIllustrationPanel';
@@ -353,6 +354,13 @@ export default function CharacterPage() {
                   factions={character.factions}
                   quality={character.quality}
                 />
+              </ErrorBoundary>
+              <ErrorBoundary
+                scope="section"
+                name="character awakening"
+                resetKeys={[character.slug]}
+              >
+                <CharacterAwakeningSection characterSlug={character.slug} />
               </ErrorBoundary>
               <ItemSourcesSection slugs={character.sources} />
             </Stack>
