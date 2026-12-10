@@ -5,7 +5,9 @@ import { IMAGE_SIZE } from '@/constants/ui';
 import { formatBonus } from '@/features/wiki/runestones/utils';
 import type { StarChart, Wyrmspell } from '@/features/wiki/wyrmspells/types';
 import {
+  countLockedSlots,
   formatStarChartStat,
+  resolveStarChartSlot,
   ringSlotPosition,
 } from '@/features/wiki/wyrmspells/utils';
 import {
@@ -22,7 +24,7 @@ import {
   Tooltip,
 } from '@mantine/core';
 import { useMemo } from 'react';
-import { IoLockClosed, IoStar } from 'react-icons/io5';
+import { IoHelp, IoLockClosed, IoStar } from 'react-icons/io5';
 import { Link } from 'react-router';
 
 const RING_SIZE = 280;
@@ -38,16 +40,32 @@ function SpellIcon({
   spells: Map<string, Wyrmspell>;
   size: number;
 }) {
-  const spell = slug ? spells.get(slug) : undefined;
-  if (!spell) {
+  const slot = resolveStarChartSlot(slug, spells);
+  if (slot.kind !== 'spell') {
+    const label =
+      slot.kind === 'locked'
+        ? 'Locked slot: not released yet'
+        : `Unknown wyrmspell: ${slot.slug}`;
     return (
-      <Tooltip label="Locked: not released yet">
-        <ThemeIcon variant="light" color="gray" size={size} radius="xl">
-          <IoLockClosed aria-label="Locked slot" />
+      <Tooltip label={label}>
+        <ThemeIcon
+          variant="light"
+          color="gray"
+          size={size}
+          radius="xl"
+          role="img"
+          aria-label={label}
+        >
+          {slot.kind === 'locked' ? (
+            <IoLockClosed aria-hidden />
+          ) : (
+            <IoHelp aria-hidden />
+          )}
         </ThemeIcon>
       </Tooltip>
     );
   }
+  const { spell } = slot;
   return (
     <Tooltip label={spell.name}>
       <Link to={`/wyrmspells/${spell.slug}`} aria-label={spell.name}>
@@ -205,9 +223,7 @@ function ChartCard({
   const master = chart.master_wyrmspell
     ? spells.get(chart.master_wyrmspell)
     : undefined;
-  const locked = chart.fringe_wyrmspells.filter(
-    (slot) => !slot.wyrmspell_slug,
-  ).length;
+  const locked = countLockedSlots(chart);
   return (
     <StaticSurface p={{ base: 'sm', sm: 'md' }} id={chart.slug}>
       <Stack gap="md">
@@ -218,6 +234,10 @@ function ChartCard({
           {master ? (
             <Badge variant="light" color="pink">
               Master Magic: {master.name}
+            </Badge>
+          ) : chart.master_wyrmspell ? (
+            <Badge variant="light" color="gray" tt="none">
+              Master Magic: {chart.master_wyrmspell}
             </Badge>
           ) : (
             <Badge variant="light" color="gray">

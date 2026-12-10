@@ -12,11 +12,11 @@ import {
 test('formatBonusStat shows flat and percent stats', () => {
   assert.equal(
     formatBonusStat({ stat: 'HP', value: 57750, percent: false }),
-    'HP +57,750',
+    `HP +${(57750).toLocaleString()}`,
   );
   assert.equal(
     formatBonusStat({ stat: 'Crit', value: 2.5, percent: true }),
-    'Crit +2.5%',
+    `Crit +${(2.5).toLocaleString()}%`,
   );
 });
 

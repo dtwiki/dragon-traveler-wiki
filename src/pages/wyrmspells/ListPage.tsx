@@ -50,6 +50,7 @@ import {
 import { useFilteredPageData } from '@/hooks';
 import { useTabParam } from '@/hooks/use-tab-param';
 import { getLatestTimestamp } from '@/utils';
+import { retryFailedDataSources } from '@/utils/retry-failed-data-sources';
 import {
   Box,
   Container,
@@ -187,14 +188,23 @@ export default function Wyrmspells() {
   }, [availabilityOptions, typeOptions, qualityOptions]);
 
   const mostRecentUpdate = useMemo(
-    () => getLatestTimestamp([...wyrmspells, ...starCharts.data]),
-    [wyrmspells, starCharts.data],
+    () => getLatestTimestamp(wyrmspells),
+    [wyrmspells],
+  );
+  const mostRecentStarChartUpdate = useMemo(
+    () => getLatestTimestamp(starCharts.data),
+    [starCharts.data],
   );
 
   return (
     <Container size={PAGE_WIDTH.WIDE} py={{ base: 'lg', sm: 'xl' }}>
       <Stack gap="md">
-        <ListPageHeader title="Wyrmspells" timestamp={mostRecentUpdate}>
+        <ListPageHeader
+          title="Wyrmspells"
+          timestamp={
+            tab === 'star-charts' ? mostRecentStarChartUpdate : mostRecentUpdate
+          }
+        >
           <Group gap="xs">
             {tab === 'star-charts' ? (
               <ExportButton
@@ -217,7 +227,12 @@ export default function Wyrmspells() {
             <ListPageShell
               loading={starCharts.loading || loading}
               error={starCharts.error ?? error}
-              onRetry={starCharts.error ? starCharts.retry : retry}
+              onRetry={() =>
+                retryFailedDataSources(
+                  [starCharts.error, starCharts.retry],
+                  [error, retry],
+                )
+              }
               errorTitle="Could not load the star charts"
               hasData={starCharts.data.length > 0}
               emptyMessage="No star chart data available yet."

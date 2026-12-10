@@ -30,15 +30,15 @@ test('starKey separates awakening levels of one star level', () => {
 test('formatOathStat scales flat stats and marks percentages', () => {
   assert.equal(
     formatOathStat({ stat: 'HP', value: 5.78, percent: false }, 1000),
-    'HP +5,780',
+    `HP +${(5780).toLocaleString()}`,
   );
   assert.equal(
     formatOathStat({ stat: 'ATK', value: 7.25, percent: true }),
-    'ATK +7.25%',
+    `ATK +${(7.25).toLocaleString()}%`,
   );
 });
 
 test('formatValueRange shows inclusive ranges and an open top', () => {
   assert.equal(formatValueRange(200, 500), '200 – 499');
-  assert.equal(formatValueRange(10000), '10,000+');
+  assert.equal(formatValueRange(10000), `${(10000).toLocaleString()}+`);
 });

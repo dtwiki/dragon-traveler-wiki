@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   areaFloorRanges,
+  describeBossFloors,
   formatOpenDays,
   formatTeamPowers,
   lineupFloor,
@@ -72,4 +73,30 @@ test('areaFloorRanges starts each area after the previous one', () => {
     { first: 1, last: 10 },
     { first: 11, last: 15 },
   ]);
+});
+
+test('describeBossFloors names a regular interval or counts the floors', () => {
+  assert.equal(
+    describeBossFloors({ floor_count: 15, areas: [forest, cave] }),
+    'Every 5th floor is a boss floor',
+  );
+  const ruins = {
+    name: 'Ruins',
+    floors: [2, 5, 10].map((floor) => ({ floor, teams: [] })),
+  };
+  assert.equal(
+    describeBossFloors({ floor_count: 10, areas: [ruins] }),
+    '3 of its floors are boss floors',
+  );
+  assert.equal(
+    describeBossFloors({ floor_count: 20, areas: [forest, cave] }),
+    '3 of its floors are boss floors',
+  );
+  assert.equal(
+    describeBossFloors({
+      floor_count: 2,
+      areas: [{ name: 'A', floors: [{ floor: 2, teams: [] }] }],
+    }),
+    'Every 2nd floor is a boss floor',
+  );
 });

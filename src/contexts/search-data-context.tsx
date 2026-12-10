@@ -3,12 +3,14 @@ import { useTeamsFull } from '@/features/teams/hooks/use-teams-data';
 import { useTierListsFull } from '@/features/tier-list/hooks/use-tier-list-data';
 import {
   useArtifacts,
+  useBosses,
   useCodes,
   useCosmeticSearchItems,
   useEvents,
   useGear,
   useHowlkins,
   useLoreSearchItems,
+  useMainStory,
   useNoblePhantasms,
   useRelics,
   useResources,
@@ -24,9 +26,11 @@ import { SearchDataContext } from './search-data';
 export function SearchDataProvider({ children }: { children: ReactNode }) {
   const characterResult = useCharacters();
   const artifactResult = useArtifacts();
+  const bossResult = useBosses();
   const gearResult = useGear();
   const howlkinResult = useHowlkins();
   const loreResult = useLoreSearchItems();
+  const mainStoryResult = useMainStory();
   const relicResult = useRelics();
   const resourceResult = useResources();
   const cosmeticResult = useCosmeticSearchItems();
@@ -44,9 +48,11 @@ export function SearchDataProvider({ children }: { children: ReactNode }) {
   const loading =
     characterResult.loading ||
     artifactResult.loading ||
+    bossResult.loading ||
     gearResult.loading ||
     howlkinResult.loading ||
     loreResult.loading ||
+    mainStoryResult.loading ||
     relicResult.loading ||
     resourceResult.loading ||
     cosmeticResult.loading ||
@@ -63,9 +69,11 @@ export function SearchDataProvider({ children }: { children: ReactNode }) {
 
   const characters = characterResult.data;
   const artifacts = artifactResult.data;
+  const bosses = bossResult.data;
   const gear = gearResult.data;
   const howlkins = howlkinResult.data;
   const lore = loreResult.data;
+  const mainStory = mainStoryResult.data;
   const relics = relicResult.data;
   const resources = resourceResult.data;
   const cosmetics = cosmeticResult.data;
@@ -84,9 +92,11 @@ export function SearchDataProvider({ children }: { children: ReactNode }) {
     () => ({
       characters,
       artifacts,
+      bosses,
       gear,
       howlkins,
       lore,
+      mainStory,
       relics,
       resources,
       cosmetics,
@@ -104,9 +114,11 @@ export function SearchDataProvider({ children }: { children: ReactNode }) {
       errors: [
         characterResult.error,
         artifactResult.error,
+        bossResult.error,
         gearResult.error,
         howlkinResult.error,
         loreResult.error,
+        mainStoryResult.error,
         relicResult.error,
         resourceResult.error,
         cosmeticResult.error,
@@ -125,9 +137,11 @@ export function SearchDataProvider({ children }: { children: ReactNode }) {
     [
       characters,
       artifacts,
+      bosses,
       gear,
       howlkins,
       lore,
+      mainStory,
       relics,
       resources,
       cosmetics,
@@ -144,9 +158,11 @@ export function SearchDataProvider({ children }: { children: ReactNode }) {
       loading,
       characterResult.error,
       artifactResult.error,
+      bossResult.error,
       gearResult.error,
       howlkinResult.error,
       loreResult.error,
+      mainStoryResult.error,
       relicResult.error,
       resourceResult.error,
       cosmeticResult.error,

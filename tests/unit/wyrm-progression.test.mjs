@@ -9,11 +9,11 @@ import {
 test('formatStat shows flat and percent stats', () => {
   assert.equal(
     formatStat({ stat: 'HP', value: 94925, percent: false }),
-    'HP +94,925',
+    `HP +${(94925).toLocaleString()}`,
   );
   assert.equal(
     formatStat({ stat: 'ATK', value: 0.25, percent: true }),
-    'ATK +0.25%',
+    `ATK +${(0.25).toLocaleString()}%`,
   );
 });
 

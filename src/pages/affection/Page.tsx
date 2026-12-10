@@ -99,7 +99,7 @@ function GiftsTab({ gifts }: { gifts: AffectionGift[] }) {
                         <FactionTag faction={gift.faction_slug} size="xs" />
                       ) : (
                         <Text size="sm" c="dimmed">
-                          Every faction
+                          —
                         </Text>
                       )}
                     </Table.Td>

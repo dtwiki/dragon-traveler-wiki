@@ -3,12 +3,14 @@ import type { Character } from '@/features/characters/types';
 import type { Team } from '@/features/teams/types';
 import type { TierList } from '@/features/tier-list/types';
 import type { Artifact } from '@/features/wiki/artifacts/types';
+import type { Boss } from '@/features/wiki/bosses/types';
 import type { Code } from '@/features/wiki/codes/types';
 import type { CosmeticSearchItem } from '@/features/wiki/cosmetics/types';
 import type { GameEvent } from '@/features/wiki/events/types';
 import type { Gear } from '@/features/wiki/gear/types';
 import type { Howlkin } from '@/features/wiki/howlkins/types';
 import type { LoreSearchItem } from '@/features/wiki/lore/types';
+import type { MainStoryChapter } from '@/features/wiki/main-story/types';
 import type { NoblePhantasm } from '@/features/wiki/noble-phantasms/types';
 import type { Relic } from '@/features/wiki/relics/types';
 import type { Resource } from '@/features/wiki/resources/types';
@@ -21,9 +23,11 @@ import type { Wyrmspell } from '@/features/wiki/wyrmspells/types';
 export interface SearchDataContextValue {
   characters: Character[];
   artifacts: Artifact[];
+  bosses: Boss[];
   gear: Gear[];
   howlkins: Howlkin[];
   lore: LoreSearchItem[];
+  mainStory: MainStoryChapter[];
   relics: Relic[];
   resources: Resource[];
   cosmetics: CosmeticSearchItem[];
@@ -44,9 +48,11 @@ export interface SearchDataContextValue {
 export const SearchDataContext = createContext<SearchDataContextValue>({
   characters: [],
   artifacts: [],
+  bosses: [],
   gear: [],
   howlkins: [],
   lore: [],
+  mainStory: [],
   relics: [],
   resources: [],
   cosmetics: [],

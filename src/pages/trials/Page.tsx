@@ -1,9 +1,13 @@
 import { getTrialFateIcon, getTrialIcon } from '@/assets';
 import ListPageHeader from '@/components/layout/ListPageHeader';
 import ListPageShell from '@/components/layout/ListPageShell';
-import { CardGridLoading } from '@/components/layout/PageLoadingSkeleton';
+import {
+  CardGridLoading,
+  LoadingRegion,
+} from '@/components/layout/PageLoadingSkeleton';
 import DataCorrectionButton from '@/components/tools/DataCorrectionButton';
 import ExportButton from '@/components/tools/ExportButton';
+import DataFetchError from '@/components/ui/DataFetchError';
 import FactionTag from '@/components/ui/FactionTag';
 import RegionBadges from '@/components/ui/RegionBadges';
 import SafeImage from '@/components/ui/SafeImage';
@@ -25,10 +29,12 @@ import type {
 } from '@/features/wiki/trials/types';
 import {
   areaFloorRanges,
+  describeBossFloors,
   formatOpenDays,
   formatTeamPowers,
   lineupFloor,
 } from '@/features/wiki/trials/utils';
+import type { DataFetchResult } from '@/hooks';
 import { useTabParam } from '@/hooks/use-tab-param';
 import { getLatestTimestamp } from '@/utils';
 import {
@@ -38,6 +44,7 @@ import {
   ScrollArea,
   SegmentedControl,
   Select,
+  Skeleton,
   Stack,
   Table,
   Text,
@@ -121,9 +128,10 @@ function BossFloors({
             Boss floors
           </Title>
           <Text size="sm" c="dimmed">
-            {trial.name} has {battles.floor_count.toLocaleString()} floors.
-            Every fifth floor is a boss floor with its own battle effect. Enemy
-            power is the total of each team's enemies, without the enemy wyrm.
+            {trial.name} has {battles.floor_count.toLocaleString()} floors.{' '}
+            {describeBossFloors(battles)}; the table lists each one's battle
+            effect. Enemy power is the total of each team's enemies, without the
+            enemy wyrm.
           </Text>
         </Stack>
         <Select
@@ -217,10 +225,12 @@ function FateLine({ fate }: { fate: TrialFate }) {
 function TrialPanel({
   trial,
   battles,
+  battlesState,
   characterByIdentity,
 }: {
   trial: Trial;
   battles?: TrialBattleSet;
+  battlesState: Omit<DataFetchResult<TrialBattleSet[]>, 'data'>;
   characterByIdentity: CharacterByIdentity;
 }) {
   const hasFates = trial.areas.some((area) => area.fates?.length);
@@ -303,13 +313,28 @@ function TrialPanel({
             </Table.Tbody>
           </Table>
         </Table.ScrollContainer>
-        {battles && (
-          <BossFloors
-            key={trial.slug}
-            trial={trial}
-            battles={battles}
-            characterByIdentity={characterByIdentity}
+        {battlesState.loading ? (
+          <LoadingRegion label="Loading boss floors">
+            <Stack gap="sm">
+              <Skeleton height={20} width={160} radius="sm" />
+              <Skeleton height={240} radius="md" />
+            </Stack>
+          </LoadingRegion>
+        ) : battlesState.error ? (
+          <DataFetchError
+            title="Could not load the boss floors"
+            message={battlesState.error.message}
+            onRetry={battlesState.retry}
           />
+        ) : (
+          battles && (
+            <BossFloors
+              key={trial.slug}
+              trial={trial}
+              battles={battles}
+              characterByIdentity={characterByIdentity}
+            />
+          )
         )}
       </Stack>
     </StaticSurface>
@@ -343,13 +368,9 @@ function TrialsContent({ trials }: { trials: Trial[] }) {
         <TrialPanel
           trial={trial}
           battles={trialBattles}
+          battlesState={battles}
           characterByIdentity={characterByIdentity}
         />
-      )}
-      {battles.error && (
-        <Text size="sm" c="dimmed">
-          Could not load the boss floors: {battles.error.message}
-        </Text>
       )}
     </Stack>
   );
