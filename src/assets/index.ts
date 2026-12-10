@@ -292,6 +292,17 @@ export function getTrialFateIcon(icon: string): string {
   return `${BASE}trial/fate/${icon}.png`;
 }
 
+/** The battle file a monster portrait was extracted for; each has its own folder. */
+export type MonsterIconFolder = 'main_story' | 'trial';
+
+/** Monster enemy portraits, named by the enemy's `icon` field. */
+export function getMonsterIcon(
+  folder: MonsterIconFolder,
+  icon: string,
+): string {
+  return `${BASE}monster/${folder}/${icon}.png`;
+}
+
 /** Temporal Rift weather icons, named by the weather's `icon` field. */
 export function getRiftWeatherIcon(icon: string): string {
   return `${BASE}temporal_rift/weather/${icon}.png`;

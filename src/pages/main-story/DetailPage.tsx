@@ -259,6 +259,7 @@ function StageLineups({
                   <StoryTeamLineup
                     enemies={team.enemies ?? []}
                     characterByIdentity={characterByIdentity}
+                    monsterIconFolder="main_story"
                   />
                 </Table.Td>
               </Table.Tr>
