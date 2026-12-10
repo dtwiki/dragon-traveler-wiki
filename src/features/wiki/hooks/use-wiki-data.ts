@@ -55,7 +55,7 @@ import type {
 } from '@/features/wiki/trials/types';
 import type { StatusEffect } from '@/features/wiki/status-effects/types';
 import type { Subclass } from '@/features/wiki/subclasses/types';
-import type { Wyrmspell } from '@/features/wiki/wyrmspells/types';
+import type { StarChart, Wyrmspell } from '@/features/wiki/wyrmspells/types';
 import type { Wyrm } from '@/features/wiki/wyrms/types';
 import type {
   CrownTrack,
@@ -89,6 +89,11 @@ function useChangesFile(path: string) {
 export function useWyrmspells() {
   const path = useLocalePath('wyrmspells.json');
   return useEntityArray<Wyrmspell>(path);
+}
+
+export function useStarCharts() {
+  const path = useLocalePath('star-charts.json');
+  return useEntityArray<StarChart>(path);
 }
 
 export function useStatusEffects() {
