@@ -48,7 +48,11 @@ import type {
   GearResonanceLevel,
   GearSet,
 } from '@/features/wiki/gear/types';
-import type { GoldenAlliance, Howlkin } from '@/features/wiki/howlkins/types';
+import type {
+  GoldenAlliance,
+  Howlkin,
+  HowlkinStarTable,
+} from '@/features/wiki/howlkins/types';
 import type { NoblePhantasm } from '@/features/wiki/noble-phantasms/types';
 import type { OracleScroll, Relic } from '@/features/wiki/relics/types';
 import type {
@@ -179,6 +183,11 @@ export function useWyrms() {
 export function useHowlkins() {
   const path = useLocalePath('howlkins.json');
   return useEntityArray<Howlkin>(path);
+}
+
+export function useHowlkinStars() {
+  const path = useLocalePath('howlkin-stars.json');
+  return useEntityArray<HowlkinStarTable>(path);
 }
 
 export function useGoldenAlliances() {
