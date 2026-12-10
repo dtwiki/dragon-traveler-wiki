@@ -356,6 +356,17 @@ export const ROUTE_CATALOG = [
     },
   },
   {
+    id: 'wyrmProgression',
+    pattern: '/wyrm-progression',
+    searchKeywords:
+      'wyrm progression stellar power rank tier total wyrm stars dragon crown core faction level dragon soul dragonblood crown skills',
+    meta: {
+      title: 'Wyrm Progression',
+      description:
+        'Stellar Power ranks unlocked by total Wyrm stars, with their stat upgrades and rewards, and the Dragon Crown core and faction levels with their costs, requirements and skills.',
+    },
+  },
+  {
     id: 'talentTrees',
     pattern: '/talent-trees',
     searchKeywords:

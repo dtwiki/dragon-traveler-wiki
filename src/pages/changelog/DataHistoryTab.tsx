@@ -95,6 +95,8 @@ const DATA_FILES: { file: string; label: string }[] = [
   { file: 'heart-trial-battles', label: 'Heart Trial Battles' },
   { file: 'awakening-quests', label: 'Awakening Quests' },
   { file: 'main-story', label: 'Main Story' },
+  { file: 'stellar-power', label: 'Stellar Power' },
+  { file: 'dragon-crown', label: 'Dragon Crown' },
   { file: 'item-sources', label: 'Item Sources' },
 ];
 
@@ -148,6 +150,8 @@ const SLUG_KEYED_FILES = new Set([
   'affection-levels',
   'affection-bonuses',
   'heart-trials',
+  'stellar-power',
+  'dragon-crown',
   'heart-trial-battles',
   'awakening-quests',
   'main-story',
