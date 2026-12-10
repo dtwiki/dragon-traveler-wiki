@@ -43,8 +43,16 @@ import type {
 import type { CharacterAwakening } from '@/features/wiki/awakening/types';
 import type { ItemSource } from '@/features/wiki/item-sources/types';
 import type { MainStoryChapter } from '@/features/wiki/main-story/types';
-import type { Gear, GearSet } from '@/features/wiki/gear/types';
-import type { GoldenAlliance, Howlkin } from '@/features/wiki/howlkins/types';
+import type {
+  Gear,
+  GearResonanceLevel,
+  GearSet,
+} from '@/features/wiki/gear/types';
+import type {
+  GoldenAlliance,
+  Howlkin,
+  HowlkinStarTable,
+} from '@/features/wiki/howlkins/types';
 import type { NoblePhantasm } from '@/features/wiki/noble-phantasms/types';
 import type {
   Oath,
@@ -62,8 +70,12 @@ import type {
 } from '@/features/wiki/trials/types';
 import type { StatusEffect } from '@/features/wiki/status-effects/types';
 import type { Subclass } from '@/features/wiki/subclasses/types';
-import type { Wyrmspell } from '@/features/wiki/wyrmspells/types';
+import type { StarChart, Wyrmspell } from '@/features/wiki/wyrmspells/types';
 import type { Wyrm } from '@/features/wiki/wyrms/types';
+import type {
+  CrownTrack,
+  StellarTier,
+} from '@/features/wiki/wyrm-progression/types';
 import { useLocalePath, useLocaleChangesPath } from '@/hooks/use-locale-path';
 import { useDataFetch } from '@/hooks/use-data-fetch';
 import { useContext, useMemo } from 'react';
@@ -92,6 +104,11 @@ function useChangesFile(path: string) {
 export function useWyrmspells() {
   const path = useLocalePath('wyrmspells.json');
   return useEntityArray<Wyrmspell>(path);
+}
+
+export function useStarCharts() {
+  const path = useLocalePath('star-charts.json');
+  return useEntityArray<StarChart>(path);
 }
 
 export function useStatusEffects() {
@@ -150,6 +167,11 @@ export function useGearSets() {
   return useEntityArray<GearSet>(path);
 }
 
+export function useGearResonance() {
+  const path = useLocalePath('gear-resonance.json');
+  return useEntityArray<GearResonanceLevel>(path);
+}
+
 export function useArtifacts() {
   const path = useLocalePath('artifacts.json');
   return useEntityArray<Artifact>(path);
@@ -168,6 +190,11 @@ export function useWyrms() {
 export function useHowlkins() {
   const path = useLocalePath('howlkins.json');
   return useEntityArray<Howlkin>(path);
+}
+
+export function useHowlkinStars() {
+  const path = useLocalePath('howlkin-stars.json');
+  return useEntityArray<HowlkinStarTable>(path);
 }
 
 export function useGoldenAlliances() {
@@ -193,6 +220,16 @@ export function useBanners() {
 export function useBosses() {
   const path = useLocalePath('bosses.json');
   return useEntityArray<Boss>(path);
+}
+
+export function useStellarPower() {
+  const path = useLocalePath('stellar-power.json');
+  return useEntityArray<StellarTier>(path);
+}
+
+export function useDragonCrown() {
+  const path = useLocalePath('dragon-crown.json');
+  return useEntityArray<CrownTrack>(path);
 }
 
 export function useTalentTrees() {

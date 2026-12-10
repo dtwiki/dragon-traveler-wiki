@@ -16,12 +16,22 @@ export type SkillType =
   | 'Special Skill'
   | 'Divine Skill';
 
+/** Background colour of a skill tag label in game. */
+export type SkillTagColor = 'red' | 'blue' | 'green' | 'orange' | 'purple';
+
+/** Keyword label the game shows on a skill; same names can differ by colour. */
+export interface SkillTag {
+  name: string;
+  color: SkillTagColor;
+}
+
 export interface Skill {
   name: string;
   type?: SkillType;
   description: string;
   cooldown: number | string;
   cost?: number | null;
+  tags?: SkillTag[];
 }
 
 export interface DivinityChoice {
@@ -44,6 +54,7 @@ export interface TalentLevel {
 export interface Talent {
   name: string;
   talent_levels: TalentLevel[];
+  tags?: SkillTag[];
 }
 
 export type RecommendedGearSlot =

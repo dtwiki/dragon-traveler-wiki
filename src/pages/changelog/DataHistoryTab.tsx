@@ -80,6 +80,7 @@ const DATA_FILES: { file: string; label: string }[] = [
   { file: 'banners', label: 'Banners' },
   { file: 'bosses', label: 'Bosses' },
   { file: 'talent-trees', label: 'Talent Trees' },
+  { file: 'star-charts', label: 'Star Charts' },
   { file: 'runestones', label: 'Runestones' },
   { file: 'runestone-summons', label: 'Runestone Summon' },
   { file: 'oracle-scrolls', label: 'Oracle Scrolls' },
@@ -100,6 +101,8 @@ const DATA_FILES: { file: string; label: string }[] = [
   { file: 'oath-values', label: 'Oath Values' },
   { file: 'oath-levels', label: 'Oath Levels' },
   { file: 'oath-advancement', label: 'Oath Advanced' },
+  { file: 'stellar-power', label: 'Stellar Power' },
+  { file: 'dragon-crown', label: 'Dragon Crown' },
   { file: 'item-sources', label: 'Item Sources' },
 ];
 
@@ -153,6 +156,8 @@ const SLUG_KEYED_FILES = new Set([
   'affection-levels',
   'affection-bonuses',
   'heart-trials',
+  'stellar-power',
+  'dragon-crown',
   'heart-trial-battles',
   'awakening-quests',
   'main-story',

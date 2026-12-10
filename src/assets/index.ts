@@ -308,6 +308,11 @@ export function getRiftWeatherIcon(icon: string): string {
   return `${BASE}temporal_rift/weather/${icon}.png`;
 }
 
+/** Gear Resonance tier badges, named by the level's `icon` field. */
+export function getGearResonanceIcon(icon: string): string {
+  return `${BASE}gear_resonance/${icon}.png`;
+}
+
 /** Runestone type and tier icons, named by their `icon` field. */
 export function getRunestoneIcon(icon: string): string {
   return `${BASE}runestone/${icon}.png`;

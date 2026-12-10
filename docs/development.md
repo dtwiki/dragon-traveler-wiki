@@ -96,6 +96,7 @@ Data-fetching hooks for wiki entities live in `features/wiki/hooks/use-wiki-data
 | `/music`                                                         | In-game music player tracks              |
 | `/noble-phantasms` / `/noble-phantasms/:name`                    | Noble phantasm list / detail             |
 | `/wyrms` / `/wyrms/:name`                                        | Wyrm list / detail                       |
+| `/wyrm-progression`                                              | Stellar Power and the Dragon Crown       |
 | `/wyrmspells` / `/wyrmspells/:name`                              | Wyrmspell list / detail                  |
 | `/subclasses`                                                    | Subclass list                            |
 | `/talent-trees`                                                  | Class talent trees                       |
