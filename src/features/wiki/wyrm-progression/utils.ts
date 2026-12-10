@@ -1,12 +1,4 @@
-import type { CrownSkill, ProgressionStat } from './types.ts';
-
-export function formatStat(stat: ProgressionStat): string {
-  return `${stat.stat} +${stat.value.toLocaleString()}${stat.percent ? '%' : ''}`;
-}
-
-export function formatStats(stats: ProgressionStat[]): string {
-  return stats.map(formatStat).join(', ') || '—';
-}
+import type { CrownSkill } from './types.ts';
 
 /** Faction level → the skills that unlock (level 1) or level up there. */
 export function skillStepsByLevel(

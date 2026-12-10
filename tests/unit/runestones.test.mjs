@@ -2,15 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   affixRange,
-  formatBonus,
   summonRewards,
 } from '../../src/features/wiki/runestones/utils.ts';
-
-test('formatBonus turns fractions into percentages', () => {
-  assert.equal(formatBonus(0.06), '+6%');
-  assert.equal(formatBonus(0.35), '+35%');
-  assert.equal(formatBonus(0.125), '+12.5%');
-});
 
 test('affixRange spans the lowest and highest grade', () => {
   const values = (...entries) =>

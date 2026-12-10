@@ -3,6 +3,7 @@ import { ListPageLoading } from '@/components/layout/PageLoadingSkeleton';
 import ResourceBadge from '@/components/ui/ResourceBadge';
 import { StaticSurface } from '@/components/ui/Surface';
 import { QUALITY_ORDER } from '@/constants/quality';
+import { NO_WRAP } from '@/constants/styles';
 import type {
   Howlkin,
   HowlkinLevel,
@@ -10,6 +11,7 @@ import type {
   HowlkinStarTable,
 } from '@/features/wiki/howlkins/types';
 import { useTabParam } from '@/hooks/use-tab-param';
+import { formatPercentBonus } from '@/utils/stats';
 import {
   Group,
   ScrollArea,
@@ -21,18 +23,12 @@ import {
 } from '@mantine/core';
 import { useMemo } from 'react';
 
-const NO_WRAP = { whiteSpace: 'nowrap' } as const;
-
 interface HowlkinStarsTabProps {
   loading: boolean;
   error: Error | null;
   onRetry: () => void;
   tables: HowlkinStarTable[];
   howlkins: Howlkin[];
-}
-
-function formatBonus(bonus: number): string {
-  return `+${Math.round(bonus * 100)}%`;
 }
 
 function sumResources(
@@ -77,7 +73,7 @@ function StarTable({ table }: { table: HowlkinStarTable }) {
   );
 
   return (
-    <Table.ScrollContainer minWidth={hasDragonNest ? 760 : 640}>
+    <Table.ScrollContainer minWidth={hasDragonNest ? 640 : 560}>
       <Table striped verticalSpacing="xs">
         <Table.Thead>
           <Table.Tr>
@@ -97,7 +93,7 @@ function StarTable({ table }: { table: HowlkinStarTable }) {
                 </Text>
               </Table.Td>
               <Table.Td>
-                <Text size="sm">{formatBonus(star.passive_bonus)}</Text>
+                <Text size="sm">{formatPercentBonus(star.passive_bonus)}</Text>
               </Table.Td>
               {hasDragonNest && (
                 <Table.Td>

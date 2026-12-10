@@ -1,26 +1,12 @@
 /** Mirrors data/<lang>/main-story.json from dragon-traveler-data. */
 
+import type { BattleEnemy } from '../battles/types.ts';
 import type { BossReward } from '../bosses/types.ts';
-
-/** An enemy in formation slot `position` (1-9): a character or a named monster. */
-export interface StoryEnemy {
-  position: number;
-  character_slug?: string;
-  /** Set instead of `character_slug` for monsters such as goblins. */
-  name?: string;
-  /** A monster's portrait sprite, under `monster/<battle file>/`. */
-  icon?: string;
-  level?: number;
-  /** `post_level` counts within this post grade, so they come together. */
-  post_grade?: number;
-  post_level?: number;
-  power: number;
-}
 
 /** The battle one player team fights; `enemies` only on stages with lineups. */
 export interface StoryTeam {
   power: number;
-  enemies?: StoryEnemy[];
+  enemies?: BattleEnemy[];
 }
 
 export interface StoryStage {

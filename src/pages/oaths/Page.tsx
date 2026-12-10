@@ -1,16 +1,13 @@
 import { getOathIcon, getOathRatingIcon } from '@/assets';
-import ListPageHeader from '@/components/layout/ListPageHeader';
-import ListPageShell from '@/components/layout/ListPageShell';
-import { CardGridLoading } from '@/components/layout/PageLoadingSkeleton';
-import DataCorrectionButton from '@/components/tools/DataCorrectionButton';
-import ExportButton from '@/components/tools/ExportButton';
+import TabbedDataPage from '@/components/layout/TabbedDataPage';
 import ClassTag from '@/components/ui/ClassTag';
 import FactionTag from '@/components/ui/FactionTag';
 import QualityIcon from '@/components/ui/QualityIcon';
 import ResourceBadge from '@/components/ui/ResourceBadge';
 import SafeImage from '@/components/ui/SafeImage';
 import { StaticSurface } from '@/components/ui/Surface';
-import { IMAGE_SIZE, PAGE_WIDTH } from '@/constants/ui';
+import { NO_WRAP } from '@/constants/styles';
+import { IMAGE_SIZE } from '@/constants/ui';
 import { QUALITY_ORDER } from '@/constants/quality';
 import {
   useOathAdvancement,
@@ -29,36 +26,17 @@ import type {
   OathValueTable,
 } from '@/features/wiki/oaths/types';
 import {
-  formatOathStat,
   formatStarLevel,
   formatValueRange,
   starKey,
 } from '@/features/wiki/oaths/utils';
-import { useTabParam } from '@/hooks/use-tab-param';
 import type { Quality } from '@/types/quality';
-import { getLatestTimestamp } from '@/utils';
-import {
-  Container,
-  Group,
-  Stack,
-  Table,
-  Tabs,
-  Text,
-  Title,
-} from '@mantine/core';
+import { formatStat } from '@/utils/stats';
+import { Group, Stack, Table, Text, Title } from '@mantine/core';
 import { useMemo, type ReactNode } from 'react';
 
-const TABS = ['oaths', 'ratings', 'values', 'levels', 'advanced'];
-const FILES: Record<string, string> = {
-  oaths: 'oaths.json',
-  ratings: 'oath-ratings.json',
-  values: 'oath-values.json',
-  levels: 'oath-levels.json',
-  advanced: 'oath-advancement.json',
-};
 /** Oath Value stats are tiny per point, so they read better per 1,000. */
 const VALUE_SCALE = 1000;
-const NO_WRAP = { whiteSpace: 'nowrap' } as const;
 
 function Panel({ intro, children }: { intro: ReactNode; children: ReactNode }) {
   return (
@@ -130,7 +108,7 @@ function OathGroup({ title, oaths }: { title: string; oaths: Oath[] }) {
                     <Stack gap={2}>
                       {oath.value_stats.map((stat) => (
                         <Text key={stat.stat} size="sm" style={NO_WRAP}>
-                          {formatOathStat(stat, VALUE_SCALE)}
+                          {formatStat(stat, VALUE_SCALE)}
                         </Text>
                       ))}
                     </Stack>
@@ -324,7 +302,7 @@ function formatExp(exp: OathAdvancementExp): string {
 function AdvancedTab({ levels }: { levels: OathAdvancement[] }) {
   return (
     <Panel intro="Oath Advanced raises each stat of an Oath on its own level by consuming 5-star and 6-star Luminaries of its class or faction. Stats are totals at each level; EXP is what a flat stat / a percentage bonus needs to advance past it. A stat can only advance once the Oath's other stats reach the listed level.">
-      <Table.ScrollContainer minWidth={720}>
+      <Table.ScrollContainer minWidth={560}>
         <Table striped verticalSpacing="xs">
           <Table.Thead>
             <Table.Tr>
@@ -342,7 +320,7 @@ function AdvancedTab({ levels }: { levels: OathAdvancement[] }) {
                 <Table.Td>
                   {level.stats
                     .filter((stat) => stat.value)
-                    .map((stat) => formatOathStat(stat))
+                    .map((stat) => formatStat(stat))
                     .join(', ') || '—'}
                 </Table.Td>
                 <Table.Td style={NO_WRAP}>
@@ -367,101 +345,58 @@ export default function OathsPage() {
   const values = useOathValues();
   const levels = useOathLevels();
   const advancement = useOathAdvancement();
-  const [tab, setTab] = useTabParam('tab', 'oaths', TABS);
-  const sources = { oaths, ratings, values, levels, advanced: advancement };
-  const active = sources[tab as keyof typeof sources] ?? oaths;
-  const mostRecentUpdate = useMemo(
-    () =>
-      getLatestTimestamp([
-        ...oaths.data,
-        ...ratings.data,
-        ...values.data,
-        ...levels.data,
-        ...advancement.data,
-      ]),
-    [oaths.data, ratings.data, values.data, levels.data, advancement.data],
-  );
-  const panels: {
-    value: string;
-    label: string;
-    noun: string;
-    source: typeof active;
-    content: ReactNode;
-  }[] = [
-    {
-      value: 'oaths',
-      label: 'Oaths',
-      noun: 'Oaths',
-      source: oaths,
-      content: <OathsTab oaths={oaths.data} />,
-    },
-    {
-      value: 'ratings',
-      label: 'Ratings',
-      noun: 'Oath ratings',
-      source: ratings,
-      content: <RatingsTab ratings={ratings.data} />,
-    },
-    {
-      value: 'values',
-      label: 'Oath Value',
-      noun: 'Oath Values',
-      source: values,
-      content: <ValuesTab tables={values.data} />,
-    },
-    {
-      value: 'levels',
-      label: 'Levels',
-      noun: 'Oath levels',
-      source: levels,
-      content: <LevelsTab levels={levels.data} />,
-    },
-    {
-      value: 'advanced',
-      label: 'Oath Advanced',
-      noun: 'Oath Advanced levels',
-      source: advancement,
-      content: <AdvancedTab levels={advancement.data} />,
-    },
-  ];
   return (
-    <Container size={PAGE_WIDTH.WIDE} py={{ base: 'lg', sm: 'xl' }}>
-      <Stack gap="md">
-        <ListPageHeader
-          title="Oaths"
-          timestamp={mostRecentUpdate}
-          description="The class and faction Oaths and the stats they grant, Oath ratings, the Oath Value of deployed Luminaries, Oath levels and Oath Advanced stat levels."
-        >
-          <Group gap="xs">
-            <ExportButton data={active.data} filename={FILES[tab]} />
-            <DataCorrectionButton entityType="oath" />
-          </Group>
-        </ListPageHeader>
-        <Tabs value={tab} onChange={setTab} keepMounted={false}>
-          <Tabs.List>
-            {panels.map((panel) => (
-              <Tabs.Tab key={panel.value} value={panel.value}>
-                {panel.label}
-              </Tabs.Tab>
-            ))}
-          </Tabs.List>
-          {panels.map(({ value, noun, source, content }) => (
-            <Tabs.Panel key={value} value={value} pt="md">
-              <ListPageShell
-                loading={source.loading}
-                error={source.error}
-                onRetry={source.retry}
-                errorTitle={`Could not load ${noun}`}
-                hasData={source.data.length > 0}
-                emptyMessage={`No ${noun} data available yet.`}
-                loadingFallback={<CardGridLoading cardHeight={110} />}
-              >
-                {content}
-              </ListPageShell>
-            </Tabs.Panel>
-          ))}
-        </Tabs>
-      </Stack>
-    </Container>
+    <TabbedDataPage
+      title="Oaths"
+      description="The class and faction Oaths and the stats they grant, Oath ratings, the Oath Value of deployed Luminaries, Oath levels and Oath Advanced stat levels."
+      entityType="oath"
+      tabs={[
+        {
+          value: 'oaths',
+          label: 'Oaths',
+          file: 'oaths.json',
+          source: oaths,
+          errorTitle: 'Could not load Oaths',
+          emptyMessage: 'No Oaths data available yet.',
+          content: <OathsTab oaths={oaths.data} />,
+        },
+        {
+          value: 'ratings',
+          label: 'Ratings',
+          file: 'oath-ratings.json',
+          source: ratings,
+          errorTitle: 'Could not load Oath ratings',
+          emptyMessage: 'No Oath ratings data available yet.',
+          content: <RatingsTab ratings={ratings.data} />,
+        },
+        {
+          value: 'values',
+          label: 'Oath Value',
+          file: 'oath-values.json',
+          source: values,
+          errorTitle: 'Could not load Oath Values',
+          emptyMessage: 'No Oath Values data available yet.',
+          content: <ValuesTab tables={values.data} />,
+        },
+        {
+          value: 'levels',
+          label: 'Levels',
+          file: 'oath-levels.json',
+          source: levels,
+          errorTitle: 'Could not load Oath levels',
+          emptyMessage: 'No Oath levels data available yet.',
+          content: <LevelsTab levels={levels.data} />,
+        },
+        {
+          value: 'advanced',
+          label: 'Oath Advanced',
+          file: 'oath-advancement.json',
+          source: advancement,
+          errorTitle: 'Could not load Oath Advanced levels',
+          emptyMessage: 'No Oath Advanced levels data available yet.',
+          content: <AdvancedTab levels={advancement.data} />,
+        },
+      ]}
+    />
   );
 }

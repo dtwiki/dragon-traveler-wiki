@@ -1,5 +1,6 @@
 import { Group, Stack, Text } from '@mantine/core';
 import ClassTag from '@/components/ui/ClassTag';
+import { NO_WRAP } from '@/constants/styles';
 import type { Relic, RelicStat } from '@/features/wiki/relics/types';
 import { formatStatValue } from '@/features/wiki/relics/utils';
 
@@ -10,7 +11,7 @@ interface RelicStatListProps {
 
 function StatLine({ stat, size }: { stat: RelicStat; size: 'xs' | 'sm' }) {
   return (
-    <Text size={size} style={{ whiteSpace: 'nowrap' }}>
+    <Text size={size} style={NO_WRAP}>
       {stat.stat}{' '}
       <Text span fw={600} inherit>
         {formatStatValue(stat.base, stat.percent)}

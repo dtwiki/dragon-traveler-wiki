@@ -1,10 +1,5 @@
 import type { RunestoneAffix, RunestoneSummonLevel } from './types.ts';
 
-/** A fractional bonus as a percentage, e.g. 0.06 → "+6%". */
-export function formatBonus(fraction: number): string {
-  return `+${Number((fraction * 100).toFixed(2))}%`;
-}
-
 /** An affix's values from lowest to highest grade, e.g. "0.1–0.5". */
 export function affixRange(affix: RunestoneAffix): string {
   const values = affix.values.map((entry) => entry.value);

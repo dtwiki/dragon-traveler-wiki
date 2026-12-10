@@ -3,12 +3,10 @@ import test from 'node:test';
 import {
   buildStoryStageMap,
   formatRange,
-  formatStoryEnemyLevel,
   gearDropLabel,
   hasLineups,
   mainStoryPath,
   matchesChapterSearch,
-  monsterIcon,
   peakPower,
   stageLabel,
 } from '../../src/features/wiki/main-story/utils.ts';
@@ -44,59 +42,6 @@ const chapter = {
 test('paths and stage labels', () => {
   assert.equal(mainStoryPath('barro_volcano'), '/main-story/barro_volcano');
   assert.equal(stageLabel(34, 40), '34-40');
-});
-
-test('formatStoryEnemyLevel shows post levels and later post grades', () => {
-  assert.equal(formatStoryEnemyLevel({ position: 1, power: 1 }), '—');
-  assert.equal(
-    formatStoryEnemyLevel({ position: 1, power: 1, level: 45 }),
-    '45',
-  );
-  assert.equal(
-    formatStoryEnemyLevel({
-      position: 1,
-      power: 1,
-      level: 100,
-      post_grade: 2,
-      post_level: 30,
-    }),
-    '100+30',
-  );
-  assert.equal(
-    formatStoryEnemyLevel({
-      position: 1,
-      power: 1,
-      level: 100,
-      post_grade: 4,
-      post_level: 30,
-    }),
-    '100+30 (G4)',
-  );
-});
-
-test('monsterIcon is only for monsters with a portrait', () => {
-  assert.equal(
-    monsterIcon({
-      position: 1,
-      power: 1,
-      name: 'Goblin Greatshield',
-      icon: 'icon_hero_91301',
-    }),
-    'icon_hero_91301',
-  );
-  assert.equal(
-    monsterIcon({ position: 1, power: 1, name: 'Titanborn' }),
-    undefined,
-  );
-  assert.equal(
-    monsterIcon({
-      position: 1,
-      power: 1,
-      character_slug: 'athena_ssr',
-      icon: 'icon_hero_1701',
-    }),
-    undefined,
-  );
 });
 
 test('hasLineups and peakPower read the published teams', () => {

@@ -111,3 +111,7 @@ export const STICKY_POOL_COLUMN_STYLE = {
     'calc(100vh - var(--app-shell-header-offset, 0px) - var(--mantine-spacing-md) * 2)',
   overflowY: 'auto',
 } as const satisfies CSSProperties;
+
+export const NO_WRAP = {
+  whiteSpace: 'nowrap',
+} as const satisfies CSSProperties;

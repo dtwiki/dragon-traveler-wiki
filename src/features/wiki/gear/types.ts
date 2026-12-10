@@ -42,7 +42,7 @@ export interface GearResonanceLevel {
   requirement: string;
   /** Tier badge, named by this field under `gear_resonance/`. */
   icon?: string;
-  /** Flat stats the level gives, keyed by the localized stat name. */
+  /** Flat stats the level gives, keyed by canonical stat key (ATK, HP, PDEF, MDEF). */
   stats: Record<string, number>;
   is_global?: boolean;
   machine_translated?: boolean;

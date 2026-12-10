@@ -1,9 +1,8 @@
 import { Badge, SimpleGrid, Stack, Table, Text, Title } from '@mantine/core';
 import { StaticSurface } from '@/components/ui/Surface';
+import { NO_WRAP } from '@/constants/styles';
 import type { OracleScroll } from '@/features/wiki/relics/types';
 import { formatStars } from '@/features/wiki/relics/utils';
-
-const NO_WRAP = { whiteSpace: 'nowrap' } as const;
 
 export function OracleScrollQuests({ scroll }: { scroll: OracleScroll }) {
   if (scroll.quests.length === 0) return null;

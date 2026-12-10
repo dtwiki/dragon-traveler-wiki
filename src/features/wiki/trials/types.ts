@@ -1,6 +1,5 @@
 import type { FactionSlug } from '@/types/faction';
-import type { BattleWyrm } from '../affection/types.ts';
-import type { StoryEnemy } from '../main-story/types.ts';
+import type { BattleEnemy, BattleWyrm } from '../battles/types.ts';
 
 export type Weekday =
   | 'monday'
@@ -46,7 +45,7 @@ export interface TrialTeam {
   /** Total power of the enemies, without the enemy wyrm. */
   power: number;
   /** Only on the last floor of each area. */
-  enemies?: StoryEnemy[];
+  enemies?: BattleEnemy[];
   wyrm?: BattleWyrm;
 }
 

@@ -1,13 +1,8 @@
+import TabbedDataPage from '@/components/layout/TabbedDataPage';
 import RichText from '@/components/common/RichText';
-import ListPageHeader from '@/components/layout/ListPageHeader';
-import ListPageShell from '@/components/layout/ListPageShell';
-import { CardGridLoading } from '@/components/layout/PageLoadingSkeleton';
-import DataCorrectionButton from '@/components/tools/DataCorrectionButton';
-import ExportButton from '@/components/tools/ExportButton';
 import FactionTag from '@/components/ui/FactionTag';
 import ResourceBadge from '@/components/ui/ResourceBadge';
 import { StaticSurface } from '@/components/ui/Surface';
-import { PAGE_WIDTH } from '@/constants/ui';
 import {
   useDragonCrown,
   useStatusEffects,
@@ -20,32 +15,21 @@ import type {
   StellarRank,
   StellarTier,
 } from '@/features/wiki/wyrm-progression/types';
-import {
-  formatStats,
-  skillStepsByLevel,
-} from '@/features/wiki/wyrm-progression/utils';
+import { skillStepsByLevel } from '@/features/wiki/wyrm-progression/utils';
 import { useTabParam } from '@/hooks/use-tab-param';
-import { getLatestTimestamp } from '@/utils';
+import { formatStats } from '@/utils/stats';
 import {
   Anchor,
-  Container,
   Group,
   ScrollArea,
   SegmentedControl,
   Stack,
   Table,
-  Tabs,
   Text,
   Title,
 } from '@mantine/core';
 import { useMemo } from 'react';
 import { Link } from 'react-router';
-
-const TABS = ['stellar-power', 'dragon-crown'];
-const FILES: Record<string, string> = {
-  'stellar-power': 'stellar-power.json',
-  'dragon-crown': 'dragon-crown.json',
-};
 
 function Resources({ resources }: { resources?: ProgressionResource[] }) {
   if (!resources?.length) {
@@ -141,7 +125,7 @@ function StellarPowerTab({ tiers }: { tiers: StellarTier[] }) {
             <Title order={2} size="h4">
               {tier.name}
             </Title>
-            <Table.ScrollContainer minWidth={720}>
+            <Table.ScrollContainer minWidth={640}>
               <Table striped verticalSpacing="xs">
                 <Table.Thead>
                   <Table.Tr>
@@ -254,7 +238,7 @@ function FactionTrack({ track }: { track: CrownTrack }) {
           ))}
         </Stack>
       )}
-      <Table.ScrollContainer minWidth={720}>
+      <Table.ScrollContainer minWidth={560}>
         <Table striped verticalSpacing="xs">
           <Table.Thead>
             <Table.Tr>
@@ -354,58 +338,31 @@ function DragonCrownTab({ tracks }: { tracks: CrownTrack[] }) {
 export default function WyrmProgressionPage() {
   const stellar = useStellarPower();
   const crown = useDragonCrown();
-  const [tab, setTab] = useTabParam('tab', 'stellar-power', TABS);
-  const active = tab === 'dragon-crown' ? crown : stellar;
-  const mostRecentUpdate = useMemo(
-    () => getLatestTimestamp([...stellar.data, ...crown.data]),
-    [stellar.data, crown.data],
-  );
   return (
-    <Container size={PAGE_WIDTH.WIDE} py={{ base: 'lg', sm: 'xl' }}>
-      <Stack gap="md">
-        <ListPageHeader
-          title="Wyrm Progression"
-          timestamp={mostRecentUpdate}
-          description="Stellar Power ranks unlocked by total Wyrm stars, and the Dragon Crown core and faction levels."
-        >
-          <Group gap="xs">
-            <ExportButton data={active.data} filename={FILES[tab]} />
-            <DataCorrectionButton entityType="wyrm progression" />
-          </Group>
-        </ListPageHeader>
-        <Tabs value={tab} onChange={setTab} keepMounted={false}>
-          <Tabs.List>
-            <Tabs.Tab value="stellar-power">Stellar Power</Tabs.Tab>
-            <Tabs.Tab value="dragon-crown">Dragon Crown</Tabs.Tab>
-          </Tabs.List>
-          <Tabs.Panel value="stellar-power" pt="md">
-            <ListPageShell
-              loading={stellar.loading}
-              error={stellar.error}
-              onRetry={stellar.retry}
-              errorTitle="Could not load Stellar Power"
-              hasData={stellar.data.length > 0}
-              emptyMessage="No Stellar Power data available yet."
-              loadingFallback={<CardGridLoading cardHeight={110} />}
-            >
-              <StellarPowerTab tiers={stellar.data} />
-            </ListPageShell>
-          </Tabs.Panel>
-          <Tabs.Panel value="dragon-crown" pt="md">
-            <ListPageShell
-              loading={crown.loading}
-              error={crown.error}
-              onRetry={crown.retry}
-              errorTitle="Could not load the Dragon Crown"
-              hasData={crown.data.length > 0}
-              emptyMessage="No Dragon Crown data available yet."
-              loadingFallback={<CardGridLoading cardHeight={110} />}
-            >
-              <DragonCrownTab tracks={crown.data} />
-            </ListPageShell>
-          </Tabs.Panel>
-        </Tabs>
-      </Stack>
-    </Container>
+    <TabbedDataPage
+      title="Wyrm Progression"
+      description="Stellar Power ranks unlocked by total Wyrm stars, and the Dragon Crown core and faction levels."
+      entityType="wyrm progression"
+      tabs={[
+        {
+          value: 'stellar-power',
+          label: 'Stellar Power',
+          file: 'stellar-power.json',
+          source: stellar,
+          errorTitle: 'Could not load Stellar Power',
+          emptyMessage: 'No Stellar Power data available yet.',
+          content: <StellarPowerTab tiers={stellar.data} />,
+        },
+        {
+          value: 'dragon-crown',
+          label: 'Dragon Crown',
+          file: 'dragon-crown.json',
+          source: crown,
+          errorTitle: 'Could not load the Dragon Crown',
+          emptyMessage: 'No Dragon Crown data available yet.',
+          content: <DragonCrownTab tracks={crown.data} />,
+        },
+      ]}
+    />
   );
 }

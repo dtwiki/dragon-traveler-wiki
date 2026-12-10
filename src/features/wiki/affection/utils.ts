@@ -1,7 +1,5 @@
 import type {
-  AffectionBonusStat,
   AffectionReward,
-  BattleEnemy,
   HeartTrial,
   HeartTrialBattle,
   HeartTrialQuality,
@@ -9,24 +7,12 @@ import type {
 } from '@/features/wiki/affection/types';
 import type { Quality } from '@/types/quality';
 
-/** An enemy's level as the game shows it: "100+30" once past level 100. */
-export function formatEnemyLevel(enemy: BattleEnemy): string {
-  if (enemy.level === undefined) return '—';
-  return enemy.post_level
-    ? `${enemy.level}+${enemy.post_level}`
-    : String(enemy.level);
-}
-
 /** Total power of a battle's enemies and wyrm. */
 export function battlePower(battle: HeartTrialBattle): number {
   return (
     battle.enemies.reduce((sum, enemy) => sum + enemy.power, 0) +
     (battle.wyrm?.power ?? 0)
   );
-}
-
-export function formatBonusStat(stat: AffectionBonusStat): string {
-  return `${stat.stat} +${stat.value.toLocaleString()}${stat.percent ? '%' : ''}`;
 }
 
 /** Group rewards by the level they unlock at, in ascending level order. */

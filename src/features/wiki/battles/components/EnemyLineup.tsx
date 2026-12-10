@@ -1,13 +1,11 @@
 import { getMonsterIcon, type MonsterIconFolder } from '@/assets';
+import { NO_WRAP } from '@/constants/styles';
 import { IMAGE_SIZE } from '@/constants/ui';
 import CharacterPortrait from '@/features/characters/components/CharacterPortrait';
 import type { Character } from '@/features/characters/types';
 import { getCharacterRoutePath } from '@/features/characters/utils/character-route';
-import type { StoryEnemy } from '@/features/wiki/main-story/types';
-import {
-  formatStoryEnemyLevel,
-  monsterIcon,
-} from '@/features/wiki/main-story/utils';
+import type { BattleEnemy } from '@/features/wiki/battles/types';
+import { formatEnemyLevel, monsterIcon } from '@/features/wiki/battles/utils';
 import { Avatar, Group, Stack, Text, Tooltip } from '@mantine/core';
 
 function EnemyPortrait({
@@ -15,9 +13,9 @@ function EnemyPortrait({
   character,
   monsterIconFolder,
 }: {
-  enemy: StoryEnemy;
+  enemy: BattleEnemy;
   character?: Character;
-  monsterIconFolder: MonsterIconFolder;
+  monsterIconFolder?: MonsterIconFolder;
 }) {
   const slug = enemy.character_slug;
   const name = character?.name ?? enemy.name ?? slug ?? '?';
@@ -28,7 +26,11 @@ function EnemyPortrait({
     return (
       <Tooltip label={tooltip} withArrow>
         <Avatar
-          src={icon ? getMonsterIcon(monsterIconFolder, icon) : null}
+          src={
+            icon && monsterIconFolder
+              ? getMonsterIcon(monsterIconFolder, icon)
+              : null
+          }
           alt={name}
           name={name}
           color="initials"
@@ -58,15 +60,15 @@ function EnemyPortrait({
 }
 
 /** One team's enemies, each with its level under its portrait. */
-export default function StoryTeamLineup({
+export default function EnemyLineup({
   enemies,
   characterByIdentity,
   monsterIconFolder,
 }: {
-  enemies: StoryEnemy[];
+  enemies: BattleEnemy[];
   characterByIdentity: Map<string, Character>;
-  /** Asset folder of the battle file the enemies come from. */
-  monsterIconFolder: MonsterIconFolder;
+  /** Asset folder of the battle file the enemies come from, if it has monsters. */
+  monsterIconFolder?: MonsterIconFolder;
 }) {
   return (
     <Group gap="xs" wrap="wrap">
@@ -81,8 +83,8 @@ export default function StoryTeamLineup({
             }
             monsterIconFolder={monsterIconFolder}
           />
-          <Text size="xs" c="dimmed" style={{ whiteSpace: 'nowrap' }}>
-            Lv. {formatStoryEnemyLevel(enemy)}
+          <Text size="xs" c="dimmed" style={NO_WRAP}>
+            Lv. {formatEnemyLevel(enemy)}
           </Text>
         </Stack>
       ))}

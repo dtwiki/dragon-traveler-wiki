@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-  formatOathStat,
   formatStarLevel,
   formatValueRange,
   starKey,
@@ -24,17 +23,6 @@ test('starKey separates awakening levels of one star level', () => {
   assert.notEqual(
     starKey({ stars: 19, value: 1 }),
     starKey({ stars: 19, awakening: 1, value: 1 }),
-  );
-});
-
-test('formatOathStat scales flat stats and marks percentages', () => {
-  assert.equal(
-    formatOathStat({ stat: 'HP', value: 5.78, percent: false }, 1000),
-    `HP +${(5780).toLocaleString()}`,
-  );
-  assert.equal(
-    formatOathStat({ stat: 'ATK', value: 7.25, percent: true }),
-    `ATK +${(7.25).toLocaleString()}%`,
   );
 });
 

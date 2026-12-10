@@ -1,4 +1,4 @@
-import type { OathStat, OathValue } from '@/features/wiki/oaths/types';
+import type { OathValue } from '@/features/wiki/oaths/types';
 
 const STAR_TIERS = ['Purple', 'Red'];
 
@@ -13,11 +13,6 @@ export function formatStarLevel(value: OathValue): string {
 /** Key of a star row shared across qualities. */
 export function starKey(value: OathValue): string {
   return `${value.stars}:${value.awakening ?? 0}`;
-}
-
-export function formatOathStat(stat: OathStat, scale = 1): string {
-  const value = Math.round(stat.value * scale * 100) / 100;
-  return `${stat.stat} +${value.toLocaleString()}${stat.percent ? '%' : ''}`;
 }
 
 export function formatValueRange(min: number, max?: number): string {
