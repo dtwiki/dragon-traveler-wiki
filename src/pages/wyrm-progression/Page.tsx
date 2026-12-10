@@ -141,7 +141,7 @@ function StellarPowerTab({ tiers }: { tiers: StellarTier[] }) {
             <Title order={2} size="h4">
               {tier.name}
             </Title>
-            <Table.ScrollContainer minWidth={960}>
+            <Table.ScrollContainer minWidth={720}>
               <Table striped verticalSpacing="xs">
                 <Table.Thead>
                   <Table.Tr>
