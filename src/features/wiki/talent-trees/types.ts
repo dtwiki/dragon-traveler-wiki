@@ -1,5 +1,7 @@
 /** Mirrors data/<lang>/talent-trees.json from dragon-traveler-data. */
 
+import type { SkillTag } from '@/features/characters/types';
+
 export type TalentNodeKind = 'stat' | 'subclass' | 'skill';
 
 export interface TalentStat {
@@ -32,7 +34,7 @@ export interface TalentNode {
   icon?: string;
   stats?: TalentStat[];
   subclass_slug?: string;
-  skill?: { name: string; description: string };
+  skill?: { name: string; description: string; tags?: SkillTag[] };
   /** Nodes of the same tree that must reach `level` first. */
   requires?: { node: string; level: number }[];
   costs?: TalentCost[];

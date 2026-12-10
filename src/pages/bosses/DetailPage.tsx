@@ -8,6 +8,7 @@ import DetailPageHero from '@/components/common/DetailPageHero';
 import DetailPageNavigation from '@/components/common/DetailPageNavigation';
 import DetailPageTitle from '@/components/common/DetailPageTitle';
 import RichText from '@/components/common/RichText';
+import SkillTagBadges from '@/components/common/SkillTagBadges';
 import { DetailPageLoading } from '@/components/layout/PageLoadingSkeleton';
 import EntityNotFound from '@/components/ui/EntityNotFound';
 import FactionTag from '@/components/ui/FactionTag';
@@ -89,6 +90,7 @@ function SkillList({
           )}
           <Stack gap={4} style={{ flex: 1, minWidth: 0 }}>
             <Text fw={700}>{skill.name}</Text>
+            <SkillTagBadges tags={skill.tags} />
             <RichText text={skill.description} statusEffects={statusEffects} />
           </Stack>
         </Group>
