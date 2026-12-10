@@ -34,7 +34,7 @@ import {
 } from '@/features/characters/utils/character-route';
 import { compareCharactersByQualityThenName } from '@/features/characters/filters';
 import { useCharacterResolution } from './use-character-resolution';
-import { useCharacterChanges, useCharacters } from './use-characters-data';
+import { useCharacterChangeIndex, useCharacters } from './use-characters-data';
 import { useTeams } from '@/features/teams/hooks/use-teams-data';
 import {
   useGear,
@@ -106,7 +106,8 @@ export interface CharacterPageData {
   recommendedSubclassEntries: RecommendedSubclassEntry[];
   teams: Team[];
   statusEffects: StatusEffect[];
-  changesData: ChangesFile;
+  /** Lifecycle-only index of character change histories; see `useCharacterChangeIndex`. */
+  changeIndex: ChangesFile;
   previousCharacter: Character | null;
   nextCharacter: Character | null;
   orderedCharacters: Character[];
@@ -129,7 +130,7 @@ export function useCharacterPageData(
   const { data: gear } = useGear();
   const { data: gearSets } = useGearSets();
   const { data: teams } = useTeams();
-  const { data: changesData } = useCharacterChanges();
+  const { data: changeIndex } = useCharacterChangeIndex();
 
   const {
     preferredByName: preferredCharacterByName,
@@ -441,7 +442,7 @@ export function useCharacterPageData(
     recommendedSubclassEntries,
     teams,
     statusEffects,
-    changesData,
+    changeIndex,
     previousCharacter,
     nextCharacter,
     orderedCharacters,
