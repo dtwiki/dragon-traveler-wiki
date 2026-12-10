@@ -29,6 +29,7 @@ export interface CharacterFilterProps {
     type?: StatusEffectType;
   }[];
   combatTagOptions?: string[];
+  skillTagOptions?: string[];
   showTierFilter?: boolean;
   tierOptions?: string[];
   starLevelOptions?: { value: string; label: string }[];
@@ -39,6 +40,7 @@ export default function CharacterFilter({
   onChange,
   effectOptions,
   combatTagOptions = [],
+  skillTagOptions = [],
   showTierFilter = false,
   tierOptions = [],
   starLevelOptions = [],
@@ -106,6 +108,7 @@ export default function CharacterFilter({
         filters.attackRanges.length > 0 ||
         filters.attackTypes.length > 0 ||
         filters.combatTags.length > 0 ||
+        filters.skillTags.length > 0 ||
         (showTierFilter && filters.tiers.length > 0) ||
         filters.statusEffects.length > 0 ||
         filters.globalOnly !== null ||
@@ -193,6 +196,21 @@ export default function CharacterFilter({
                 value={filters.combatTags}
                 onChange={(val) => onChange({ ...filters, combatTags: val })}
                 placeholder="Filter by combat tag..."
+                searchable
+                clearable
+                size={chipSize}
+                style={{ flex: 1, minWidth: 180 }}
+                comboboxProps={{ withinPortal: !isMobile }}
+              />
+            </FilterSection>
+          )}
+          {skillTagOptions.length > 0 && (
+            <FilterSection label="Skill Tags">
+              <FilterMultiSelect
+                data={skillTagOptions}
+                value={filters.skillTags}
+                onChange={(val) => onChange({ ...filters, skillTags: val })}
+                placeholder="Filter by skill tag..."
                 searchable
                 clearable
                 size={chipSize}

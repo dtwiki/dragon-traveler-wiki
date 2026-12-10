@@ -32,3 +32,19 @@ export interface Gear {
   /** Slugs in `item-sources.json` naming where this item comes from. */
   sources?: string[];
 }
+
+/** Mirrors data/<lang>/gear-resonance.json from dragon-traveler-data. */
+export interface GearResonanceLevel {
+  slug: string;
+  name: string;
+  level: number;
+  /** The gear tier every equipped piece must reach to activate this level. */
+  requirement: string;
+  /** Tier badge, named by this field under `gear_resonance/`. */
+  icon?: string;
+  /** Flat stats the level gives, keyed by the localized stat name. */
+  stats: Record<string, number>;
+  is_global?: boolean;
+  machine_translated?: boolean;
+  last_updated?: number;
+}
