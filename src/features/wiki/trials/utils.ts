@@ -1,6 +1,7 @@
 import type {
   RiftSeason,
   TrialBattleArea,
+  TrialBattleSet,
   TrialFloor,
   Weekday,
 } from './types.ts';
@@ -32,6 +33,30 @@ export function areaFloorRanges(
     previous = last;
     return range;
   });
+}
+
+function ordinal(n: number): string {
+  const lastTwo = n % 100;
+  if (lastTwo >= 11 && lastTwo <= 13) return `${n}th`;
+  return `${n}${{ 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] ?? 'th'}`;
+}
+
+/**
+ * Which floors are boss floors: "Every 5th floor is a boss floor" when they
+ * fall at a fixed interval up to the last floor, otherwise how many there are.
+ */
+export function describeBossFloors(battles: TrialBattleSet): string {
+  const floors = battles.areas
+    .flatMap((area) => area.floors.map((floor) => floor.floor))
+    .sort((a, b) => a - b);
+  const interval = floors[0];
+  const isRegular =
+    interval > 0 &&
+    floors.length * interval === battles.floor_count &&
+    floors.every((floor, index) => floor === interval * (index + 1));
+  if (isRegular) return `Every ${ordinal(interval)} floor is a boss floor`;
+  const count = floors.length;
+  return `${count.toLocaleString()} of its floors ${count === 1 ? 'is a boss floor' : 'are boss floors'}`;
 }
 
 const WEEKDAY_LABEL: Record<Weekday, string> = {

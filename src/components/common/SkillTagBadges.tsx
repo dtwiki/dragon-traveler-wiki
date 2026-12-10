@@ -14,10 +14,11 @@ export default function SkillTagBadges({ tags }: { tags?: SkillTag[] }) {
   if (!tags || tags.length === 0) return null;
 
   return (
-    <Group gap={6} wrap="wrap" aria-label="Skill tags">
+    <Group gap={6} wrap="wrap" role="list" aria-label="Skill tags">
       {tags.map((tag) => (
         <Badge
           key={`${tag.name}-${tag.color}`}
+          role="listitem"
           size="sm"
           variant="filled"
           color={SKILL_TAG_COLORS[tag.color]}

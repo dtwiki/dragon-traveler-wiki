@@ -29,7 +29,7 @@ export interface AffectionRewardTrack extends AffectionEntryBase {
 export interface AffectionGift extends AffectionEntryBase {
   resource_slug: string;
   points: number;
-  /** The faction that favours this gift; absent when every faction does. */
+  /** The faction that favours this gift; absent when no faction favours it. */
   faction_slug?: FactionSlug;
 }
 

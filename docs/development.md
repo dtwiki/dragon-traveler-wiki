@@ -94,6 +94,7 @@ Data-fetching hooks for wiki entities live in `features/wiki/hooks/use-wiki-data
 | `/howlkins` / `/howlkins/:allianceSlug`                          | Howlkin list / golden alliance detail    |
 | `/lore` / `/lore/scripts/:slug`                                  | Lore tabs / story or date script reader  |
 | `/music`                                                         | In-game music player tracks              |
+| `/main-story` / `/main-story/:slug`                              | Main story chapters / chapter detail     |
 | `/noble-phantasms` / `/noble-phantasms/:name`                    | Noble phantasm list / detail             |
 | `/wyrms` / `/wyrms/:name`                                        | Wyrm list / detail                       |
 | `/wyrm-progression`                                              | Stellar Power and the Dragon Crown       |

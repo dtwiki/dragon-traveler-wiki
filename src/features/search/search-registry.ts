@@ -1,6 +1,7 @@
 import {
   getArtifactIcon,
   getAvatarFrameLayers,
+  getBossPortrait,
   getAvatarIcon,
   getChatBubbleImage,
   getChatStickerImage,
@@ -26,6 +27,8 @@ import { normalizeContentType } from '@/constants/content-types';
 import type { CosmeticTabId } from '@/features/wiki/cosmetics/types';
 import { COSMETIC_TABS } from '@/features/wiki/cosmetics/utils';
 import type { LoreTabId } from '@/features/wiki/lore/types';
+import { BOSS_MODE_LABEL, bossPath } from '@/features/wiki/bosses/utils';
+import { mainStoryPath } from '@/features/wiki/main-story/utils';
 import type { SearchDataContextValue } from '@/contexts/search-data';
 import {
   buildCharacterByIdentityMap,
@@ -50,6 +53,7 @@ import {
   IoFlameOutline,
   IoFlashOutline,
   IoGridOutline,
+  IoMapOutline,
   IoPawOutline,
   IoPeopleOutline,
   IoPersonOutline,
@@ -62,6 +66,7 @@ import { rankAndLimitSearchResults } from './search-ranking';
 
 export type SearchResultType =
   | 'artifact'
+  | 'boss'
   | 'character'
   | 'code'
   | 'cosmetic'
@@ -69,6 +74,7 @@ export type SearchResultType =
   | 'gear'
   | 'howlkin'
   | 'lore'
+  | 'main-story'
   | 'noble-phantasm'
   | 'page'
   | 'relic'
@@ -96,6 +102,7 @@ interface SearchAdapter {
 
 export const SEARCH_CATEGORY_LABELS: Record<SearchResultType, string> = {
   artifact: 'Artifacts',
+  boss: 'Bosses',
   character: 'Characters',
   code: 'Codes',
   cosmetic: 'Cosmetics',
@@ -103,6 +110,7 @@ export const SEARCH_CATEGORY_LABELS: Record<SearchResultType, string> = {
   gear: 'Gear',
   howlkin: 'Howlkins',
   lore: 'Lore',
+  'main-story': 'Main Story',
   'noble-phantasm': 'Noble Phantasms',
   page: 'Pages',
   relic: 'Relics',
@@ -347,6 +355,38 @@ export function buildSearchRegistry(
         path: searchPath('/lore', item.name, { tab: item.tab }),
         icon: loreSearchIcon(item.tab, item.slug),
         color: 'grape',
+      }),
+    ),
+    createSearchAdapter(
+      data.mainStory,
+      { keys: ['name'], threshold: 0.3 },
+      4,
+      (chapter) => ({
+        type: 'main-story',
+        title: chapter.name,
+        subtitle: `Chapter ${chapter.chapter}`,
+        path: mainStoryPath(chapter.slug),
+        icon: IoMapOutline,
+        color: 'yellow',
+      }),
+    ),
+    createSearchAdapter(
+      data.bosses.filter((boss) => !boss.upcoming),
+      {
+        keys: [
+          { name: 'name', weight: 2 },
+          { name: 'skills.name', weight: 0.5 },
+        ],
+        threshold: 0.3,
+      },
+      4,
+      (boss) => ({
+        type: 'boss',
+        title: boss.name,
+        subtitle: BOSS_MODE_LABEL[boss.mode],
+        path: bossPath(boss.slug),
+        icon: getBossPortrait(boss.slug),
+        color: 'red',
       }),
     ),
     createSearchAdapter(

@@ -40,7 +40,9 @@ interface DataEvent {
   fields?: Record<string, FieldDiff>;
 }
 
-// Keep in sync with LOCALE_FILE_SET / GLOBAL_FILE_SET in utils/data-paths.ts.
+// Every data file a hook loads belongs here, except changelog.json (not entity
+// data) and lore-scripts.json (its history is mostly whole dialogue scripts, and
+// the 4 MB file would be fetched just to resolve names). A unit test enforces this.
 const DATA_FILES: { file: string; label: string }[] = [
   { file: 'characters', label: 'Characters' },
   { file: 'artifacts', label: 'Artifacts' },
@@ -54,7 +56,9 @@ const DATA_FILES: { file: string; label: string }[] = [
   { file: 'factions', label: 'Factions' },
   { file: 'gear', label: 'Gear' },
   { file: 'gear-sets', label: 'Gear Sets' },
+  { file: 'gear-resonance', label: 'Gear Resonance' },
   { file: 'howlkins', label: 'Howlkins' },
+  { file: 'howlkin-stars', label: 'Howlkin Stars' },
   { file: 'resources', label: 'Resources' },
   { file: 'status-effects', label: 'Status Effects' },
   { file: 'subclasses', label: 'Subclasses' },
@@ -104,6 +108,7 @@ const DATA_FILES: { file: string; label: string }[] = [
   { file: 'stellar-power', label: 'Stellar Power' },
   { file: 'dragon-crown', label: 'Dragon Crown' },
   { file: 'item-sources', label: 'Item Sources' },
+  { file: 'star-levels', label: 'Star Levels' },
 ];
 
 // Categories keyed by `slug` in their changes file, with a separate `name` field
@@ -119,7 +124,9 @@ const SLUG_KEYED_FILES = new Set([
   'factions',
   'gear',
   'gear-sets',
+  'gear-resonance',
   'howlkins',
+  'howlkin-stars',
   'resources',
   'status-effects',
   'subclasses',
@@ -144,6 +151,7 @@ const SLUG_KEYED_FILES = new Set([
   'banners',
   'bosses',
   'talent-trees',
+  'star-charts',
   'runestones',
   'runestone-summons',
   'oracle-scrolls',
@@ -167,6 +175,7 @@ const SLUG_KEYED_FILES = new Set([
   'oath-levels',
   'oath-advancement',
   'item-sources',
+  'star-levels',
 ]);
 
 interface CategoryResult {
