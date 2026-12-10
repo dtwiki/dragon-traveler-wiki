@@ -402,11 +402,12 @@ export const ROUTE_CATALOG = [
     id: 'wyrmspells',
     pattern: '/wyrmspells',
     fallback: 'wyrmspell-list',
-    searchKeywords: 'wyrmspells dragon spells magic',
+    searchKeywords:
+      'wyrmspells dragon spells magic magical star chart fringe master resonance',
     meta: {
       title: 'Wyrmspells',
       description:
-        'Browse Wyrmspells with quality, type, faction exclusivity, global availability, and max-quality effect descriptions.',
+        'Browse Wyrmspells with quality, type, faction exclusivity, global availability, and max-quality effect descriptions, plus the Magical Star Charts and their resonance tiers.',
     },
   },
   {
