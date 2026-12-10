@@ -1,5 +1,7 @@
 /** Mirrors data/<lang>/bosses.json from dragon-traveler-data. */
 
+import type { SkillTag } from '@/features/characters/types';
+
 export type BossMode = 'weekly_battle' | 'guild_boss' | 'boss_challenge';
 
 export interface BossSkill {
@@ -9,6 +11,7 @@ export interface BossSkill {
   cooldown: number | string;
   /** Skill icon name under assets/boss/skill/. */
   icon?: string;
+  tags?: SkillTag[];
 }
 
 export interface BossReward {

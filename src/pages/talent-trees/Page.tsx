@@ -1,5 +1,6 @@
 import { getSubclassIcon, getTalentNodeIcon } from '@/assets';
 import RichText from '@/components/common/RichText';
+import SkillTagBadges from '@/components/common/SkillTagBadges';
 import ListPageHeader from '@/components/layout/ListPageHeader';
 import ListPageShell from '@/components/layout/ListPageShell';
 import { CardGridLoading } from '@/components/layout/PageLoadingSkeleton';
@@ -147,10 +148,13 @@ function NodeDetails({ node, tree }: { node: TalentNode; tree: TalentTree }) {
           </Text>
         ) : null}
         {node.skill && (
-          <RichText
-            text={node.skill.description}
-            statusEffects={statusEffects}
-          />
+          <Stack gap={4}>
+            <SkillTagBadges tags={node.skill.tags} />
+            <RichText
+              text={node.skill.description}
+              statusEffects={statusEffects}
+            />
+          </Stack>
         )}
         {node.subclass_slug && (
           <Stack gap={4}>
