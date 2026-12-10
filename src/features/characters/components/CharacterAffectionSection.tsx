@@ -1,9 +1,14 @@
 import { getAvatarIcon } from '@/assets';
+import { LoadingRegion } from '@/components/layout/PageLoadingSkeleton';
+import DataFetchError from '@/components/ui/DataFetchError';
 import ResourceBadge from '@/components/ui/ResourceBadge';
 import SafeImage from '@/components/ui/SafeImage';
 import { StaticSurface } from '@/components/ui/Surface';
 import { IMAGE_SIZE } from '@/constants/ui';
-import type { AffectionReward } from '@/features/wiki/affection/types';
+import type {
+  AffectionReward,
+  HeartTrial,
+} from '@/features/wiki/affection/types';
 import HeartTrialBattleTable from '@/features/wiki/affection/components/HeartTrialBattleTable';
 import HeartTrialTable from '@/features/wiki/affection/components/HeartTrialTable';
 import {
@@ -20,10 +25,22 @@ import {
   useLoreDates,
 } from '@/features/wiki/hooks/use-wiki-data';
 import type { LoreDate } from '@/features/wiki/lore/types';
+import { useNearViewport } from '@/hooks';
 import type { FactionSlug } from '@/types/faction';
 import type { Quality } from '@/types/quality';
-import { Anchor, Badge, Group, Stack, Table, Text, Title } from '@mantine/core';
-import { useMemo } from 'react';
+import { retryFailedDataSources } from '@/utils/retry-failed-data-sources';
+import {
+  Anchor,
+  Badge,
+  Button,
+  Group,
+  Skeleton,
+  Stack,
+  Table,
+  Text,
+  Title,
+} from '@mantine/core';
+import { useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 
 function RewardLine({
@@ -71,6 +88,158 @@ function RewardLine({
   return <Text size="sm">{reward.description}</Text>;
 }
 
+function LoadingRows({ rows, label }: { rows: number; label: string }) {
+  return (
+    <LoadingRegion label={label}>
+      <Stack gap="xs">
+        {Array.from({ length: rows }, (_, index) => (
+          <Skeleton key={index} height={36} radius="sm" />
+        ))}
+      </Stack>
+    </LoadingRegion>
+  );
+}
+
+/** Reward table; mounting it fetches the avatar and date files it names. */
+function AffectionRewardLevels({
+  levels,
+}: {
+  levels: [number, AffectionReward[]][];
+}) {
+  const avatarsResult = useAvatars();
+  const datesResult = useLoreDates();
+  const avatars = useMemo(
+    () => new Map(avatarsResult.data.map((avatar) => [avatar.slug, avatar])),
+    [avatarsResult.data],
+  );
+  const dates = useMemo(
+    () => new Map(datesResult.data.map((date) => [date.slug, date])),
+    [datesResult.data],
+  );
+
+  const error = avatarsResult.error ?? datesResult.error;
+  if (error) {
+    return (
+      <DataFetchError
+        title="Could not load affection rewards"
+        message={error.message}
+        onRetry={() =>
+          retryFailedDataSources(
+            [avatarsResult.error, avatarsResult.retry],
+            [datesResult.error, datesResult.retry],
+          )
+        }
+      />
+    );
+  }
+  if (avatarsResult.loading || datesResult.loading) {
+    return (
+      <LoadingRows rows={levels.length} label="Loading affection rewards" />
+    );
+  }
+  return (
+    <Table verticalSpacing="xs">
+      <Table.Thead>
+        <Table.Tr>
+          <Table.Th w={80}>Level</Table.Th>
+          <Table.Th>Reward</Table.Th>
+        </Table.Tr>
+      </Table.Thead>
+      <Table.Tbody>
+        {levels.map(([level, rewards]) => (
+          <Table.Tr key={level}>
+            <Table.Td>
+              <Badge variant="light" color="pink">
+                Lv. {level}
+              </Badge>
+            </Table.Td>
+            <Table.Td>
+              <Stack gap={6}>
+                {rewards.map((reward, index) => (
+                  <RewardLine
+                    key={`${reward.kind}-${index}`}
+                    reward={reward}
+                    avatars={avatars}
+                    dates={dates}
+                  />
+                ))}
+              </Stack>
+            </Table.Td>
+          </Table.Tr>
+        ))}
+      </Table.Tbody>
+    </Table>
+  );
+}
+
+/** Enemy lineups, mounted on demand because their file covers every character. */
+function HeartTrialEnemies({
+  characterSlug,
+  trialList,
+}: {
+  characterSlug: string;
+  trialList: HeartTrial[];
+}) {
+  const { data: battleSets, loading, error, retry } = useHeartTrialBattles();
+  const battles = useMemo(() => {
+    const names = new Map(trialList.map((trial) => [trial.difficulty, trial]));
+    const set = battleSets.find((entry) => entry.slug === characterSlug);
+    return (set?.battles ?? []).map((battle) => ({
+      battle,
+      trial: names.get(battle.difficulty),
+    }));
+  }, [battleSets, trialList, characterSlug]);
+
+  if (error) {
+    return (
+      <DataFetchError
+        title="Could not load Heart Trial enemies"
+        message={error.message}
+        onRetry={retry}
+      />
+    );
+  }
+  if (loading) {
+    return <LoadingRows rows={4} label="Loading Heart Trial enemies" />;
+  }
+  if (battles.length === 0) {
+    return (
+      <Text size="sm" c="dimmed">
+        No enemy lineups are recorded for this character.
+      </Text>
+    );
+  }
+  return (
+    <HeartTrialBattleTable
+      rows={battles.map(({ battle, trial }) => ({
+        key: String(battle.difficulty),
+        label: (
+          <Text size="sm" fw={600} style={{ whiteSpace: 'nowrap' }}>
+            {trial?.name ?? `Difficulty ${battle.difficulty}`}
+          </Text>
+        ),
+        battle,
+      }))}
+    />
+  );
+}
+
+function SectionShell({ children }: { children: ReactNode }) {
+  return (
+    <Stack gap="md" id="affection-section">
+      <Group gap="sm" justify="space-between">
+        <Title order={2} size="h3">
+          Affection
+        </Title>
+        <Anchor component={Link} to="/affection" size="sm">
+          Gifts and levels
+        </Anchor>
+      </Group>
+      {children}
+    </Stack>
+  );
+}
+
 export default function CharacterAffectionSection({
   characterSlug,
   factions,
@@ -80,12 +249,14 @@ export default function CharacterAffectionSection({
   factions: FactionSlug[];
   quality: Quality;
 }) {
-  const { data: tracks } = useAffectionRewards();
-  const { data: gifts } = useAffectionGifts();
-  const { data: avatarList } = useAvatars();
-  const { data: dateList } = useLoreDates();
-  const { data: trialList } = useHeartTrials();
-  const { data: battleSets } = useHeartTrialBattles();
+  const tracksResult = useAffectionRewards();
+  const giftsResult = useAffectionGifts();
+  const trialsResult = useHeartTrials();
+  const { ref, near } = useNearViewport<HTMLDivElement>();
+  const [showEnemies, setShowEnemies] = useState(false);
+  const tracks = tracksResult.data;
+  const gifts = giftsResult.data;
+  const trialList = trialsResult.data;
 
   const track = useMemo(
     () => tracks.find((entry) => entry.slug === characterSlug),
@@ -102,29 +273,29 @@ export default function CharacterAffectionSection({
       ),
     [gifts, factions],
   );
-  const avatars = useMemo(
-    () => new Map(avatarList.map((avatar) => [avatar.slug, avatar])),
-    [avatarList],
-  );
-  const dates = useMemo(
-    () => new Map(dateList.map((date) => [date.slug, date])),
-    [dateList],
-  );
-
   const trials = useMemo(
     () => heartTrialsForCharacter(trialList, characterSlug, quality),
     [trialList, characterSlug, quality],
   );
 
-  const battles = useMemo(() => {
-    const names = new Map(trialList.map((trial) => [trial.difficulty, trial]));
-    const set = battleSets.find((entry) => entry.slug === characterSlug);
-    return (set?.battles ?? []).map((battle) => ({
-      battle,
-      trial: names.get(battle.difficulty),
-    }));
-  }, [battleSets, trialList, characterSlug]);
-
+  const error = tracksResult.error ?? giftsResult.error ?? trialsResult.error;
+  if (error) {
+    return (
+      <SectionShell>
+        <DataFetchError
+          title="Could not load affection data"
+          message={error.message}
+          onRetry={() =>
+            retryFailedDataSources(
+              [tracksResult.error, tracksResult.retry],
+              [giftsResult.error, giftsResult.retry],
+              [trialsResult.error, trialsResult.retry],
+            )
+          }
+        />
+      </SectionShell>
+    );
+  }
   if (
     levels.length === 0 &&
     favouriteGifts.length === 0 &&
@@ -133,50 +304,18 @@ export default function CharacterAffectionSection({
     return null;
   }
   return (
-    <Stack gap="md" id="affection-section">
-      <Group gap="sm" justify="space-between">
-        <Title order={2} size="h3">
-          Affection
-        </Title>
-        <Anchor component={Link} to="/affection" size="sm">
-          Gifts and levels
-        </Anchor>
-      </Group>
-      <StaticSurface p={{ base: 'md', sm: 'lg' }}>
+    <SectionShell>
+      <StaticSurface ref={ref} p={{ base: 'md', sm: 'lg' }}>
         <Stack gap="md">
-          {levels.length > 0 && (
-            <Table verticalSpacing="xs">
-              <Table.Thead>
-                <Table.Tr>
-                  <Table.Th w={80}>Level</Table.Th>
-                  <Table.Th>Reward</Table.Th>
-                </Table.Tr>
-              </Table.Thead>
-              <Table.Tbody>
-                {levels.map(([level, rewards]) => (
-                  <Table.Tr key={level}>
-                    <Table.Td>
-                      <Badge variant="light" color="pink">
-                        Lv. {level}
-                      </Badge>
-                    </Table.Td>
-                    <Table.Td>
-                      <Stack gap={6}>
-                        {rewards.map((reward, index) => (
-                          <RewardLine
-                            key={`${reward.kind}-${index}`}
-                            reward={reward}
-                            avatars={avatars}
-                            dates={dates}
-                          />
-                        ))}
-                      </Stack>
-                    </Table.Td>
-                  </Table.Tr>
-                ))}
-              </Table.Tbody>
-            </Table>
-          )}
+          {levels.length > 0 &&
+            (near ? (
+              <AffectionRewardLevels levels={levels} />
+            ) : (
+              <LoadingRows
+                rows={levels.length}
+                label="Loading affection rewards"
+              />
+            ))}
           {favouriteGifts.length > 0 && (
             <Stack gap="xs">
               <Text size="sm" fw={600}>
@@ -220,28 +359,29 @@ export default function CharacterAffectionSection({
                   tier,
                 }))}
               />
-            </Stack>
-          )}
-          {battles.length > 0 && (
-            <Stack gap="xs">
-              <Text size="sm" fw={600}>
-                Heart Trial enemies
-              </Text>
-              <HeartTrialBattleTable
-                rows={battles.map(({ battle, trial }) => ({
-                  key: String(battle.difficulty),
-                  label: (
-                    <Text size="sm" fw={600} style={{ whiteSpace: 'nowrap' }}>
-                      {trial?.name ?? `Difficulty ${battle.difficulty}`}
-                    </Text>
-                  ),
-                  battle,
-                }))}
-              />
+              <Group gap="sm" justify="space-between">
+                <Text size="sm" fw={600}>
+                  Heart Trial enemies
+                </Text>
+                <Button
+                  variant="subtle"
+                  size="compact-sm"
+                  aria-expanded={showEnemies}
+                  onClick={() => setShowEnemies((shown) => !shown)}
+                >
+                  {showEnemies ? 'Hide enemies' : 'Show enemies'}
+                </Button>
+              </Group>
+              {showEnemies && (
+                <HeartTrialEnemies
+                  characterSlug={characterSlug}
+                  trialList={trialList}
+                />
+              )}
             </Stack>
           )}
         </Stack>
       </StaticSurface>
-    </Stack>
+    </SectionShell>
   );
 }

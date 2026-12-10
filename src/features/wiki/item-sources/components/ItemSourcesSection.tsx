@@ -25,10 +25,10 @@ export default function ItemSourcesSection({
     [slugs, catalog],
   );
 
-  if (!slugs?.length || loading) return null;
-  if (!error && sources.length === 0) return null;
+  if (!slugs?.length || (!error && (loading || sources.length === 0)))
+    return null;
   return (
-    <Stack gap="md">
+    <Stack gap="md" id="obtain-section">
       <Title order={2} size="h3">
         How to Obtain
       </Title>
