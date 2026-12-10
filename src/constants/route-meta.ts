@@ -185,11 +185,11 @@ export const ROUTE_CATALOG = [
     id: 'howlkins',
     pattern: '/howlkins',
     fallback: 'howlkin-list',
-    searchKeywords: 'howlkins database pot howlkin refinement',
+    searchKeywords: 'howlkins database pot howlkin refinement stars star up',
     meta: {
       title: 'Howlkins',
       description:
-        'Browse Howlkins and Golden Alliances with passive abilities, alliance bonuses, and stat progression by membership level.',
+        'Browse Howlkins and Golden Alliances with passive abilities, alliance bonuses, star upgrade costs, and stat progression by membership level.',
     },
   },
   {
