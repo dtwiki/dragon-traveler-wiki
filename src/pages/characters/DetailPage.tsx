@@ -55,6 +55,8 @@ const CHARACTER_SECTIONS = [
   { id: 'skills-section', label: 'Skills' },
   { id: 'divinity-section', label: 'Divinity' },
   { id: 'affection-section', label: 'Affection' },
+  { id: 'awakening-section', label: 'Awakening' },
+  { id: 'obtain-section', label: 'Obtain' },
   { id: 'history-section', label: 'History' },
 ];
 
