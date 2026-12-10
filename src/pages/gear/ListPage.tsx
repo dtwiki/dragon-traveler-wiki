@@ -10,6 +10,7 @@ import type { Character } from '@/features/characters/types';
 import { GEAR_TYPE_ORDER } from '@/constants/gear-colors';
 import { IMAGE_SIZE, STORAGE_KEY, PAGE_SIZE, PAGE_WIDTH } from '@/constants/ui';
 import GearTab from '@/features/wiki/gear/components/GearTab';
+import GearResonanceTab from '@/features/wiki/gear/components/GearResonanceTab';
 import GearSetsTab from '@/features/wiki/gear/components/GearSetsTab';
 import GearUsageTab from '@/features/wiki/gear/components/GearUsageTab';
 import {
@@ -27,6 +28,7 @@ import {
 import { useEntityUsage } from '@/features/wiki/usage/use-entity-usage';
 import {
   useGear,
+  useGearResonance,
   useGearSets,
   useStatusEffects,
 } from '@/features/wiki/hooks/use-wiki-data';
@@ -82,6 +84,7 @@ export default function GearPage() {
   const [activeTab, handleTabChange] = useTabParam('tab', 'gear', [
     'gear',
     'gear-sets',
+    'resonance',
     'usage',
   ]);
 
@@ -99,6 +102,12 @@ export default function GearPage() {
     retry: retryCharacters,
   } = useCharacters();
   const { data: statusEffects } = useStatusEffects();
+  const {
+    data: resonanceLevels,
+    loading: resonanceLoading,
+    error: resonanceError,
+    retry: retryResonance,
+  } = useGearResonance();
 
   const gearSetBySlug = useMemo(
     () => new Map(gearSets.map((entry) => [entry.slug, entry])),
@@ -277,6 +286,10 @@ export default function GearPage() {
     () => getLatestTimestamp(gearSets),
     [gearSets],
   );
+  const mostRecentResonanceUpdate = useMemo(
+    () => getLatestTimestamp(resonanceLevels),
+    [resonanceLevels],
+  );
 
   return (
     <Container size={PAGE_WIDTH.WIDE} py={{ base: 'lg', sm: 'xl' }}>
@@ -284,13 +297,25 @@ export default function GearPage() {
         <ListPageHeader
           title="Gear"
           timestamp={
-            activeTab === 'gear-sets' ? mostRecentSetUpdate : mostRecentUpdate
+            activeTab === 'gear-sets'
+              ? mostRecentSetUpdate
+              : activeTab === 'resonance'
+                ? mostRecentResonanceUpdate
+                : mostRecentUpdate
           }
         >
           {activeTab === 'gear-sets' ? (
             <Group gap="xs">
               <ExportButton data={gearSets} filename="gear-sets.json" />
               <DataCorrectionButton entityType="gear set" />
+            </Group>
+          ) : activeTab === 'resonance' ? (
+            <Group gap="xs">
+              <ExportButton
+                data={resonanceLevels}
+                filename="gear-resonance.json"
+              />
+              <DataCorrectionButton entityType="gear resonance" />
             </Group>
           ) : activeTab === 'usage' ? null : (
             <Group gap="xs">
@@ -304,6 +329,7 @@ export default function GearPage() {
           <Tabs.List>
             <Tabs.Tab value="gear">Gear</Tabs.Tab>
             <Tabs.Tab value="gear-sets">Gear Sets</Tabs.Tab>
+            <Tabs.Tab value="resonance">Gear Resonance</Tabs.Tab>
             <Tabs.Tab value="usage">Usage</Tabs.Tab>
           </Tabs.List>
 
@@ -355,6 +381,15 @@ export default function GearPage() {
               pageSizeOptions={gearSetPageSizeOptions}
               onPageSizeChange={setGearSetPageSize}
               gearItemsBySet={gearItemsBySet}
+            />
+          </Tabs.Panel>
+
+          <Tabs.Panel value="resonance" pt="md">
+            <GearResonanceTab
+              loading={resonanceLoading}
+              error={resonanceError}
+              onRetry={retryResonance}
+              levels={resonanceLevels}
             />
           </Tabs.Panel>
 

@@ -43,7 +43,11 @@ import type {
 import type { CharacterAwakening } from '@/features/wiki/awakening/types';
 import type { ItemSource } from '@/features/wiki/item-sources/types';
 import type { MainStoryChapter } from '@/features/wiki/main-story/types';
-import type { Gear, GearSet } from '@/features/wiki/gear/types';
+import type {
+  Gear,
+  GearResonanceLevel,
+  GearSet,
+} from '@/features/wiki/gear/types';
 import type { GoldenAlliance, Howlkin } from '@/features/wiki/howlkins/types';
 import type { NoblePhantasm } from '@/features/wiki/noble-phantasms/types';
 import type { OracleScroll, Relic } from '@/features/wiki/relics/types';
@@ -150,6 +154,11 @@ export function useGear() {
 export function useGearSets() {
   const path = useLocalePath('gear-sets.json');
   return useEntityArray<GearSet>(path);
+}
+
+export function useGearResonance() {
+  const path = useLocalePath('gear-resonance.json');
+  return useEntityArray<GearResonanceLevel>(path);
 }
 
 export function useArtifacts() {

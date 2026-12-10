@@ -163,11 +163,11 @@ export const ROUTE_CATALOG = [
     pattern: '/gear',
     fallback: 'gear-list',
     searchKeywords:
-      'gear equipment set headgear chestplate bracers boots weapon accessory',
+      'gear equipment set headgear chestplate bracers boots weapon accessory resonance',
     meta: {
       title: 'Gear',
       description:
-        'Review gear pieces and sets with set-bonus effects and filtering tools for faster optimization.',
+        'Review gear pieces and sets with set-bonus effects, Gear Resonance levels, and filtering tools for faster optimization.',
     },
   },
   {
