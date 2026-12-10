@@ -47,6 +47,8 @@ const Cosmetics = lazy(() => import('@/pages/cosmetics/Page'));
 const Lore = lazy(() => import('@/pages/lore/Page'));
 const Music = lazy(() => import('@/pages/music/Page'));
 const LoreScript = lazy(() => import('@/pages/lore/ScriptPage'));
+const MainStory = lazy(() => import('@/pages/main-story/Page'));
+const MainStoryDetail = lazy(() => import('@/pages/main-story/DetailPage'));
 const Subclasses = lazy(() => import('@/pages/subclasses/ListPage'));
 const TalentTrees = lazy(() => import('@/pages/talent-trees/Page'));
 const Runestones = lazy(() => import('@/pages/runestones/Page'));
@@ -432,6 +434,11 @@ export default function AppRoutes() {
         <Route path={ROUTE_PATH.lore} element={<Lore />} />
         <Route path={ROUTE_PATH.music} element={<Music />} />
         <Route path={ROUTE_PATH.loreScript} element={<LoreScript />} />
+        <Route path={ROUTE_PATH.mainStory} element={<MainStory />} />
+        <Route
+          path={ROUTE_PATH.mainStoryDetail}
+          element={<MainStoryDetail />}
+        />
         <Route
           path={ROUTE_PATH.howlkinDetail}
           element={<GoldenAlliancePage />}

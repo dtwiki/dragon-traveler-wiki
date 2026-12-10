@@ -41,6 +41,7 @@ import type {
   HeartTrialBattleSet,
 } from '@/features/wiki/affection/types';
 import type { ItemSource } from '@/features/wiki/item-sources/types';
+import type { MainStoryChapter } from '@/features/wiki/main-story/types';
 import type { Gear, GearSet } from '@/features/wiki/gear/types';
 import type { GoldenAlliance, Howlkin } from '@/features/wiki/howlkins/types';
 import type { NoblePhantasm } from '@/features/wiki/noble-phantasms/types';
@@ -228,6 +229,11 @@ export function useHeartTrials() {
 export function useHeartTrialBattles() {
   const path = useLocalePath('heart-trial-battles.json');
   return useEntityArray<HeartTrialBattleSet>(path);
+}
+
+export function useMainStory() {
+  const path = useLocalePath('main-story.json');
+  return useEntityArray<MainStoryChapter>(path);
 }
 
 export function useTrials() {

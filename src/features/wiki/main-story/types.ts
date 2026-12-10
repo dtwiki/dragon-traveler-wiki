@@ -1,0 +1,44 @@
+/** Mirrors data/<lang>/main-story.json from dragon-traveler-data. */
+
+import type { BossReward } from '../bosses/types.ts';
+
+/** An enemy in formation slot `position` (1-9): a character or a named monster. */
+export interface StoryEnemy {
+  position: number;
+  character_slug?: string;
+  /** Set instead of `character_slug` for monsters such as goblins. */
+  name?: string;
+  level?: number;
+  /** `post_level` counts within this post grade, so they come together. */
+  post_grade?: number;
+  post_level?: number;
+  power: number;
+}
+
+/** The battle one player team fights; `enemies` only on stages with lineups. */
+export interface StoryTeam {
+  power: number;
+  enemies?: StoryEnemy[];
+}
+
+export interface StoryStage {
+  stage: number;
+  required_power: number;
+  server_day?: number;
+  /** Slug of the lore-chapters.json stage played here. */
+  story?: string;
+  rewards: BossReward[];
+  teams: StoryTeam[];
+}
+
+export interface MainStoryChapter {
+  name: string;
+  slug: string;
+  is_global?: boolean;
+  machine_translated?: boolean;
+  chapter: number;
+  /** Every stage of the chapter, published or not. */
+  stage_count: number;
+  stages: StoryStage[];
+  last_updated: number;
+}
