@@ -30,7 +30,10 @@ export interface Relic {
   name: string;
   oracle_scroll?: OracleScrollRef | null;
   lore: string;
+  /** The enUS type in every locale: the key for icons, colours and filters. */
   type: RelicType;
+  /** The type's localized name, for display. */
+  type_name?: string;
   quality: Quality;
   /** Scroll slot (1-9) the relic fits. */
   slot?: number;

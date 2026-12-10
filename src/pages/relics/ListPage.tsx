@@ -19,7 +19,10 @@ import {
   EMPTY_RELIC_FILTERS,
   matchesRelicFilters,
 } from '@/features/wiki/relics/filters';
-import { getRelicTypeOrder } from '@/features/wiki/relics/utils';
+import {
+  getRelicTypeLabels,
+  getRelicTypeOrder,
+} from '@/features/wiki/relics/utils';
 import {
   useRelics,
   useStatusEffects,
@@ -34,23 +37,21 @@ import { getLatestTimestamp } from '@/utils';
 import { Container, Group, Stack, Tabs } from '@mantine/core';
 import { useCallback, useMemo } from 'react';
 
-const FILTER_GROUPS: ChipFilterGroup[] = [
-  {
-    key: 'types',
-    label: 'Type',
-    options: [...RELIC_TYPE_ORDER],
-    icon: (value) => (
-      <SafeImage
-        src={RELIC_TYPE_ICON_MAP[value as RelicType]}
-        alt=""
-        w={IMAGE_SIZE.ICON_SM}
-        h={IMAGE_SIZE.ICON_SM}
-        fit="contain"
-      />
-    ),
-  },
-  createQualityFilterGroup(),
-];
+const TYPE_FILTER_GROUP: ChipFilterGroup = {
+  key: 'types',
+  label: 'Type',
+  options: [...RELIC_TYPE_ORDER],
+  icon: (value) => (
+    <SafeImage
+      src={RELIC_TYPE_ICON_MAP[value as RelicType]}
+      alt=""
+      w={IMAGE_SIZE.ICON_SM}
+      h={IMAGE_SIZE.ICON_SM}
+      fit="contain"
+    />
+  ),
+};
+const QUALITY_FILTER_GROUP = createQualityFilterGroup();
 
 export default function RelicPage() {
   const [activeTab, handleTabChange] = useTabParam('tab', 'relics', [
@@ -59,6 +60,16 @@ export default function RelicPage() {
   ]);
 
   const { data: relics, loading, error, retry } = useRelics();
+  const filterGroups = useMemo(() => {
+    const labels = getRelicTypeLabels(relics);
+    return [
+      {
+        ...TYPE_FILTER_GROUP,
+        labelFn: (value: string) => labels.get(value as RelicType) ?? value,
+      },
+      QUALITY_FILTER_GROUP,
+    ];
+  }, [relics]);
   const { data: statusEffects } = useStatusEffects();
   const oracleScrolls = useMemo(() => {
     const bySlug = new Map<string, OracleScrollRef>();
@@ -201,7 +212,7 @@ export default function RelicPage() {
               onPageSizeChange={setRelicPageSize}
               filters={filters}
               onFiltersChange={setFilters}
-              filterGroups={FILTER_GROUPS}
+              filterGroups={filterGroups}
               sortCol={sortCol}
               sortDir={sortDir}
               onSort={handleSort}

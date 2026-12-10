@@ -13,7 +13,10 @@ import ErrorBoundary from '@/components/ui/ErrorBoundary';
 import QualityIcon from '@/components/ui/QualityIcon';
 import { QUALITY_COLOR } from '@/constants/quality';
 import { RELIC_TYPE_ORDER } from '@/constants/relic-colors';
-import { getRelicTypeOrder } from '@/features/wiki/relics/utils';
+import {
+  getRelicTypeLabels,
+  getRelicTypeOrder,
+} from '@/features/wiki/relics/utils';
 import OracleScrollRelicCard from '@/features/wiki/relics/components/OracleScrollRelicCard';
 import {
   OracleScrollProgression,
@@ -115,8 +118,10 @@ export default function OracleScrollPage() {
   }, [relics, currentScroll]);
 
   const scrollRelicsByType = useMemo(() => {
+    const labels = getRelicTypeLabels(scrollRelics);
     return RELIC_TYPE_ORDER.map((type) => ({
       type,
+      label: labels.get(type) ?? type,
       relics: scrollRelics.filter((relic) => relic.type === type),
     })).filter((group) => group.relics.length > 0);
   }, [scrollRelics]);
@@ -125,7 +130,7 @@ export default function OracleScrollPage() {
     () => [
       ...scrollRelicsByType.map((group) => ({
         id: getRelicGroupSectionId(group.type),
-        label: group.type,
+        label: group.label,
       })),
       ...(scrollInfo?.quests.length
         ? [{ id: 'oracle-scroll-quests', label: 'Elegance Quests' }]
@@ -290,7 +295,7 @@ export default function OracleScrollPage() {
                 gap="md"
               >
                 <Title order={2} size="h3">
-                  {group.type}
+                  {group.label}
                 </Title>
                 <SimpleGrid cols={{ base: 1, md: 2 }} spacing="md">
                   {group.relics.map((relic) => (
