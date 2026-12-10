@@ -54,6 +54,13 @@ import type {
   HowlkinStarTable,
 } from '@/features/wiki/howlkins/types';
 import type { NoblePhantasm } from '@/features/wiki/noble-phantasms/types';
+import type {
+  Oath,
+  OathAdvancement,
+  OathLevel,
+  OathRating,
+  OathValueTable,
+} from '@/features/wiki/oaths/types';
 import type { OracleScroll, Relic } from '@/features/wiki/relics/types';
 import type {
   RiftSeason,
@@ -278,6 +285,31 @@ export function useMainStory() {
 export function useAwakeningQuests() {
   const path = useLocalePath('awakening-quests.json');
   return useEntityArray<CharacterAwakening>(path);
+}
+
+export function useOaths() {
+  const path = useLocalePath('oaths.json');
+  return useEntityArray<Oath>(path);
+}
+
+export function useOathRatings() {
+  const path = useLocalePath('oath-ratings.json');
+  return useEntityArray<OathRating>(path);
+}
+
+export function useOathLevels() {
+  const path = useLocalePath('oath-levels.json');
+  return useEntityArray<OathLevel>(path);
+}
+
+export function useOathAdvancement() {
+  const path = useLocalePath('oath-advancement.json');
+  return useEntityArray<OathAdvancement>(path);
+}
+
+export function useOathValues() {
+  const path = useLocalePath('oath-values.json');
+  return useEntityArray<OathValueTable>(path);
 }
 
 export function useTrials() {
