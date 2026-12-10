@@ -40,6 +40,7 @@ import type {
   HeartTrial,
   HeartTrialBattleSet,
 } from '@/features/wiki/affection/types';
+import type { CharacterAwakening } from '@/features/wiki/awakening/types';
 import type { ItemSource } from '@/features/wiki/item-sources/types';
 import type { Gear, GearSet } from '@/features/wiki/gear/types';
 import type { GoldenAlliance, Howlkin } from '@/features/wiki/howlkins/types';
@@ -228,6 +229,11 @@ export function useHeartTrials() {
 export function useHeartTrialBattles() {
   const path = useLocalePath('heart-trial-battles.json');
   return useEntityArray<HeartTrialBattleSet>(path);
+}
+
+export function useAwakeningQuests() {
+  const path = useLocalePath('awakening-quests.json');
+  return useEntityArray<CharacterAwakening>(path);
 }
 
 export function useTrials() {
