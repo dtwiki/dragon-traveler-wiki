@@ -132,6 +132,8 @@ Game data is served from localized `data/<locale>/*.json` and shared `data/globa
 
 **`useDataFetch<T>(path, initial)`** — the core primitive. Fetches a JSON file, caches the result in a module-level `Map` so repeated calls (including across components) share one request, and returns `{ data, loading, error, retry }`. Pages should render `DataFetchError` with `retry` when `error` is set (or `PageFetchError` when the page's primary data failed) rather than treating a failed load as empty or not found.
 
+A detail page section that needs a whole-dataset file for a few rows defers it: mount the component that calls the hook only once the section nears the viewport (`useNearViewport`) or the reader expands it, as the character page does for affection reward names and Heart Trial enemies.
+
 **Feature hooks** wrap `useDataFetch` with a fixed path and type, e.g.:
 
 ```ts
@@ -175,6 +177,7 @@ Checklist for adding a new dataset (e.g. "Mounts"):
 | `useTabParam`         | Tab state synced to a URL search param (e.g. `?tab=`)                         |
 | `useDarkMode`         | Current color scheme                                                          |
 | `useIsMobile`         | Responsive breakpoint                                                         |
+| `useNearViewport`     | Becomes true once an element nears the viewport, to defer below-the-fold data |
 
 ## UI conventions
 

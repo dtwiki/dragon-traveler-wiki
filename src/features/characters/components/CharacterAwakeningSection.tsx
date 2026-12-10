@@ -1,3 +1,4 @@
+import DataFetchError from '@/components/ui/DataFetchError';
 import ResourceBadge from '@/components/ui/ResourceBadge';
 import { StaticSurface } from '@/components/ui/Surface';
 import type { AwakeningQuest } from '@/features/wiki/awakening/types';
@@ -34,18 +35,33 @@ export default function CharacterAwakeningSection({
 }: {
   characterSlug: string;
 }) {
-  const { data: awakenings } = useAwakeningQuests();
+  const { data: awakenings, error, retry } = useAwakeningQuests();
   const awakening = useMemo(
     () => awakenings.find((entry) => entry.slug === characterSlug),
     [awakenings, characterSlug],
   );
 
+  const title = (
+    <Title order={2} size="h3">
+      Divine Awakening
+    </Title>
+  );
+  if (error) {
+    return (
+      <Stack gap="md" id="awakening-section">
+        {title}
+        <DataFetchError
+          title="Could not load awakening quests"
+          message={error.message}
+          onRetry={retry}
+        />
+      </Stack>
+    );
+  }
   if (!awakening) return null;
   return (
     <Stack gap="md" id="awakening-section">
-      <Title order={2} size="h3">
-        Divine Awakening
-      </Title>
+      {title}
       <StaticSurface p={{ base: 'md', sm: 'lg' }}>
         <Stack gap="md">
           <Table.ScrollContainer minWidth={420}>

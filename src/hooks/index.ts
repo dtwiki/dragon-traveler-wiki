@@ -17,6 +17,7 @@ export {
 export { useGradientAccent } from './use-gradient-accent';
 export { useIsMobile } from './use-is-mobile';
 export { useMobileTooltip } from './use-mobile-tooltip';
+export { useNearViewport } from './use-near-viewport';
 export { useNullableNumber } from './use-nullable-number';
 export { usePersistedState } from './use-persisted-state';
 export {
