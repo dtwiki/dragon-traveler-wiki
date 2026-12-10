@@ -10,7 +10,6 @@ import {
   useState,
 } from 'react';
 import { useParams } from 'react-router';
-import ChangeHistory from '@/components/common/ChangeHistory';
 import DetailPageNavigation from '@/components/common/DetailPageNavigation';
 import PageFetchError from '@/components/ui/PageFetchError';
 import EntityNotFound from '@/components/ui/EntityNotFound';
@@ -37,6 +36,7 @@ import {
 import CharacterAffectionSection from '@/features/characters/components/CharacterAffectionSection';
 import CharacterAwakeningSection from '@/features/characters/components/CharacterAwakeningSection';
 import CharacterBuildSection from '@/features/characters/components/CharacterBuildSection';
+import CharacterHistorySection from '@/features/characters/components/CharacterHistorySection';
 import CharacterHeroSection from '@/features/characters/components/CharacterHeroSection';
 import CharacterIllustrationPanel from '@/features/characters/components/CharacterIllustrationPanel';
 import CharacterProgressPanel from '@/features/characters/components/CharacterProgressPanel';
@@ -107,7 +107,7 @@ export default function CharacterPage() {
     recommendedSubclassEntries,
     teams,
     statusEffects,
-    changesData,
+    changeIndex,
     previousCharacter,
     nextCharacter,
   } = useCharacterPageData(name);
@@ -208,10 +208,11 @@ export default function CharacterPage() {
     linkedNoblePhantasms.length > 0 ||
     (selectedTierListName && tierLabel && tierListCharacterNote),
   );
-  const characterHistory =
-    changesData[`${character.slug}__${character.quality}`] ??
-    changesData[character.slug] ??
-    (character.legacy_slug ? changesData[character.legacy_slug] : undefined);
+  const historyKey = [
+    `${character.slug}__${character.quality}`,
+    character.slug,
+    character.legacy_slug,
+  ].find((key) => key && changeIndex[key]);
 
   return (
     <Box>
@@ -385,11 +386,7 @@ export default function CharacterPage() {
           }
         />
 
-        {characterHistory && (
-          <Box id="history-section">
-            <ChangeHistory history={characterHistory} />
-          </Box>
-        )}
+        {historyKey && <CharacterHistorySection historyKey={historyKey} />}
 
         <DetailPageNavigation previousItem={previousItem} nextItem={nextItem} />
       </Container>

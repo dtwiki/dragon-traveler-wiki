@@ -52,10 +52,14 @@ export function useCharacters() {
   };
 }
 
-export function useCharacterChanges() {
+/**
+ * Fetches a character change-history file for the current locale, falling
+ * back to enUS for slugs the locale file lacks.
+ */
+function useLocalizedCharacterChanges(filename: string) {
   const { locale } = useContext(LocaleContext);
-  const localePath = useLocaleChangesPath('characters.json');
-  const enUSPath = changesPath('characters.json', DEFAULT_LOCALE);
+  const localePath = useLocaleChangesPath(filename);
+  const enUSPath = changesPath(filename, DEFAULT_LOCALE);
 
   const localeResult = useDataFetch<ChangesFile>(
     localePath,
@@ -84,4 +88,22 @@ export function useCharacterChanges() {
       if (locale !== DEFAULT_LOCALE) enUSResult.retry();
     },
   };
+}
+
+/**
+ * Full character change history, field diffs included. Several megabytes, so
+ * only load it where the history itself is shown.
+ */
+export function useCharacterChanges() {
+  return useLocalizedCharacterChanges('characters.json');
+}
+
+/**
+ * Small index derived from the character change history by the data pipeline:
+ * the same keys, each with `added`, its removed/readded records and only its
+ * newest field-change record (without the diff). Enough for lifecycle dates
+ * and "new"/"updated" badges.
+ */
+export function useCharacterChangeIndex() {
+  return useLocalizedCharacterChanges('index/characters.json');
 }
