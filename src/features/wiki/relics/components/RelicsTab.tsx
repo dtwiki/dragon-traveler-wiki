@@ -195,7 +195,7 @@ export default function RelicsTab({
                   metadata={
                     <Stack gap="xs">
                       <Group gap="xs" wrap="wrap">
-                        <RelicTypeTag type={item.type} />
+                        <RelicTypeTag type={item.type} label={item.type_name} />
                         {oracleScroll && (
                           <Badge
                             variant="light"
@@ -311,7 +311,7 @@ export default function RelicsTab({
                         </Table.Td>
                       )}
                       <Table.Td>
-                        <RelicTypeTag type={item.type} />
+                        <RelicTypeTag type={item.type} label={item.type_name} />
                       </Table.Td>
                       <Table.Td>
                         {item.quality && <QualityIcon quality={item.quality} />}

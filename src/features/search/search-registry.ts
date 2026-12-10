@@ -29,6 +29,7 @@ import { COSMETIC_TABS } from '@/features/wiki/cosmetics/utils';
 import type { LoreTabId } from '@/features/wiki/lore/types';
 import { BOSS_MODE_LABEL, bossPath } from '@/features/wiki/bosses/utils';
 import { mainStoryPath } from '@/features/wiki/main-story/utils';
+import { getRelicTypeLabel } from '@/features/wiki/relics/utils';
 import type { SearchDataContextValue } from '@/contexts/search-data';
 import {
   buildCharacterByIdentityMap,
@@ -509,12 +510,15 @@ export function buildSearchRegistry(
     ),
     createSearchAdapter(
       data.relics,
-      { keys: ['name', 'type', 'quality', 'lore'], threshold: 0.3 },
+      {
+        keys: ['name', 'type', 'type_name', 'quality', 'lore'],
+        threshold: 0.3,
+      },
       5,
       (relic) => ({
         type: 'relic',
         title: relic.name,
-        subtitle: relic.type,
+        subtitle: getRelicTypeLabel(relic),
         path: searchPath('/relics', relic.name, { tab: 'relics' }),
         icon: getRelicIcon(relic.slug, relic.quality) ?? IoDiamondOutline,
         color: 'violet',

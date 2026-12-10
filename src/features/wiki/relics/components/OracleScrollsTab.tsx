@@ -191,7 +191,10 @@ export default function OracleScrollsTab({
                                   machineTranslated={relic.machine_translated}
                                 />
                               </Group>
-                              <RelicTypeTag type={relic.type} />
+                              <RelicTypeTag
+                                type={relic.type}
+                                label={relic.type_name}
+                              />
                             </Stack>
                           </Group>
                         );
