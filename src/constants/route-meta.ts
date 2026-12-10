@@ -257,6 +257,17 @@ export const ROUTE_CATALOG = [
     },
   },
   {
+    id: 'oaths',
+    pattern: '/oaths',
+    searchKeywords:
+      'oaths oath value rating class faction runes rune shards oath advanced advancement stat level luminaries deploy',
+    meta: {
+      title: 'Oaths',
+      description:
+        'The class and faction Oaths and the stats they grant, Oath ratings, the Oath Value each Luminary adds, Oath levels with their costs, and Oath Advanced stat levels.',
+    },
+  },
+  {
     id: 'noblePhantasms',
     pattern: '/noble-phantasms',
     fallback: 'noble-phantasm-list',

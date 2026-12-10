@@ -95,6 +95,11 @@ const DATA_FILES: { file: string; label: string }[] = [
   { file: 'heart-trial-battles', label: 'Heart Trial Battles' },
   { file: 'awakening-quests', label: 'Awakening Quests' },
   { file: 'main-story', label: 'Main Story' },
+  { file: 'oaths', label: 'Oaths' },
+  { file: 'oath-ratings', label: 'Oath Ratings' },
+  { file: 'oath-values', label: 'Oath Values' },
+  { file: 'oath-levels', label: 'Oath Levels' },
+  { file: 'oath-advancement', label: 'Oath Advanced' },
   { file: 'item-sources', label: 'Item Sources' },
 ];
 
@@ -151,6 +156,11 @@ const SLUG_KEYED_FILES = new Set([
   'heart-trial-battles',
   'awakening-quests',
   'main-story',
+  'oaths',
+  'oath-ratings',
+  'oath-values',
+  'oath-levels',
+  'oath-advancement',
   'item-sources',
 ]);
 

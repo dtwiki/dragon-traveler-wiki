@@ -39,6 +39,7 @@ const OracleScrollPage = lazy(() => import('@/pages/relics/DetailPage'));
 const Howlkins = lazy(() => import('@/pages/howlkins/ListPage'));
 const GoldenAlliancePage = lazy(() => import('@/pages/howlkins/DetailPage'));
 const NoblePhantasms = lazy(() => import('@/pages/noble-phantasms/ListPage'));
+const Oaths = lazy(() => import('@/pages/oaths/Page'));
 const NoblePhantasmPage = lazy(
   () => import('@/pages/noble-phantasms/DetailPage'),
 );
@@ -444,6 +445,7 @@ export default function AppRoutes() {
           element={<GoldenAlliancePage />}
         />
         <Route path={ROUTE_PATH.noblePhantasms} element={<NoblePhantasms />} />
+        <Route path={ROUTE_PATH.oaths} element={<Oaths />} />
         <Route
           path={ROUTE_PATH.noblePhantasmDetail}
           element={<NoblePhantasmPage />}

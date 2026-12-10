@@ -313,6 +313,16 @@ export function getRunestoneIcon(icon: string): string {
   return `${BASE}runestone/${icon}.png`;
 }
 
+/** Oath emblems, named by the Oath's `icon` field. */
+export function getOathIcon(icon: string): string {
+  return `${BASE}oath/${icon}.png`;
+}
+
+/** Oath rating badges, named by the rating's `icon` field. */
+export function getOathRatingIcon(icon: string): string {
+  return `${BASE}oath_rating/${icon}.png`;
+}
+
 // ── Banner ───────────────────────────────────────────────────────────────────
 
 /** Banner posters are named by the banner's `poster`, which reruns share. */
