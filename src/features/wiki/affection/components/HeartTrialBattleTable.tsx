@@ -17,7 +17,7 @@ import type { ReactNode } from 'react';
 import { useMemo } from 'react';
 import { Link } from 'react-router';
 
-function WyrmCell({ wyrm }: { wyrm?: BattleWyrm }) {
+export function WyrmCell({ wyrm }: { wyrm?: BattleWyrm }) {
   if (!wyrm) return <>—</>;
   return (
     <Group gap="xs" wrap="nowrap">

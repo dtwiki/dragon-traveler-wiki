@@ -326,11 +326,11 @@ export const ROUTE_CATALOG = [
     id: 'trials',
     pattern: '/trials',
     searchKeywords:
-      'trials wyrmbone ruins secret realm elemental wild arcane sanctum otherworld illusion fate modifiers faction',
+      'trials wyrmbone ruins secret realm elemental wild arcane sanctum otherworld illusion fate modifiers faction boss floors enemy lineups',
     meta: {
       title: 'Trials',
       description:
-        'Wyrmbone Ruins and the six faction Trials: when each opens, its areas, and the Fate modifiers that lock factions and change battles.',
+        'Wyrmbone Ruins and the six faction Trials: when each opens, its areas, the Fate modifiers that lock factions and change battles, and the boss floors with their enemy lineups.',
     },
   },
   {

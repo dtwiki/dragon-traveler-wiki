@@ -51,6 +51,7 @@ import type {
   RiftSeason,
   RiftWeather,
   Trial,
+  TrialBattleSet,
 } from '@/features/wiki/trials/types';
 import type { StatusEffect } from '@/features/wiki/status-effects/types';
 import type { Subclass } from '@/features/wiki/subclasses/types';
@@ -245,6 +246,11 @@ export function useAwakeningQuests() {
 export function useTrials() {
   const path = useLocalePath('trials.json');
   return useEntityArray<Trial>(path);
+}
+
+export function useTrialBattles() {
+  const path = useLocalePath('trial-battles.json');
+  return useEntityArray<TrialBattleSet>(path);
 }
 
 export function useRiftWeather() {
