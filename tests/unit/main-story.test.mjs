@@ -2,7 +2,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   buildStoryStageMap,
+  formatRange,
   formatStoryEnemyLevel,
+  gearDropLabel,
   hasLineups,
   mainStoryPath,
   matchesChapterSearch,
@@ -98,4 +100,21 @@ test('buildStoryStageMap keeps the first stage of each slug', () => {
     name: 'Wyrm Emergence',
     script: 'story_a',
   });
+});
+
+test('formatRange collapses equal bounds', () => {
+  assert.equal(formatRange(16666, 16666), '16,666');
+  assert.equal(formatRange(25, 29), '25–29');
+});
+
+test('gearDropLabel shows quality and stars past zero', () => {
+  const rates = { min_rate: 1, max_rate: 1 };
+  assert.equal(
+    gearDropLabel({ ...rates, gear_quality: 'C', star: 0 }),
+    'C gear',
+  );
+  assert.equal(
+    gearDropLabel({ ...rates, gear_quality: 'SR', star: 2 }),
+    'SR gear ★2',
+  );
 });

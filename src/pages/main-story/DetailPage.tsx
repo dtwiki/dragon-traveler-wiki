@@ -5,6 +5,7 @@ import { DetailPageLoading } from '@/components/layout/PageLoadingSkeleton';
 import EntityNotFound from '@/components/ui/EntityNotFound';
 import PageFetchError from '@/components/ui/PageFetchError';
 import RegionBadges from '@/components/ui/RegionBadges';
+import QualityIcon from '@/components/ui/QualityIcon';
 import ResourceBadge from '@/components/ui/ResourceBadge';
 import { StaticSurface } from '@/components/ui/Surface';
 import { PAGE_WIDTH } from '@/constants/ui';
@@ -16,16 +17,20 @@ import {
 } from '@/features/wiki/hooks/use-wiki-data';
 import StoryTeamLineup from '@/features/wiki/main-story/components/StoryTeamLineup';
 import type {
+  IdleRewards,
   MainStoryChapter,
   StoryStage,
 } from '@/features/wiki/main-story/types';
 import {
   buildStoryStageMap,
+  formatRange,
+  gearDropLabel,
   hasLineups,
   mainStoryPath,
   stageLabel,
 } from '@/features/wiki/main-story/utils';
 import { useAdjacentItems, useDarkMode, useGradientAccent } from '@/hooks';
+import { isQuality } from '@/utils/quality';
 import {
   Anchor,
   Badge,
@@ -152,6 +157,65 @@ function StageTable({
         </Table.Tbody>
       </Table>
     </Table.ScrollContainer>
+  );
+}
+
+function IdleRewardsTable({ rewards }: { rewards: IdleRewards }) {
+  return (
+    <Stack gap="sm">
+      {rewards.resources.length > 0 && (
+        <Group gap="xs">
+          {rewards.resources.map((income) => (
+            <Group key={income.resource_slug} gap={4} wrap="nowrap">
+              <ResourceBadge slug={income.resource_slug} />
+              <Text size="sm">{formatRange(income.min, income.max)}</Text>
+            </Group>
+          ))}
+        </Group>
+      )}
+      {rewards.drops.length > 0 && (
+        <Table.ScrollContainer minWidth={420}>
+          <Table striped verticalSpacing="xs">
+            <Table.Thead>
+              <Table.Tr>
+                <Table.Th>Drop</Table.Th>
+                <Table.Th>Rate</Table.Th>
+              </Table.Tr>
+            </Table.Thead>
+            <Table.Tbody>
+              {rewards.drops.map((drop, index) => (
+                <Table.Tr key={index}>
+                  <Table.Td>
+                    {drop.gear_quality ? (
+                      <Group gap={6} wrap="nowrap">
+                        {isQuality(drop.gear_quality) && (
+                          <QualityIcon quality={drop.gear_quality} size={18} />
+                        )}
+                        <Anchor component={Link} to="/gear" size="sm">
+                          {gearDropLabel(drop)}
+                        </Anchor>
+                      </Group>
+                    ) : (
+                      <Group gap={4}>
+                        {drop.items?.map((item) => (
+                          <ResourceBadge
+                            key={item.resource_slug}
+                            slug={item.resource_slug}
+                          />
+                        ))}
+                      </Group>
+                    )}
+                  </Table.Td>
+                  <Table.Td style={{ whiteSpace: 'nowrap' }}>
+                    {formatRange(drop.min_rate, drop.max_rate)}
+                  </Table.Td>
+                </Table.Tr>
+              ))}
+            </Table.Tbody>
+          </Table>
+        </Table.ScrollContainer>
+      )}
+    </Stack>
   );
 }
 
@@ -300,6 +364,14 @@ export default function MainStoryDetailPage() {
                   characterByIdentity={characterByIdentity}
                 />
               ))}
+            </Section>
+          )}
+          {chapter.idle_rewards && (
+            <Section
+              title="Patrol rewards"
+              description="Idle income and drops while patrolling in this chapter, from its first to its last stage; they rise at every boss stage. Gear drops are one random piece of plain gear. Rates are raw game values: higher drops more often, but their unit is not confirmed."
+            >
+              <IdleRewardsTable rewards={chapter.idle_rewards} />
             </Section>
           )}
           <Section

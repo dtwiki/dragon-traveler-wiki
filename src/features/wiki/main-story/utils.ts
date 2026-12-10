@@ -1,5 +1,10 @@
 import type { LoreChapter } from '../lore/types.ts';
-import type { MainStoryChapter, StoryEnemy, StoryStage } from './types.ts';
+import type {
+  IdleDrop,
+  MainStoryChapter,
+  StoryEnemy,
+  StoryStage,
+} from './types.ts';
 
 /** Post grade whose post levels the game counts straight on from level 100. */
 const FIRST_POST_GRADE = 2;
@@ -25,6 +30,19 @@ export function formatStoryEnemyLevel(enemy: StoryEnemy): string {
       ? ` (G${enemy.post_grade})`
       : '';
   return `${enemy.level}+${enemy.post_level}${grade}`;
+}
+
+/** A chapter-wide range, e.g. "25–29", or one number when it does not change. */
+export function formatRange(min: number, max: number): string {
+  return min === max
+    ? min.toLocaleString('en-US')
+    : `${min.toLocaleString('en-US')}–${max.toLocaleString('en-US')}`;
+}
+
+/** A plain gear drop's label, e.g. "C gear" or "SR gear ★2". */
+export function gearDropLabel(drop: IdleDrop): string {
+  const stars = drop.star ? ` ★${drop.star}` : '';
+  return `${drop.gear_quality} gear${stars}`;
 }
 
 export function hasLineups(stage: StoryStage): boolean {

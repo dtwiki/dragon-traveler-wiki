@@ -31,6 +31,30 @@ export interface StoryStage {
   teams: StoryTeam[];
 }
 
+/** Lowest and highest patrol income of one resource over the chapter. */
+export interface IdleIncome {
+  resource_slug: string;
+  min: number;
+  max: number;
+}
+
+/**
+ * A patrol drop pool: one random plain gear piece of `gear_quality` at `star`,
+ * or one of `items` by weight. Rates are raw game values of unconfirmed unit.
+ */
+export interface IdleDrop {
+  gear_quality?: string;
+  star?: number;
+  items?: { resource_slug: string; weight: number }[];
+  min_rate: number;
+  max_rate: number;
+}
+
+export interface IdleRewards {
+  resources: IdleIncome[];
+  drops: IdleDrop[];
+}
+
 export interface MainStoryChapter {
   name: string;
   slug: string;
@@ -39,6 +63,8 @@ export interface MainStoryChapter {
   chapter: number;
   /** Every stage of the chapter, published or not. */
   stage_count: number;
+  /** Patrol (idle) income and drops, as ranges over the chapter's stages. */
+  idle_rewards?: IdleRewards;
   stages: StoryStage[];
   last_updated: number;
 }
