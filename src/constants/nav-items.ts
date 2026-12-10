@@ -68,6 +68,7 @@ export const NAV_ITEMS: NavItem[] = [
       routeLeaf('trials'),
       routeLeaf('statusEffects'),
       routeLeaf('wyrms'),
+      routeLeaf('wyrmProgression'),
       routeLeaf('wyrmspells'),
     ],
   },
