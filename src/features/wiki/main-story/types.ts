@@ -8,6 +8,8 @@ export interface StoryEnemy {
   character_slug?: string;
   /** Set instead of `character_slug` for monsters such as goblins. */
   name?: string;
+  /** A monster's portrait sprite, under `monster/<battle file>/`. */
+  icon?: string;
   level?: number;
   /** `post_level` counts within this post grade, so they come together. */
   post_grade?: number;

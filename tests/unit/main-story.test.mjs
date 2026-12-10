@@ -8,6 +8,7 @@ import {
   hasLineups,
   mainStoryPath,
   matchesChapterSearch,
+  monsterIcon,
   peakPower,
   stageLabel,
 } from '../../src/features/wiki/main-story/utils.ts';
@@ -70,6 +71,31 @@ test('formatStoryEnemyLevel shows post levels and later post grades', () => {
       post_level: 30,
     }),
     '100+30 (G4)',
+  );
+});
+
+test('monsterIcon is only for monsters with a portrait', () => {
+  assert.equal(
+    monsterIcon({
+      position: 1,
+      power: 1,
+      name: 'Goblin Greatshield',
+      icon: 'icon_hero_91301',
+    }),
+    'icon_hero_91301',
+  );
+  assert.equal(
+    monsterIcon({ position: 1, power: 1, name: 'Titanborn' }),
+    undefined,
+  );
+  assert.equal(
+    monsterIcon({
+      position: 1,
+      power: 1,
+      character_slug: 'athena_ssr',
+      icon: 'icon_hero_1701',
+    }),
+    undefined,
   );
 });
 

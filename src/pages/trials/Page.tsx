@@ -83,6 +83,7 @@ function FloorLineups({
                 <StoryTeamLineup
                   enemies={team.enemies ?? []}
                   characterByIdentity={characterByIdentity}
+                  monsterIconFolder="trial"
                 />
               </Table.Td>
               <Table.Td>

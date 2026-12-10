@@ -32,6 +32,11 @@ export function formatStoryEnemyLevel(enemy: StoryEnemy): string {
   return `${enemy.level}+${enemy.post_level}${grade}`;
 }
 
+/** Portrait sprite of a monster enemy; characters use their own portraits. */
+export function monsterIcon(enemy: StoryEnemy): string | undefined {
+  return enemy.character_slug ? undefined : enemy.icon;
+}
+
 /** A chapter-wide range, e.g. "25–29", or one number when it does not change. */
 export function formatRange(min: number, max: number): string {
   return min === max
