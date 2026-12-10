@@ -1,3 +1,4 @@
+import type { SkillTag } from '@/features/characters/types';
 import type { FactionSlug } from '@/types/faction';
 import type { Quality } from '@/types/quality';
 
@@ -12,6 +13,7 @@ export const WYRM_PHASE_ORDER: WyrmPhase[] = [
 export interface WyrmSkill {
   name: string;
   description: string;
+  tags?: SkillTag[];
 }
 
 export interface WyrmStarUpgrade {

@@ -38,6 +38,7 @@ export default function CharacterList({
     handleSort,
     effectOptions,
     combatTagOptions,
+    skillTagOptions,
     tierOptions,
     selectedTierListName,
     getTierLabel,
@@ -108,6 +109,7 @@ export default function CharacterList({
           onChange={setFilters}
           effectOptions={effectOptions}
           combatTagOptions={combatTagOptions}
+          skillTagOptions={skillTagOptions}
           showTierFilter={Boolean(selectedTierListName)}
           tierOptions={tierOptions}
           starLevelOptions={starLevelOptions}
