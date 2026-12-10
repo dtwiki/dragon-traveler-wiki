@@ -18,6 +18,7 @@ export interface CharacterFilters {
   attackRanges: CharacterAttackRange[];
   attackTypes: CharacterAttackType[];
   combatTags: string[];
+  skillTags: string[];
   tiers: string[];
   statusEffects: string[];
   globalOnly: boolean | null;
@@ -35,6 +36,7 @@ export const EMPTY_CHARACTER_FILTERS: CharacterFilters = {
   attackRanges: [],
   attackTypes: [],
   combatTags: [],
+  skillTags: [],
   tiers: [],
   statusEffects: [],
   globalOnly: null,
@@ -100,6 +102,12 @@ export function filterCharacters(
     ) {
       return false;
     }
+    if (filters.skillTags.length > 0) {
+      const tagNames = getCharacterSkillTagNames(c);
+      if (!filters.skillTags.some((tag) => tagNames.includes(tag))) {
+        return false;
+      }
+    }
     if (filters.tiers.length > 0 && tierLookup) {
       const tier =
         tierLookup.get(getCharacterIdentityKey(c)) ??
@@ -164,6 +172,18 @@ function extractCharacterEffectRefs(character: Character): string[] {
   }
   effectRefsCache.set(character, refs);
   return refs;
+}
+
+/**
+ * Unique skill tag names across a character's talent and skills. Filtering goes by
+ * name, so differently coloured tags that share a name (such as Damage) match together.
+ */
+export function getCharacterSkillTagNames(character: Character): string[] {
+  const tags = [
+    ...(character.talent?.tags ?? []),
+    ...character.skills.flatMap((skill) => skill.tags ?? []),
+  ];
+  return [...new Set(tags.map((tag) => tag.name))];
 }
 
 /** Get all unique effect reference names across all characters' skill descriptions. */

@@ -1,5 +1,6 @@
 import SafeImage from '@/components/ui/SafeImage';
 import RichText from '@/components/common/RichText';
+import SkillTagBadges from '@/components/common/SkillTagBadges';
 import { StaticSurface } from '@/components/ui/Surface';
 import { IMAGE_SIZE } from '@/constants/ui';
 import { getWyrmSkillIcon } from '@/assets';
@@ -33,9 +34,12 @@ export default function SkillCard({
               style={{ flexShrink: 0 }}
             />
           )}
-          <Text fw={700} size="lg" style={{ lineHeight: 1.3 }}>
-            {skill.name}
-          </Text>
+          <Stack gap={6}>
+            <Text fw={700} size="lg" style={{ lineHeight: 1.3 }}>
+              {skill.name}
+            </Text>
+            <SkillTagBadges tags={skill.tags} />
+          </Stack>
         </Group>
         <RichText text={skill.description} statusEffects={statusEffects} />
       </Stack>

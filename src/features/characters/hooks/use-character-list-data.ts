@@ -21,6 +21,7 @@ import {
   compareCharactersByQualityThenName,
   EMPTY_CHARACTER_FILTERS,
   extractAllEffectRefs,
+  getCharacterSkillTagNames,
   filterCharacters,
 } from '@/features/characters/filters';
 import { useStarLevels } from '@/features/wiki/hooks/use-wiki-data';
@@ -55,6 +56,7 @@ export interface CharacterListData {
     type?: StatusEffectType;
   }[];
   combatTagOptions: string[];
+  skillTagOptions: string[];
   tierOptions: string[];
   selectedTierListName: string | null;
   getTierLabel: (char: Character) => string | undefined;
@@ -145,6 +147,14 @@ export function useCharacterListData(
           characters.flatMap((character) => character.combat_tags ?? []),
         ),
       ].sort((left, right) => left.localeCompare(right)),
+    [characters],
+  );
+
+  const skillTagOptions = useMemo(
+    () =>
+      [...new Set(characters.flatMap(getCharacterSkillTagNames))].sort(
+        (left, right) => left.localeCompare(right),
+      ),
     [characters],
   );
 
@@ -275,6 +285,7 @@ export function useCharacterListData(
     filters.attackRanges.length +
     filters.attackTypes.length +
     filters.combatTags.length +
+    filters.skillTags.length +
     (selectedTierListName ? filters.tiers.length : 0) +
     filters.statusEffects.length +
     (filters.globalOnly !== null ? 1 : 0) +
@@ -295,6 +306,7 @@ export function useCharacterListData(
     handleSort,
     effectOptions,
     combatTagOptions,
+    skillTagOptions,
     tierOptions,
     selectedTierListName,
     getTierLabel,
