@@ -8,7 +8,7 @@ Open [dtwiki.org](https://dtwiki.org).
 
 ## Features
 
-- Databases for characters, artifacts, gear, relics, noble phantasms, wyrms, wyrmspells, howlkins, subclasses, status effects, profile cosmetics, chat stickers, wallpapers and themes, the in-game soundtrack, summon banner history, bosses, the main story campaign with its enemy lineups, class talent trees, runestones with their summon odds, Wyrmbone Ruins and the faction Trials with their boss floors, Temporal Rift weather and seasons, and character affection rewards, gifts and bonuses, plus the story's lore and full dialogue.
+- Databases for characters, artifacts, gear with Gear Resonance levels, relics, noble phantasms, wyrms, wyrmspells, howlkins, subclasses, status effects, profile cosmetics, chat stickers, wallpapers and themes, the in-game soundtrack, summon banner history, bosses, the main story campaign with its enemy lineups, class talent trees, runestones with their summon odds, Wyrmbone Ruins and the faction Trials with their boss floors, Temporal Rift weather and seasons, and character affection rewards, gifts and bonuses, plus the story's lore and full dialogue.
 - Game events and redemption codes trackers, resources, and useful links.
 - Tier list and team builders, calculators, guides, and a daily character guessing game.
 - Community accounts (Discord/GitHub sign-in) to publish, vote on, and report public teams and tier lists, with moderation tools.
