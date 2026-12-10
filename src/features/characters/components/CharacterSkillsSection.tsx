@@ -2,6 +2,7 @@ import { Badge, Box, Divider, Group, Stack, Text, Title } from '@mantine/core';
 import SafeImage from '@/components/ui/SafeImage';
 import CollapsibleSectionCard from '@/components/ui/CollapsibleSectionCard';
 import RichText from '@/components/common/RichText';
+import SkillTagBadges from '@/components/common/SkillTagBadges';
 import { StaticSurface } from '@/components/ui/Surface';
 import type { Character } from '@/features/characters/types';
 import type { StatusEffect } from '@/features/wiki/status-effects/types';
@@ -67,6 +68,7 @@ export default function CharacterPageSkillsSection({
                 {talent?.name ?? 'Talent'}
               </Title>
             </Group>
+            <SkillTagBadges tags={talent?.tags} />
 
             <Stack gap="sm">
               {talentLevels.map((talentLevel, idx) => (
@@ -172,6 +174,7 @@ export default function CharacterPageSkillsSection({
                         </Group>
                       </Stack>
                     </Group>
+                    <SkillTagBadges tags={skill.tags} />
                     <RichText
                       text={skill.description}
                       statusEffects={statusEffects}

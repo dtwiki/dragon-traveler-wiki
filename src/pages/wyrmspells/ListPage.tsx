@@ -14,7 +14,10 @@ import RichText from '@/components/common/RichText';
 import FilteredListShell from '@/components/layout/FilteredListShell';
 import ListPageHeader from '@/components/layout/ListPageHeader';
 import ListPageShell from '@/components/layout/ListPageShell';
-import { ViewModeLoading } from '@/components/layout/PageLoadingSkeleton';
+import {
+  CardGridLoading,
+  ViewModeLoading,
+} from '@/components/layout/PageLoadingSkeleton';
 import ExportButton from '@/components/tools/ExportButton';
 import DataCorrectionButton from '@/components/tools/DataCorrectionButton';
 import SortableTh from '@/components/ui/SortableTh';
@@ -38,11 +41,14 @@ import {
   WYRMSPELL_TYPE_FILTER_ORDER,
 } from '@/features/wiki/wyrmspells/filters';
 import { getMaxQuality } from '@/features/wiki/wyrmspells/types';
+import StarChartsPanel from '@/features/wiki/wyrmspells/components/StarChartsPanel';
 import {
+  useStarCharts,
   useStatusEffects,
   useWyrmspells,
 } from '@/features/wiki/hooks/use-wiki-data';
 import { useFilteredPageData } from '@/hooks';
+import { useTabParam } from '@/hooks/use-tab-param';
 import { getLatestTimestamp } from '@/utils';
 import {
   Box,
@@ -52,14 +58,19 @@ import {
   SimpleGrid,
   Stack,
   Table,
+  Tabs,
   Text,
 } from '@mantine/core';
 import { useMemo } from 'react';
 import { Link } from 'react-router';
 
+const TABS = ['wyrmspells', 'star-charts'];
+
 export default function Wyrmspells() {
   const { data: statusEffects } = useStatusEffects();
   const { data: wyrmspells, loading, error, retry } = useWyrmspells();
+  const starCharts = useStarCharts();
+  const [tab, setTab] = useTabParam('tab', 'wyrmspells', TABS);
   const {
     filters,
     setFilters,
@@ -176,8 +187,8 @@ export default function Wyrmspells() {
   }, [availabilityOptions, typeOptions, qualityOptions]);
 
   const mostRecentUpdate = useMemo(
-    () => getLatestTimestamp(wyrmspells),
-    [wyrmspells],
+    () => getLatestTimestamp([...wyrmspells, ...starCharts.data]),
+    [wyrmspells, starCharts.data],
   );
 
   return (
@@ -185,239 +196,279 @@ export default function Wyrmspells() {
       <Stack gap="md">
         <ListPageHeader title="Wyrmspells" timestamp={mostRecentUpdate}>
           <Group gap="xs">
-            <ExportButton data={wyrmspells} filename="wyrmspells.json" />
+            {tab === 'star-charts' ? (
+              <ExportButton
+                data={starCharts.data}
+                filename="star-charts.json"
+              />
+            ) : (
+              <ExportButton data={wyrmspells} filename="wyrmspells.json" />
+            )}
             <DataCorrectionButton entityType="wyrmspell" />
           </Group>
         </ListPageHeader>
 
-        <ListPageShell
-          loading={loading}
-          error={error}
-          onRetry={retry}
-          errorTitle="Could not load wyrmspells"
-          hasData={wyrmspells.length > 0}
-          emptyMessage="No wyrmspell data available yet."
-          loadingFallback={
-            <ViewModeLoading
-              viewMode={viewMode}
-              listType="table"
-              withToolbar
-              showPagination
-            />
-          }
-        >
-          <FilteredListShell
-            search={filters.search}
-            onSearchChange={(value) =>
-              setFilters({ ...filters, search: value })
-            }
-            searchPlaceholder="Search by name..."
-            count={filtered.length}
-            noun="wyrmspell"
-            viewMode={viewMode}
-            onViewModeChange={setViewMode}
-            filterCount={activeFilterCount}
-            filterOpen={filterOpen}
-            onFilterToggle={toggleFilter}
-            onResetFilters={resetFilters}
-            filterContent={
-              <EntityFilter
-                groups={filterGroups}
-                selected={{
-                  types: filters.types,
-                  qualities: filters.qualities,
-                  availability: filters.availability,
-                }}
-                onChange={(key, values) =>
-                  setFilters({ ...filters, [key]: values })
-                }
-                onClear={resetFilters}
+        <Tabs value={tab} onChange={setTab} keepMounted={false}>
+          <Tabs.List>
+            <Tabs.Tab value="wyrmspells">Wyrmspells</Tabs.Tab>
+            <Tabs.Tab value="star-charts">Star Charts</Tabs.Tab>
+          </Tabs.List>
+          <Tabs.Panel value="star-charts" pt="md">
+            <ListPageShell
+              loading={starCharts.loading || loading}
+              error={starCharts.error ?? error}
+              onRetry={starCharts.error ? starCharts.retry : retry}
+              errorTitle="Could not load the star charts"
+              hasData={starCharts.data.length > 0}
+              emptyMessage="No star chart data available yet."
+              loadingFallback={<CardGridLoading cardHeight={400} />}
+            >
+              <StarChartsPanel
+                charts={starCharts.data}
+                wyrmspells={wyrmspells}
               />
-            }
-            page={page}
-            totalPages={totalPages}
-            onPageChange={setPage}
-            pageSize={pageSize}
-            pageSizeOptions={pageSizeOptions}
-            onPageSizeChange={setPageSize}
-            gridContent={
-              <SimpleGrid cols={CARD_GRID_COLS} spacing="md">
-                {pageItems.map((spell) => {
-                  const iconSrc = getWyrmspellIcon(spell.slug, spell.type);
-                  const maxQuality = getMaxQuality(spell);
-                  return (
-                    <InteractiveSurface
-                      key={spell.slug}
-                      component={Link}
-                      to={`/wyrmspells/${spell.slug}`}
-                      p={{ base: 'sm', sm: 'md' }}
-                      style={LINK_BLOCK_RESET_STYLE}
-                    >
-                      <Group gap="md" align="flex-start" wrap="nowrap">
-                        {iconSrc && (
-                          <SafeImage
-                            src={iconSrc}
-                            alt={spell.name}
-                            w={IMAGE_SIZE.CARD_ICON}
-                            h={IMAGE_SIZE.CARD_ICON}
-                            fit="contain"
-                            radius="sm"
-                            loading="lazy"
-                          />
-                        )}
-                        <Stack gap={4} style={{ flex: 1, minWidth: 0 }}>
-                          <Group gap="sm" wrap="nowrap" align="flex-start">
-                            <Text
-                              fw={700}
-                              className="dt-link-text"
-                              lineClamp={2}
-                              style={{ minWidth: 0 }}
-                            >
-                              {spell.name}
-                            </Text>
-                            {maxQuality && (
-                              <Box style={{ flexShrink: 0 }}>
-                                <QualityIcon quality={maxQuality.quality} />
-                              </Box>
-                            )}
-                            <RegionBadges
-                              isGlobal={spell.is_global}
-                              machineTranslated={spell.machine_translated}
-                            />
-                          </Group>
-                          <Group gap="sm" wrap="wrap">
-                            <WyrmspellTypeTag type={spell.type} />
-                            {spell.exclusive_faction && (
-                              <FactionTag
-                                faction={spell.exclusive_faction}
-                                size="sm"
-                              />
-                            )}
-                          </Group>
-                          {maxQuality && (
-                            <ExpandableText size="xs">
-                              <RichText
-                                text={maxQuality.effect}
-                                statusEffects={statusEffects}
-                              />
-                            </ExpandableText>
-                          )}
-                        </Stack>
-                      </Group>
-                    </InteractiveSurface>
-                  );
-                })}
-              </SimpleGrid>
-            }
-            tableContent={
-              <ScrollArea type="auto" scrollbarSize={6} offsetScrollbars>
-                <Table striped highlightOnHover style={getMinWidthStyle(800)}>
-                  <Table.Thead>
-                    <Table.Tr>
-                      <Table.Th>Icon</Table.Th>
-                      <SortableTh
-                        sortKey="name"
-                        sortCol={sortCol}
-                        sortDir={sortDir}
-                        onSort={handleSort}
-                      >
-                        Name
-                      </SortableTh>
-                      <SortableTh
-                        sortKey="type"
-                        sortCol={sortCol}
-                        sortDir={sortDir}
-                        onSort={handleSort}
-                      >
-                        Type
-                      </SortableTh>
-                      <SortableTh
-                        sortKey="quality"
-                        sortCol={sortCol}
-                        sortDir={sortDir}
-                        onSort={handleSort}
-                      >
-                        Max Quality
-                      </SortableTh>
-                      <SortableTh
-                        sortKey="faction"
-                        sortCol={sortCol}
-                        sortDir={sortDir}
-                        onSort={handleSort}
-                      >
-                        Faction
-                      </SortableTh>
-                      <Table.Th>Effect (Max Quality)</Table.Th>
-                    </Table.Tr>
-                  </Table.Thead>
-                  <Table.Tbody>
+            </ListPageShell>
+          </Tabs.Panel>
+          <Tabs.Panel value="wyrmspells" pt="md">
+            <ListPageShell
+              loading={loading}
+              error={error}
+              onRetry={retry}
+              errorTitle="Could not load wyrmspells"
+              hasData={wyrmspells.length > 0}
+              emptyMessage="No wyrmspell data available yet."
+              loadingFallback={
+                <ViewModeLoading
+                  viewMode={viewMode}
+                  listType="table"
+                  withToolbar
+                  showPagination
+                />
+              }
+            >
+              <FilteredListShell
+                search={filters.search}
+                onSearchChange={(value) =>
+                  setFilters({ ...filters, search: value })
+                }
+                searchPlaceholder="Search by name..."
+                count={filtered.length}
+                noun="wyrmspell"
+                viewMode={viewMode}
+                onViewModeChange={setViewMode}
+                filterCount={activeFilterCount}
+                filterOpen={filterOpen}
+                onFilterToggle={toggleFilter}
+                onResetFilters={resetFilters}
+                filterContent={
+                  <EntityFilter
+                    groups={filterGroups}
+                    selected={{
+                      types: filters.types,
+                      qualities: filters.qualities,
+                      availability: filters.availability,
+                    }}
+                    onChange={(key, values) =>
+                      setFilters({ ...filters, [key]: values })
+                    }
+                    onClear={resetFilters}
+                  />
+                }
+                page={page}
+                totalPages={totalPages}
+                onPageChange={setPage}
+                pageSize={pageSize}
+                pageSizeOptions={pageSizeOptions}
+                onPageSizeChange={setPageSize}
+                gridContent={
+                  <SimpleGrid cols={CARD_GRID_COLS} spacing="md">
                     {pageItems.map((spell) => {
                       const iconSrc = getWyrmspellIcon(spell.slug, spell.type);
                       const maxQuality = getMaxQuality(spell);
                       return (
-                        <Table.Tr key={spell.slug}>
-                          <Table.Td>
+                        <InteractiveSurface
+                          key={spell.slug}
+                          component={Link}
+                          to={`/wyrmspells/${spell.slug}`}
+                          p={{ base: 'sm', sm: 'md' }}
+                          style={LINK_BLOCK_RESET_STYLE}
+                        >
+                          <Group gap="md" align="flex-start" wrap="nowrap">
                             {iconSrc && (
                               <SafeImage
                                 src={iconSrc}
                                 alt={spell.name}
-                                w={IMAGE_SIZE.PORTRAIT_SM}
-                                h={IMAGE_SIZE.PORTRAIT_SM}
+                                w={IMAGE_SIZE.CARD_ICON}
+                                h={IMAGE_SIZE.CARD_ICON}
                                 fit="contain"
+                                radius="sm"
                                 loading="lazy"
                               />
                             )}
-                          </Table.Td>
-                          <EntityTableLinkCell
-                            to={`/wyrmspells/${spell.slug}`}
-                            accessory={
-                              spell.is_global === false && (
+                            <Stack gap={4} style={{ flex: 1, minWidth: 0 }}>
+                              <Group gap="sm" wrap="nowrap" align="flex-start">
+                                <Text
+                                  fw={700}
+                                  className="dt-link-text"
+                                  lineClamp={2}
+                                  style={{ minWidth: 0 }}
+                                >
+                                  {spell.name}
+                                </Text>
+                                {maxQuality && (
+                                  <Box style={{ flexShrink: 0 }}>
+                                    <QualityIcon quality={maxQuality.quality} />
+                                  </Box>
+                                )}
                                 <RegionBadges
-                                  isGlobal={false}
+                                  isGlobal={spell.is_global}
                                   machineTranslated={spell.machine_translated}
                                 />
-                              )
-                            }
-                          >
-                            {spell.name}
-                          </EntityTableLinkCell>
-                          <Table.Td>
-                            <WyrmspellTypeTag type={spell.type} />
-                          </Table.Td>
-                          <Table.Td>
-                            {maxQuality && (
-                              <QualityIcon quality={maxQuality.quality} />
-                            )}
-                          </Table.Td>
-                          <Table.Td>
-                            {spell.exclusive_faction ? (
-                              <FactionTag
-                                faction={spell.exclusive_faction}
-                                size="sm"
-                              />
-                            ) : (
-                              <Text size="sm" c="dimmed">
-                                —
-                              </Text>
-                            )}
-                          </Table.Td>
-                          <Table.Td>
-                            {maxQuality && (
-                              <RichText
-                                text={maxQuality.effect}
-                                statusEffects={statusEffects}
-                              />
-                            )}
-                          </Table.Td>
-                        </Table.Tr>
+                              </Group>
+                              <Group gap="sm" wrap="wrap">
+                                <WyrmspellTypeTag type={spell.type} />
+                                {spell.exclusive_faction && (
+                                  <FactionTag
+                                    faction={spell.exclusive_faction}
+                                    size="sm"
+                                  />
+                                )}
+                              </Group>
+                              {maxQuality && (
+                                <ExpandableText size="xs">
+                                  <RichText
+                                    text={maxQuality.effect}
+                                    statusEffects={statusEffects}
+                                  />
+                                </ExpandableText>
+                              )}
+                            </Stack>
+                          </Group>
+                        </InteractiveSurface>
                       );
                     })}
-                  </Table.Tbody>
-                </Table>
-              </ScrollArea>
-            }
-          />
-        </ListPageShell>
+                  </SimpleGrid>
+                }
+                tableContent={
+                  <ScrollArea type="auto" scrollbarSize={6} offsetScrollbars>
+                    <Table
+                      striped
+                      highlightOnHover
+                      style={getMinWidthStyle(800)}
+                    >
+                      <Table.Thead>
+                        <Table.Tr>
+                          <Table.Th>Icon</Table.Th>
+                          <SortableTh
+                            sortKey="name"
+                            sortCol={sortCol}
+                            sortDir={sortDir}
+                            onSort={handleSort}
+                          >
+                            Name
+                          </SortableTh>
+                          <SortableTh
+                            sortKey="type"
+                            sortCol={sortCol}
+                            sortDir={sortDir}
+                            onSort={handleSort}
+                          >
+                            Type
+                          </SortableTh>
+                          <SortableTh
+                            sortKey="quality"
+                            sortCol={sortCol}
+                            sortDir={sortDir}
+                            onSort={handleSort}
+                          >
+                            Max Quality
+                          </SortableTh>
+                          <SortableTh
+                            sortKey="faction"
+                            sortCol={sortCol}
+                            sortDir={sortDir}
+                            onSort={handleSort}
+                          >
+                            Faction
+                          </SortableTh>
+                          <Table.Th>Effect (Max Quality)</Table.Th>
+                        </Table.Tr>
+                      </Table.Thead>
+                      <Table.Tbody>
+                        {pageItems.map((spell) => {
+                          const iconSrc = getWyrmspellIcon(
+                            spell.slug,
+                            spell.type,
+                          );
+                          const maxQuality = getMaxQuality(spell);
+                          return (
+                            <Table.Tr key={spell.slug}>
+                              <Table.Td>
+                                {iconSrc && (
+                                  <SafeImage
+                                    src={iconSrc}
+                                    alt={spell.name}
+                                    w={IMAGE_SIZE.PORTRAIT_SM}
+                                    h={IMAGE_SIZE.PORTRAIT_SM}
+                                    fit="contain"
+                                    loading="lazy"
+                                  />
+                                )}
+                              </Table.Td>
+                              <EntityTableLinkCell
+                                to={`/wyrmspells/${spell.slug}`}
+                                accessory={
+                                  spell.is_global === false && (
+                                    <RegionBadges
+                                      isGlobal={false}
+                                      machineTranslated={
+                                        spell.machine_translated
+                                      }
+                                    />
+                                  )
+                                }
+                              >
+                                {spell.name}
+                              </EntityTableLinkCell>
+                              <Table.Td>
+                                <WyrmspellTypeTag type={spell.type} />
+                              </Table.Td>
+                              <Table.Td>
+                                {maxQuality && (
+                                  <QualityIcon quality={maxQuality.quality} />
+                                )}
+                              </Table.Td>
+                              <Table.Td>
+                                {spell.exclusive_faction ? (
+                                  <FactionTag
+                                    faction={spell.exclusive_faction}
+                                    size="sm"
+                                  />
+                                ) : (
+                                  <Text size="sm" c="dimmed">
+                                    —
+                                  </Text>
+                                )}
+                              </Table.Td>
+                              <Table.Td>
+                                {maxQuality && (
+                                  <RichText
+                                    text={maxQuality.effect}
+                                    statusEffects={statusEffects}
+                                  />
+                                )}
+                              </Table.Td>
+                            </Table.Tr>
+                          );
+                        })}
+                      </Table.Tbody>
+                    </Table>
+                  </ScrollArea>
+                }
+              />
+            </ListPageShell>
+          </Tabs.Panel>
+        </Tabs>
       </Stack>
     </Container>
   );
