@@ -9,9 +9,26 @@ import RegionBadges from '@/components/ui/RegionBadges';
 import SafeImage from '@/components/ui/SafeImage';
 import { StaticSurface } from '@/components/ui/Surface';
 import { PAGE_WIDTH } from '@/constants/ui';
-import { useTrials } from '@/features/wiki/hooks/use-wiki-data';
-import type { Trial, TrialFate } from '@/features/wiki/trials/types';
-import { formatOpenDays } from '@/features/wiki/trials/utils';
+import { useCharacters } from '@/features/characters/hooks/use-characters-data';
+import { buildCharacterByIdentityMap } from '@/features/characters/utils/character-route';
+import { WyrmCell } from '@/features/wiki/affection/components/HeartTrialBattleTable';
+import {
+  useTrialBattles,
+  useTrials,
+} from '@/features/wiki/hooks/use-wiki-data';
+import StoryTeamLineup from '@/features/wiki/main-story/components/StoryTeamLineup';
+import type {
+  Trial,
+  TrialBattleSet,
+  TrialFate,
+  TrialFloor,
+} from '@/features/wiki/trials/types';
+import {
+  areaFloorRanges,
+  formatOpenDays,
+  formatTeamPowers,
+  lineupFloor,
+} from '@/features/wiki/trials/utils';
 import { useTabParam } from '@/hooks/use-tab-param';
 import { getLatestTimestamp } from '@/utils';
 import {
@@ -20,14 +37,152 @@ import {
   Group,
   ScrollArea,
   SegmentedControl,
+  Select,
   Stack,
   Table,
   Text,
   Title,
 } from '@mantine/core';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 
 const FATE_ICON_SIZE = 28;
+
+type CharacterByIdentity = ReturnType<typeof buildCharacterByIdentityMap>;
+
+function FloorLineups({
+  floor,
+  characterByIdentity,
+}: {
+  floor: TrialFloor;
+  characterByIdentity: CharacterByIdentity;
+}) {
+  return (
+    <Table.ScrollContainer minWidth={560}>
+      <Table striped verticalSpacing="xs">
+        <Table.Thead>
+          <Table.Tr>
+            <Table.Th>Team</Table.Th>
+            <Table.Th>Enemies</Table.Th>
+            <Table.Th>Wyrm</Table.Th>
+          </Table.Tr>
+        </Table.Thead>
+        <Table.Tbody>
+          {floor.teams.map((team, index) => (
+            <Table.Tr key={index}>
+              <Table.Td w={120}>
+                <Stack gap={0} style={{ whiteSpace: 'nowrap' }}>
+                  <Text size="sm" fw={600}>
+                    Team {index + 1}
+                  </Text>
+                  <Text size="xs" c="dimmed">
+                    Power {team.power.toLocaleString()}
+                  </Text>
+                </Stack>
+              </Table.Td>
+              <Table.Td>
+                <StoryTeamLineup
+                  enemies={team.enemies ?? []}
+                  characterByIdentity={characterByIdentity}
+                />
+              </Table.Td>
+              <Table.Td>
+                <WyrmCell wyrm={team.wyrm} />
+              </Table.Td>
+            </Table.Tr>
+          ))}
+        </Table.Tbody>
+      </Table>
+    </Table.ScrollContainer>
+  );
+}
+
+function BossFloors({
+  trial,
+  battles,
+  characterByIdentity,
+}: {
+  trial: Trial;
+  battles: TrialBattleSet;
+  characterByIdentity: CharacterByIdentity;
+}) {
+  const [areaIndex, setAreaIndex] = useState(0);
+  const ranges = useMemo(() => areaFloorRanges(battles.areas), [battles]);
+  const area = battles.areas[areaIndex];
+  if (!area) return null;
+  const final = lineupFloor(area);
+  const teamCount = Math.max(1, ...area.floors.map((f) => f.teams.length));
+
+  return (
+    <Stack gap="sm">
+      <Group justify="space-between" align="flex-end" wrap="wrap">
+        <Stack gap={2}>
+          <Title order={3} size="h4">
+            Boss floors
+          </Title>
+          <Text size="sm" c="dimmed">
+            {trial.name} has {battles.floor_count.toLocaleString()} floors.
+            Every fifth floor is a boss floor with its own battle effect. Enemy
+            power is the total of each team's enemies, without the enemy wyrm.
+          </Text>
+        </Stack>
+        <Select
+          label="Area"
+          value={String(areaIndex)}
+          onChange={(value) => setAreaIndex(Number(value ?? 0))}
+          allowDeselect={false}
+          w={300}
+          data={battles.areas.map((entry, index) => ({
+            value: String(index),
+            label: `${index + 1}. ${entry.name} (floors ${ranges[index].first}–${ranges[index].last})`,
+          }))}
+        />
+      </Group>
+      {final && (
+        <Stack gap="xs">
+          <Text size="sm" fw={600}>
+            Floor {final.floor} enemy lineup
+            {final.teams.length > 1 ? 's' : ''}
+          </Text>
+          {final.effect && (
+            <Text size="sm" c="dimmed">
+              {final.effect}
+            </Text>
+          )}
+          <FloorLineups
+            floor={final}
+            characterByIdentity={characterByIdentity}
+          />
+        </Stack>
+      )}
+      <Table.ScrollContainer minWidth={560}>
+        <Table striped verticalSpacing="xs">
+          <Table.Thead>
+            <Table.Tr>
+              <Table.Th w={72}>Floor</Table.Th>
+              <Table.Th w={teamCount > 1 ? 260 : 140}>
+                {teamCount > 1 ? 'Enemy power per team' : 'Enemy power'}
+              </Table.Th>
+              <Table.Th>Boss effect</Table.Th>
+            </Table.Tr>
+          </Table.Thead>
+          <Table.Tbody>
+            {area.floors.map((floor) => (
+              <Table.Tr key={floor.floor}>
+                <Table.Td>{floor.floor}</Table.Td>
+                <Table.Td style={{ whiteSpace: 'nowrap' }}>
+                  {formatTeamPowers(floor)}
+                </Table.Td>
+                <Table.Td>
+                  <Text size="sm">{floor.effect ?? '—'}</Text>
+                </Table.Td>
+              </Table.Tr>
+            ))}
+          </Table.Tbody>
+        </Table>
+      </Table.ScrollContainer>
+    </Stack>
+  );
+}
 
 function FateLine({ fate }: { fate: TrialFate }) {
   return (
@@ -58,7 +213,15 @@ function FateLine({ fate }: { fate: TrialFate }) {
   );
 }
 
-function TrialPanel({ trial }: { trial: Trial }) {
+function TrialPanel({
+  trial,
+  battles,
+  characterByIdentity,
+}: {
+  trial: Trial;
+  battles?: TrialBattleSet;
+  characterByIdentity: CharacterByIdentity;
+}) {
   const hasFates = trial.areas.some((area) => area.fates?.length);
   return (
     <StaticSurface p={{ base: 'md', sm: 'lg' }}>
@@ -139,6 +302,14 @@ function TrialPanel({ trial }: { trial: Trial }) {
             </Table.Tbody>
           </Table>
         </Table.ScrollContainer>
+        {battles && (
+          <BossFloors
+            key={trial.slug}
+            trial={trial}
+            battles={battles}
+            characterByIdentity={characterByIdentity}
+          />
+        )}
       </Stack>
     </StaticSurface>
   );
@@ -148,6 +319,13 @@ function TrialsContent({ trials }: { trials: Trial[] }) {
   const slugs = useMemo(() => trials.map((trial) => trial.slug), [trials]);
   const [active, setActive] = useTabParam('trial', slugs[0] ?? '', slugs);
   const trial = trials.find((entry) => entry.slug === active) ?? trials[0];
+  const battles = useTrialBattles();
+  const { data: characters } = useCharacters();
+  const characterByIdentity = useMemo(
+    () => buildCharacterByIdentityMap(characters),
+    [characters],
+  );
+  const trialBattles = battles.data.find((entry) => entry.slug === trial?.slug);
   return (
     <Stack gap="md">
       <ScrollArea type="auto" offsetScrollbars>
@@ -160,7 +338,18 @@ function TrialsContent({ trials }: { trials: Trial[] }) {
           }))}
         />
       </ScrollArea>
-      {trial && <TrialPanel trial={trial} />}
+      {trial && (
+        <TrialPanel
+          trial={trial}
+          battles={trialBattles}
+          characterByIdentity={characterByIdentity}
+        />
+      )}
+      {battles.error && (
+        <Text size="sm" c="dimmed">
+          Could not load the boss floors: {battles.error.message}
+        </Text>
+      )}
     </Stack>
   );
 }
@@ -177,7 +366,7 @@ export default function TrialsPage() {
         <ListPageHeader
           title="Trials"
           timestamp={mostRecentUpdate}
-          description="Wyrmbone Ruins and the six faction Trials: when each opens, its areas, and the Fate modifiers of every area."
+          description="Wyrmbone Ruins and the six faction Trials: when each opens, its areas, the Fate modifiers of every area, and the boss floors with their enemy lineups."
         >
           <Group gap="xs">
             <ExportButton data={trials.data} filename="trials.json" />
