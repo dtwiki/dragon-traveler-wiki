@@ -56,6 +56,7 @@ export const NAV_ITEMS: NavItem[] = [
       routeLeaf('gear'),
       routeLeaf('howlkins'),
       routeLeaf('lore'),
+      routeLeaf('mainStory'),
       routeLeaf('music'),
       routeLeaf('noblePhantasms'),
       routeLeaf('relics'),

@@ -93,6 +93,7 @@ const DATA_FILES: { file: string; label: string }[] = [
   { file: 'heart-trials', label: 'Heart Trials' },
   { file: 'heart-trial-battles', label: 'Heart Trial Battles' },
   { file: 'awakening-quests', label: 'Awakening Quests' },
+  { file: 'main-story', label: 'Main Story' },
   { file: 'item-sources', label: 'Item Sources' },
 ];
 
@@ -147,6 +148,7 @@ const SLUG_KEYED_FILES = new Set([
   'heart-trials',
   'heart-trial-battles',
   'awakening-quests',
+  'main-story',
   'item-sources',
 ]);
 

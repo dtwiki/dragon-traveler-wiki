@@ -235,6 +235,28 @@ export const ROUTE_CATALOG = [
     },
   },
   {
+    id: 'mainStory',
+    pattern: '/main-story',
+    searchKeywords:
+      'main story campaign chapters stages enemy lineups enemies teams power boss stage rewards',
+    meta: {
+      title: 'Main Story',
+      description:
+        'Every main story chapter, with the enemy power, rewards and unlock requirements of its boss stages and the enemy lineups of its final and story stages.',
+    },
+  },
+  {
+    id: 'mainStoryDetail',
+    pattern: '/main-story/:slug',
+    kind: 'detail',
+    navigationParent: 'mainStory',
+    meta: {
+      title: 'Main Story Chapter',
+      description:
+        'A Dragon Traveler main story chapter with its boss stages, enemy power, rewards and enemy lineups.',
+    },
+  },
+  {
     id: 'noblePhantasms',
     pattern: '/noble-phantasms',
     fallback: 'noble-phantasm-list',

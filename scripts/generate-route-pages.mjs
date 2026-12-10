@@ -674,6 +674,14 @@ export function writeRoutePages() {
       getDescription: (item, fallback) =>
         truncateText(getLoreScriptDescription(item, fallback)),
     },
+    {
+      pattern: ROUTE_PATH.mainStoryDetail,
+      file: 'enUS/main-story.json',
+      getDescription: (item) =>
+        truncateText(
+          `Chapter ${item.chapter} of the Dragon Traveler main story: ${item.stage_count} stages, with boss stage enemy power, rewards and enemy lineups.`,
+        ),
+    },
   ];
 
   for (const config of dynamicRouteConfigs) {
