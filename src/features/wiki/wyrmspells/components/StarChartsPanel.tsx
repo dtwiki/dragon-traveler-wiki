@@ -1,15 +1,15 @@
 import { getWyrmspellIcon } from '@/assets';
 import SafeImage from '@/components/ui/SafeImage';
 import { StaticSurface } from '@/components/ui/Surface';
+import { NO_WRAP } from '@/constants/styles';
 import { IMAGE_SIZE } from '@/constants/ui';
-import { formatBonus } from '@/features/wiki/runestones/utils';
 import type { StarChart, Wyrmspell } from '@/features/wiki/wyrmspells/types';
 import {
   countLockedSlots,
-  formatStarChartStat,
   resolveStarChartSlot,
   ringSlotPosition,
 } from '@/features/wiki/wyrmspells/utils';
+import { formatPercentBonus, formatStat } from '@/utils/stats';
 import {
   Badge,
   Box,
@@ -29,7 +29,6 @@ import { Link } from 'react-router';
 
 const RING_SIZE = 280;
 const TABLE_HEIGHT = 360;
-const NO_WRAP = { whiteSpace: 'nowrap' } as const;
 
 function SpellIcon({
   slug,
@@ -162,14 +161,14 @@ function FringeTable({ chart }: { chart: StarChart }) {
               </Table.Td>
               <Table.Td>
                 <Text size="sm" style={NO_WRAP}>
-                  {tier.stats.map(formatStarChartStat).join(', ')}
+                  {tier.stats.map((stat) => formatStat(stat)).join(', ')}
                 </Text>
               </Table.Td>
               {withMaster && (
                 <Table.Td>
                   <Text size="sm" style={NO_WRAP}>
                     {tier.master_inlay_bonus != null
-                      ? formatBonus(tier.master_inlay_bonus)
+                      ? formatPercentBonus(tier.master_inlay_bonus)
                       : '—'}
                   </Text>
                 </Table.Td>
@@ -200,7 +199,7 @@ function MasterTable({ chart }: { chart: StarChart }) {
               </Table.Td>
               <Table.Td>
                 <Text size="sm">
-                  {formatBonus(tier.fringe_resonance_bonus)}
+                  {formatPercentBonus(tier.fringe_resonance_bonus)}
                 </Text>
               </Table.Td>
             </Table.Tr>

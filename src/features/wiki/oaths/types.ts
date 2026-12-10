@@ -1,5 +1,6 @@
 import type { CharacterClass } from '@/features/characters/types';
 import type { FactionSlug } from '@/types/faction';
+import type { Stat } from '@/types/stat';
 
 interface OathEntryBase {
   name: string;
@@ -7,12 +8,6 @@ interface OathEntryBase {
   is_global?: boolean;
   machine_translated?: boolean;
   last_updated: number;
-}
-
-export interface OathStat {
-  stat: string;
-  value: number;
-  percent: boolean;
 }
 
 /** A class or faction Oath. */
@@ -25,7 +20,7 @@ export interface Oath extends OathEntryBase {
   rune_slug?: string;
   unlock?: string;
   /** Flat stats granted per point of Oath Value. */
-  value_stats: OathStat[];
+  value_stats: Stat[];
   /** Fraction of `value_stats` that Luminaries outside the class or faction get. */
   others_share: number;
 }
@@ -35,7 +30,7 @@ export interface OathRating extends OathEntryBase {
   min_value: number;
   max_value?: number;
   description: string;
-  stats: OathStat[];
+  stats: Stat[];
   icon?: string;
 }
 
@@ -58,7 +53,7 @@ export interface OathAdvancementExp {
 export interface OathAdvancement extends OathEntryBase {
   level: number;
   min_other_stat_level: number;
-  stats: OathStat[];
+  stats: Stat[];
   class_exp: OathAdvancementExp;
   faction_exp: OathAdvancementExp;
 }

@@ -1,5 +1,7 @@
 import type { Quality } from '@/types/quality';
 import type { FactionSlug } from '@/types/faction';
+import type { Stat } from '@/types/stat';
+import type { BattleEnemy, BattleWyrm } from '../battles/types.ts';
 
 interface AffectionEntryBase {
   name: string;
@@ -39,15 +41,9 @@ export interface AffectionLevel extends AffectionEntryBase {
   points: number;
 }
 
-export interface AffectionBonusStat {
-  stat: string;
-  value: number;
-  percent: boolean;
-}
-
 /** A total-affection level; `points` is the cumulative total affection needed. */
 export interface AffectionBonus extends AffectionLevel {
-  stats: AffectionBonusStat[];
+  stats: Stat[];
 }
 
 export interface HeartTrialItem {
@@ -83,23 +79,6 @@ export interface HeartTrial extends AffectionEntryBase {
   qualities: HeartTrialQuality[];
   /** Slugs of the characters with a battle at this difficulty. */
   characters: string[];
-}
-
-/** An enemy character in formation slot `position` (1-9); `post_level` is set past level 100. */
-export interface BattleEnemy {
-  position: number;
-  character_slug: string;
-  level?: number;
-  post_level?: number;
-  power: number;
-}
-
-/** The enemy wyrm; `wyrm_slug` is set when wyrms.json publishes it. */
-export interface BattleWyrm {
-  name: string;
-  wyrm_slug?: string;
-  level: number;
-  power: number;
 }
 
 export interface HeartTrialBattle {

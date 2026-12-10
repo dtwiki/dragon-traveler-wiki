@@ -1,9 +1,4 @@
-import type { StarChart, StarChartStat, Wyrmspell } from './types.ts';
-
-/** A stat total as shown on a resonance tier, e.g. "ATK +3%". */
-export function formatStarChartStat(stat: StarChartStat): string {
-  return `${stat.stat} +${stat.value}${stat.percent ? '%' : ''}`;
-}
+import type { StarChart, Wyrmspell } from './types.ts';
 
 /** Where a 1-based slot sits on a ring of `count` slots, in percent of the ring's
  * box; slot 1 is at the top and the slots run clockwise. */

@@ -3,12 +3,12 @@ import ListPageShell from '@/components/layout/ListPageShell';
 import { ListPageLoading } from '@/components/layout/PageLoadingSkeleton';
 import SafeImage from '@/components/ui/SafeImage';
 import { StaticSurface } from '@/components/ui/Surface';
+import { NO_WRAP } from '@/constants/styles';
 import type { GearResonanceLevel } from '@/features/wiki/gear/types';
 import { Group, Stack, Table, Text } from '@mantine/core';
 import { useMemo } from 'react';
 
 const ICON_SIZE = 32;
-const NO_WRAP = { whiteSpace: 'nowrap' } as const;
 
 interface GearResonanceTabProps {
   loading: boolean;
@@ -44,7 +44,7 @@ export default function GearResonanceTab({
             Gear Resonance grants flat stats once all gear reaches the tier a
             level asks for.
           </Text>
-          <Table.ScrollContainer minWidth={720}>
+          <Table.ScrollContainer minWidth={560}>
             <Table striped verticalSpacing="xs">
               <Table.Thead>
                 <Table.Tr>

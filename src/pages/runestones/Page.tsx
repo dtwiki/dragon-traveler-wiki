@@ -1,15 +1,11 @@
 import { getRunestoneIcon } from '@/assets';
 import ItemSourceBadges from '@/features/wiki/item-sources/components/ItemSourceBadges';
-import ListPageHeader from '@/components/layout/ListPageHeader';
-import ListPageShell from '@/components/layout/ListPageShell';
-import { CardGridLoading } from '@/components/layout/PageLoadingSkeleton';
-import DataCorrectionButton from '@/components/tools/DataCorrectionButton';
-import ExportButton from '@/components/tools/ExportButton';
+import TabbedDataPage from '@/components/layout/TabbedDataPage';
 import QualityIcon from '@/components/ui/QualityIcon';
 import ResourceBadge from '@/components/ui/ResourceBadge';
 import SafeImage from '@/components/ui/SafeImage';
 import { StaticSurface } from '@/components/ui/Surface';
-import { PAGE_WIDTH } from '@/constants/ui';
+import { NO_WRAP } from '@/constants/styles';
 import {
   useRunestoneSummons,
   useRunestones,
@@ -20,17 +16,12 @@ import type {
   RunestoneSummonLevel,
   RunestoneTier,
 } from '@/features/wiki/runestones/types';
-import {
-  affixRange,
-  formatBonus,
-  summonRewards,
-} from '@/features/wiki/runestones/utils';
+import { affixRange, summonRewards } from '@/features/wiki/runestones/utils';
 import { useTabParam } from '@/hooks/use-tab-param';
-import { getLatestTimestamp } from '@/utils';
+import { formatPercentBonus } from '@/utils/stats';
 import {
   Badge,
   Group,
-  Container,
   NumberInput,
   Progress,
   ScrollArea,
@@ -38,15 +29,12 @@ import {
   Slider,
   Stack,
   Table,
-  Tabs,
   Text,
   Title,
 } from '@mantine/core';
 import { useMemo, useState } from 'react';
 
 const TIER_ICON_SIZE = 32;
-const TABS = ['runestones', 'summon'];
-const NO_WRAP = { whiteSpace: 'nowrap' } as const;
 
 function Resources({ resources }: { resources?: RunestoneResource[] }) {
   if (!resources?.length) return null;
@@ -74,7 +62,7 @@ function TierEffect({ tier, bonus }: { tier: RunestoneTier; bonus: string }) {
       ))}
       {tier.artifact_bonus != null && (
         <Text size="sm">
-          {bonus} {formatBonus(tier.artifact_bonus)}
+          {bonus} {formatPercentBonus(tier.artifact_bonus)}
         </Text>
       )}
     </Stack>
@@ -121,7 +109,7 @@ function TierRow({
       <Table.Td>
         {tier.mutation ? (
           <Text size="sm">
-            {runestone.bonus} {formatBonus(tier.mutation.artifact_bonus)}
+            {runestone.bonus} {formatPercentBonus(tier.mutation.artifact_bonus)}
           </Text>
         ) : (
           '—'
@@ -199,7 +187,7 @@ function RunestoneTable({ runestone }: { runestone: Runestone }) {
           grade.
         </Text>
         <ItemSourceBadges slugs={runestone.sources} />
-        <Table.ScrollContainer minWidth={900}>
+        <Table.ScrollContainer minWidth={720}>
           <Table striped verticalSpacing="xs">
             <Table.Thead>
               <Table.Tr>
@@ -364,64 +352,31 @@ function SummonTab({ levels }: { levels: RunestoneSummonLevel[] }) {
 export default function RunestonesPage() {
   const runestones = useRunestones();
   const summons = useRunestoneSummons();
-  const [tab, setTab] = useTabParam('tab', 'runestones', TABS);
-  const mostRecentUpdate = useMemo(
-    () => getLatestTimestamp([...runestones.data, ...summons.data]),
-    [runestones.data, summons.data],
-  );
-
   return (
-    <Container size={PAGE_WIDTH.WIDE} py={{ base: 'lg', sm: 'xl' }}>
-      <Stack gap="md">
-        <ListPageHeader
-          title="Runestones"
-          timestamp={mostRecentUpdate}
-          description="Every runestone type and tier you can inlay into artifacts, with forging and dismantling, plus the Runestone Summon odds at each pool level."
-        >
-          <Group gap="xs">
-            <ExportButton
-              data={tab === 'summon' ? summons.data : runestones.data}
-              filename={
-                tab === 'summon' ? 'runestone-summons.json' : 'runestones.json'
-              }
-            />
-            <DataCorrectionButton entityType="runestone" />
-          </Group>
-        </ListPageHeader>
-
-        <Tabs value={tab} onChange={setTab} keepMounted={false}>
-          <Tabs.List>
-            <Tabs.Tab value="runestones">Runestones</Tabs.Tab>
-            <Tabs.Tab value="summon">Summon odds</Tabs.Tab>
-          </Tabs.List>
-          <Tabs.Panel value="runestones" pt="md">
-            <ListPageShell
-              loading={runestones.loading}
-              error={runestones.error}
-              onRetry={runestones.retry}
-              errorTitle="Could not load the runestones"
-              hasData={runestones.data.length > 0}
-              emptyMessage="No runestone data available yet."
-              loadingFallback={<CardGridLoading cardHeight={110} />}
-            >
-              <RunestonesTab runestones={runestones.data} />
-            </ListPageShell>
-          </Tabs.Panel>
-          <Tabs.Panel value="summon" pt="md">
-            <ListPageShell
-              loading={summons.loading}
-              error={summons.error}
-              onRetry={summons.retry}
-              errorTitle="Could not load the Runestone Summon odds"
-              hasData={summons.data.length > 0}
-              emptyMessage="No Runestone Summon data available yet."
-              loadingFallback={<CardGridLoading cardHeight={110} />}
-            >
-              <SummonTab levels={summons.data} />
-            </ListPageShell>
-          </Tabs.Panel>
-        </Tabs>
-      </Stack>
-    </Container>
+    <TabbedDataPage
+      title="Runestones"
+      description="Every runestone type and tier you can inlay into artifacts, with forging and dismantling, plus the Runestone Summon odds at each pool level."
+      entityType="runestone"
+      tabs={[
+        {
+          value: 'runestones',
+          label: 'Runestones',
+          file: 'runestones.json',
+          source: runestones,
+          errorTitle: 'Could not load the runestones',
+          emptyMessage: 'No runestone data available yet.',
+          content: <RunestonesTab runestones={runestones.data} />,
+        },
+        {
+          value: 'summon',
+          label: 'Summon odds',
+          file: 'runestone-summons.json',
+          source: summons,
+          errorTitle: 'Could not load the Runestone Summon odds',
+          emptyMessage: 'No Runestone Summon data available yet.',
+          content: <SummonTab levels={summons.data} />,
+        },
+      ]}
+    />
   );
 }

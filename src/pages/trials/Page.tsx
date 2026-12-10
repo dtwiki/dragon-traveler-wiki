@@ -12,20 +12,17 @@ import FactionTag from '@/components/ui/FactionTag';
 import RegionBadges from '@/components/ui/RegionBadges';
 import SafeImage from '@/components/ui/SafeImage';
 import { StaticSurface } from '@/components/ui/Surface';
+import { NO_WRAP } from '@/constants/styles';
 import { PAGE_WIDTH } from '@/constants/ui';
-import { useCharacters } from '@/features/characters/hooks/use-characters-data';
-import { buildCharacterByIdentityMap } from '@/features/characters/utils/character-route';
-import { WyrmCell } from '@/features/wiki/affection/components/HeartTrialBattleTable';
+import TeamLineupTable from '@/features/wiki/battles/components/TeamLineupTable';
 import {
   useTrialBattles,
   useTrials,
 } from '@/features/wiki/hooks/use-wiki-data';
-import StoryTeamLineup from '@/features/wiki/main-story/components/StoryTeamLineup';
 import type {
   Trial,
   TrialBattleSet,
   TrialFate,
-  TrialFloor,
 } from '@/features/wiki/trials/types';
 import {
   areaFloorRanges,
@@ -54,64 +51,12 @@ import { useMemo, useState } from 'react';
 
 const FATE_ICON_SIZE = 28;
 
-type CharacterByIdentity = ReturnType<typeof buildCharacterByIdentityMap>;
-
-function FloorLineups({
-  floor,
-  characterByIdentity,
-}: {
-  floor: TrialFloor;
-  characterByIdentity: CharacterByIdentity;
-}) {
-  return (
-    <Table.ScrollContainer minWidth={560}>
-      <Table striped verticalSpacing="xs">
-        <Table.Thead>
-          <Table.Tr>
-            <Table.Th>Team</Table.Th>
-            <Table.Th>Enemies</Table.Th>
-            <Table.Th>Wyrm</Table.Th>
-          </Table.Tr>
-        </Table.Thead>
-        <Table.Tbody>
-          {floor.teams.map((team, index) => (
-            <Table.Tr key={index}>
-              <Table.Td w={120}>
-                <Stack gap={0} style={{ whiteSpace: 'nowrap' }}>
-                  <Text size="sm" fw={600}>
-                    Team {index + 1}
-                  </Text>
-                  <Text size="xs" c="dimmed">
-                    Power {team.power.toLocaleString()}
-                  </Text>
-                </Stack>
-              </Table.Td>
-              <Table.Td>
-                <StoryTeamLineup
-                  enemies={team.enemies ?? []}
-                  characterByIdentity={characterByIdentity}
-                  monsterIconFolder="trial"
-                />
-              </Table.Td>
-              <Table.Td>
-                <WyrmCell wyrm={team.wyrm} />
-              </Table.Td>
-            </Table.Tr>
-          ))}
-        </Table.Tbody>
-      </Table>
-    </Table.ScrollContainer>
-  );
-}
-
 function BossFloors({
   trial,
   battles,
-  characterByIdentity,
 }: {
   trial: Trial;
   battles: TrialBattleSet;
-  characterByIdentity: CharacterByIdentity;
 }) {
   const [areaIndex, setAreaIndex] = useState(0);
   const ranges = useMemo(() => areaFloorRanges(battles.areas), [battles]);
@@ -157,9 +102,11 @@ function BossFloors({
               {final.effect}
             </Text>
           )}
-          <FloorLineups
-            floor={final}
-            characterByIdentity={characterByIdentity}
+          <TeamLineupTable
+            teams={final.teams}
+            labelHeader="Team"
+            withWyrm
+            monsterIconFolder="trial"
           />
         </Stack>
       )}
@@ -178,9 +125,7 @@ function BossFloors({
             {area.floors.map((floor) => (
               <Table.Tr key={floor.floor}>
                 <Table.Td>{floor.floor}</Table.Td>
-                <Table.Td style={{ whiteSpace: 'nowrap' }}>
-                  {formatTeamPowers(floor)}
-                </Table.Td>
+                <Table.Td style={NO_WRAP}>{formatTeamPowers(floor)}</Table.Td>
                 <Table.Td>
                   <Text size="sm">{floor.effect ?? '—'}</Text>
                 </Table.Td>
@@ -226,12 +171,10 @@ function TrialPanel({
   trial,
   battles,
   battlesState,
-  characterByIdentity,
 }: {
   trial: Trial;
   battles?: TrialBattleSet;
   battlesState: Omit<DataFetchResult<TrialBattleSet[]>, 'data'>;
-  characterByIdentity: CharacterByIdentity;
 }) {
   const hasFates = trial.areas.some((area) => area.fates?.length);
   return (
@@ -274,7 +217,7 @@ function TrialPanel({
             )}
           </Stack>
         </Group>
-        <Table.ScrollContainer minWidth={hasFates ? 760 : 0}>
+        <Table.ScrollContainer minWidth={hasFates ? 640 : 0}>
           <Table striped verticalSpacing="sm">
             <Table.Thead>
               <Table.Tr>
@@ -328,12 +271,7 @@ function TrialPanel({
           />
         ) : (
           battles && (
-            <BossFloors
-              key={trial.slug}
-              trial={trial}
-              battles={battles}
-              characterByIdentity={characterByIdentity}
-            />
+            <BossFloors key={trial.slug} trial={trial} battles={battles} />
           )
         )}
       </Stack>
@@ -346,11 +284,6 @@ function TrialsContent({ trials }: { trials: Trial[] }) {
   const [active, setActive] = useTabParam('trial', slugs[0] ?? '', slugs);
   const trial = trials.find((entry) => entry.slug === active) ?? trials[0];
   const battles = useTrialBattles();
-  const { data: characters } = useCharacters();
-  const characterByIdentity = useMemo(
-    () => buildCharacterByIdentityMap(characters),
-    [characters],
-  );
   const trialBattles = battles.data.find((entry) => entry.slug === trial?.slug);
   return (
     <Stack gap="md">
@@ -369,7 +302,6 @@ function TrialsContent({ trials }: { trials: Trial[] }) {
           trial={trial}
           battles={trialBattles}
           battlesState={battles}
-          characterByIdentity={characterByIdentity}
         />
       )}
     </Stack>

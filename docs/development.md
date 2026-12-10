@@ -235,6 +235,10 @@ Most list pages use one of two layout shells:
 - **`ListPageShell`** — handles loading, errors (`DataFetchError` with retry), and empty data (`EmptyState`); callers provide a page-appropriate `loadingFallback`
 - **`FilteredListShell`** — list with a toolbar (count, view toggle, filter popover), grid/table content, empty state, and pagination; powered by `useFilteredPageData`
 
+Pages whose `?tab=` tabs each show one data file (Affection, Oaths, Runestones, Temporal Rift, Wyrm Progression) use **`TabbedDataPage`**: it renders the header with the active tab's last-updated time and export, and wraps each tab in `ListPageShell`.
+
+Enemy lineups from the battle files (Heart Trials, Trials, Main Story) render through `features/wiki/battles/` (`BattleLineupTable`, `TeamLineupTable`, `EnemyLineup`, `WyrmCell`), which share the `BattleEnemy` type and `formatEnemyLevel`. Stat bonuses use the shared `Stat` type (`types/stat.ts`) and `formatStat`/`formatStats`/`formatPercentBonus` (`utils/stats.ts`).
+
 Detail pages for static wiki content use `DetailPageHero` (with `DetailPageTitle`) and `DetailPageNavigation` for the top section, with `useAdjacentItems` resolving the previous/next entries. Community-published detail pages (`TeamPage`, `TierListPage`) don't — they use their own header (`TeamHeroSection`, or a plain title for tier lists) and skip prev/next navigation, since an open-ended, popularity-sorted public catalog doesn't have a stable "next item" the way a fixed wiki dataset does.
 
 ## Tests

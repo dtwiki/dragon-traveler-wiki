@@ -1,14 +1,11 @@
 import { getRiftWeatherIcon } from '@/assets';
-import ListPageHeader from '@/components/layout/ListPageHeader';
-import ListPageShell from '@/components/layout/ListPageShell';
-import { CardGridLoading } from '@/components/layout/PageLoadingSkeleton';
-import DataCorrectionButton from '@/components/tools/DataCorrectionButton';
-import ExportButton from '@/components/tools/ExportButton';
+import TabbedDataPage from '@/components/layout/TabbedDataPage';
 import FactionTag from '@/components/ui/FactionTag';
 import RegionBadges from '@/components/ui/RegionBadges';
 import SafeImage from '@/components/ui/SafeImage';
 import { StaticSurface } from '@/components/ui/Surface';
-import { CARD_GRID_COLS, PAGE_WIDTH } from '@/constants/ui';
+import { NO_WRAP } from '@/constants/styles';
+import { CARD_GRID_COLS } from '@/constants/ui';
 import {
   useOracleScrolls,
   useRiftSeasons,
@@ -18,24 +15,19 @@ import type { OracleScroll } from '@/features/wiki/relics/types';
 import type { RiftSeason, RiftWeather } from '@/features/wiki/trials/types';
 import { seasonStatus } from '@/features/wiki/trials/utils';
 import type { SeasonStatus } from '@/features/wiki/trials/utils';
-import { useTabParam } from '@/hooks/use-tab-param';
-import { getLatestTimestamp } from '@/utils';
 import {
   Anchor,
   Badge,
-  Container,
   Group,
   SimpleGrid,
   Stack,
   Table,
-  Tabs,
   Text,
   Title,
 } from '@mantine/core';
 import { useMemo } from 'react';
 import { Link } from 'react-router';
 
-const TABS = ['weather', 'seasons'];
 const WEATHER_ICON_SIZE = 48;
 const STATUS_COLOR: Record<SeasonStatus, string> = {
   past: 'gray',
@@ -137,7 +129,7 @@ function SeasonsTab({
                         {season.name}
                       </Text>
                     </Table.Td>
-                    <Table.Td style={{ whiteSpace: 'nowrap' }}>
+                    <Table.Td style={NO_WRAP}>
                       {season.start_date} – {season.end_date}
                     </Table.Td>
                     <Table.Td>
@@ -175,62 +167,31 @@ export default function TemporalRiftPage() {
   const weather = useRiftWeather();
   const seasons = useRiftSeasons();
   const scrolls = useOracleScrolls();
-  const [tab, setTab] = useTabParam('tab', 'weather', TABS);
-  const mostRecentUpdate = useMemo(
-    () => getLatestTimestamp([...weather.data, ...seasons.data]),
-    [weather.data, seasons.data],
-  );
   return (
-    <Container size={PAGE_WIDTH.WIDE} py={{ base: 'lg', sm: 'xl' }}>
-      <Stack gap="md">
-        <ListPageHeader
-          title="Temporal Rift"
-          timestamp={mostRecentUpdate}
-          description="The Temporal Rift's weather and the faction each one boosts, plus every season with its dates and oracle scroll."
-        >
-          <Group gap="xs">
-            <ExportButton
-              data={tab === 'seasons' ? seasons.data : weather.data}
-              filename={
-                tab === 'seasons' ? 'rift-seasons.json' : 'rift-weather.json'
-              }
-            />
-            <DataCorrectionButton entityType="temporal rift" />
-          </Group>
-        </ListPageHeader>
-        <Tabs value={tab} onChange={setTab} keepMounted={false}>
-          <Tabs.List>
-            <Tabs.Tab value="weather">Weather</Tabs.Tab>
-            <Tabs.Tab value="seasons">Seasons</Tabs.Tab>
-          </Tabs.List>
-          <Tabs.Panel value="weather" pt="md">
-            <ListPageShell
-              loading={weather.loading}
-              error={weather.error}
-              onRetry={weather.retry}
-              errorTitle="Could not load the Temporal Rift weather"
-              hasData={weather.data.length > 0}
-              emptyMessage="No Temporal Rift weather data available yet."
-              loadingFallback={<CardGridLoading cardHeight={110} />}
-            >
-              <WeatherTab weather={weather.data} />
-            </ListPageShell>
-          </Tabs.Panel>
-          <Tabs.Panel value="seasons" pt="md">
-            <ListPageShell
-              loading={seasons.loading}
-              error={seasons.error}
-              onRetry={seasons.retry}
-              errorTitle="Could not load the Temporal Rift seasons"
-              hasData={seasons.data.length > 0}
-              emptyMessage="No Temporal Rift season data available yet."
-              loadingFallback={<CardGridLoading cardHeight={110} />}
-            >
-              <SeasonsTab seasons={seasons.data} scrolls={scrolls.data} />
-            </ListPageShell>
-          </Tabs.Panel>
-        </Tabs>
-      </Stack>
-    </Container>
+    <TabbedDataPage
+      title="Temporal Rift"
+      description="The Temporal Rift's weather and the faction each one boosts, plus every season with its dates and oracle scroll."
+      entityType="temporal rift"
+      tabs={[
+        {
+          value: 'weather',
+          label: 'Weather',
+          file: 'rift-weather.json',
+          source: weather,
+          errorTitle: 'Could not load the Temporal Rift weather',
+          emptyMessage: 'No Temporal Rift weather data available yet.',
+          content: <WeatherTab weather={weather.data} />,
+        },
+        {
+          value: 'seasons',
+          label: 'Seasons',
+          file: 'rift-seasons.json',
+          source: seasons,
+          errorTitle: 'Could not load the Temporal Rift seasons',
+          emptyMessage: 'No Temporal Rift season data available yet.',
+          content: <SeasonsTab seasons={seasons.data} scrolls={scrolls.data} />,
+        },
+      ]}
+    />
   );
 }

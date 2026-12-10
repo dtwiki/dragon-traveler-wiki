@@ -2,23 +2,10 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   battlePower,
-  formatBonusStat,
-  formatEnemyLevel,
   formatRepeatShards,
   groupRewardsByLevel,
   heartTrialsForCharacter,
 } from '../../src/features/wiki/affection/utils.ts';
-
-test('formatBonusStat shows flat and percent stats', () => {
-  assert.equal(
-    formatBonusStat({ stat: 'HP', value: 57750, percent: false }),
-    `HP +${(57750).toLocaleString()}`,
-  );
-  assert.equal(
-    formatBonusStat({ stat: 'Crit', value: 2.5, percent: true }),
-    `Crit +${(2.5).toLocaleString()}%`,
-  );
-});
 
 test('groupRewardsByLevel groups rewards in ascending level order', () => {
   const avatar = { level: 3, kind: 'avatar', avatar_slug: 'athena_chibi' };
@@ -69,27 +56,6 @@ test('heartTrialsForCharacter keeps difficulties the character fights at its qua
   assert.deepEqual(
     heartTrialsForCharacter(trials, 'kotori_itsuka_ssr_plus', 'SSR+'),
     [],
-  );
-});
-
-test('formatEnemyLevel adds the post level past level 100', () => {
-  assert.equal(
-    formatEnemyLevel({ position: 1, character_slug: 'a', level: 53, power: 1 }),
-    '53',
-  );
-  assert.equal(
-    formatEnemyLevel({
-      position: 1,
-      character_slug: 'a',
-      level: 100,
-      post_level: 30,
-      power: 1,
-    }),
-    '100+30',
-  );
-  assert.equal(
-    formatEnemyLevel({ position: 1, character_slug: 'a', power: 1 }),
-    '—',
   );
 });
 

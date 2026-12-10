@@ -1,5 +1,6 @@
 import type { FactionSlug } from '@/types/faction';
 import type { Quality } from '@/types/quality';
+import type { Stat } from '@/types/stat';
 
 export type WyrmspellType = 'Breach' | 'Refuge' | 'Wildcry' | "Dragon's Call";
 
@@ -37,17 +38,11 @@ export interface StarChartWyrmspell {
   wyrmspell_slug?: string | null;
 }
 
-export interface StarChartStat {
-  stat: string;
-  value: number;
-  percent: boolean;
-}
-
 /** Reached when the chart's Fringe Magic total `stars`; `stats` are the tier's totals. */
 export interface FringeResonanceTier {
   stars: number;
   requirement: string;
-  stats: StarChartStat[];
+  stats: Stat[];
   /** Fraction by which the tier raises the Master Magic's base 25% inlay effect. */
   master_inlay_bonus?: number | null;
 }

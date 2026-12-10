@@ -1,15 +1,8 @@
-import { getResourceIcon } from '@/assets';
-import ListPageHeader from '@/components/layout/ListPageHeader';
-import ListPageShell from '@/components/layout/ListPageShell';
-import { CardGridLoading } from '@/components/layout/PageLoadingSkeleton';
-import DataCorrectionButton from '@/components/tools/DataCorrectionButton';
-import ExportButton from '@/components/tools/ExportButton';
+import TabbedDataPage from '@/components/layout/TabbedDataPage';
 import FactionTag from '@/components/ui/FactionTag';
 import QualityIcon from '@/components/ui/QualityIcon';
-import SafeImage from '@/components/ui/SafeImage';
+import ResourceBadge from '@/components/ui/ResourceBadge';
 import { StaticSurface } from '@/components/ui/Surface';
-import { IMAGE_SIZE, PAGE_WIDTH } from '@/constants/ui';
-import { ResourcesContext } from '@/contexts';
 import type {
   AffectionBonus,
   AffectionGift,
@@ -17,40 +10,16 @@ import type {
   HeartTrial,
 } from '@/features/wiki/affection/types';
 import HeartTrialTable from '@/features/wiki/affection/components/HeartTrialTable';
-import { formatBonusStat } from '@/features/wiki/affection/utils';
 import {
   useAffectionBonuses,
   useAffectionGifts,
   useAffectionLevels,
   useHeartTrials,
 } from '@/features/wiki/hooks/use-wiki-data';
-import { useTabParam } from '@/hooks/use-tab-param';
-import { getLatestTimestamp } from '@/utils';
-import {
-  Container,
-  Group,
-  Stack,
-  Table,
-  Tabs,
-  Text,
-  Title,
-} from '@mantine/core';
-import { useContext, useMemo } from 'react';
-
-const TABS = ['gifts', 'levels', 'bonuses', 'heart-trial'];
-const FILES: Record<string, string> = {
-  gifts: 'affection-gifts.json',
-  levels: 'affection-levels.json',
-  bonuses: 'affection-bonuses.json',
-  'heart-trial': 'heart-trials.json',
-};
+import { formatStats } from '@/utils/stats';
+import { Group, Stack, Table, Text, Title } from '@mantine/core';
 
 function GiftsTab({ gifts }: { gifts: AffectionGift[] }) {
-  const { resources } = useContext(ResourcesContext);
-  const resourceBySlug = useMemo(
-    () => new Map(resources.map((resource) => [resource.slug, resource])),
-    [resources],
-  );
   return (
     <StaticSurface p={{ base: 'md', sm: 'lg' }}>
       <Stack gap="sm">
@@ -68,44 +37,26 @@ function GiftsTab({ gifts }: { gifts: AffectionGift[] }) {
               </Table.Tr>
             </Table.Thead>
             <Table.Tbody>
-              {gifts.map((gift) => {
-                const resource = resourceBySlug.get(gift.resource_slug);
-                return (
-                  <Table.Tr key={gift.slug}>
-                    <Table.Td>
-                      <Group gap="sm" wrap="nowrap">
-                        <SafeImage
-                          src={
-                            resource
-                              ? getResourceIcon(
-                                  resource.slug,
-                                  resource.category,
-                                )
-                              : undefined
-                          }
-                          alt=""
-                          w={IMAGE_SIZE.PORTRAIT_SM}
-                          h={IMAGE_SIZE.PORTRAIT_SM}
-                          fit="contain"
-                        />
-                        <Text size="sm" fw={600}>
-                          {gift.name}
-                        </Text>
-                      </Group>
-                    </Table.Td>
-                    <Table.Td>{gift.points.toLocaleString()}</Table.Td>
-                    <Table.Td>
-                      {gift.faction_slug ? (
-                        <FactionTag faction={gift.faction_slug} size="xs" />
-                      ) : (
-                        <Text size="sm" c="dimmed">
-                          —
-                        </Text>
-                      )}
-                    </Table.Td>
-                  </Table.Tr>
-                );
-              })}
+              {gifts.map((gift) => (
+                <Table.Tr key={gift.slug}>
+                  <Table.Td>
+                    <ResourceBadge
+                      slug={gift.resource_slug}
+                      displayName={gift.name}
+                    />
+                  </Table.Td>
+                  <Table.Td>{gift.points.toLocaleString()}</Table.Td>
+                  <Table.Td>
+                    {gift.faction_slug ? (
+                      <FactionTag faction={gift.faction_slug} size="xs" />
+                    ) : (
+                      <Text size="sm" c="dimmed">
+                        —
+                      </Text>
+                    )}
+                  </Table.Td>
+                </Table.Tr>
+              ))}
             </Table.Tbody>
           </Table>
         </Table.ScrollContainer>
@@ -166,9 +117,7 @@ function BonusesTab({ bonuses }: { bonuses: AffectionBonus[] }) {
                 <Table.Tr key={bonus.slug}>
                   <Table.Td>{bonus.level}</Table.Td>
                   <Table.Td>{bonus.points.toLocaleString()}</Table.Td>
-                  <Table.Td>
-                    {bonus.stats.map(formatBonusStat).join(', ') || '—'}
-                  </Table.Td>
+                  <Table.Td>{formatStats(bonus.stats)}</Table.Td>
                 </Table.Tr>
               ))}
             </Table.Tbody>
@@ -220,93 +169,49 @@ export default function AffectionPage() {
   const levels = useAffectionLevels();
   const bonuses = useAffectionBonuses();
   const heartTrials = useHeartTrials();
-  const [tab, setTab] = useTabParam('tab', 'gifts', TABS);
-  const sources = { gifts, levels, bonuses, 'heart-trial': heartTrials };
-  const active = sources[tab as keyof typeof sources] ?? gifts;
-  const mostRecentUpdate = useMemo(
-    () =>
-      getLatestTimestamp([
-        ...gifts.data,
-        ...levels.data,
-        ...bonuses.data,
-        ...heartTrials.data,
-      ]),
-    [gifts.data, levels.data, bonuses.data, heartTrials.data],
-  );
   return (
-    <Container size={PAGE_WIDTH.WIDE} py={{ base: 'lg', sm: 'xl' }}>
-      <Stack gap="md">
-        <ListPageHeader
-          title="Affection"
-          timestamp={mostRecentUpdate}
-          description="Affection gifts and the factions that favour them, the points each affection level needs, the stat bonuses from total affection, and Heart Trial rewards."
-        >
-          <Group gap="xs">
-            <ExportButton data={active.data} filename={FILES[tab]} />
-            <DataCorrectionButton entityType="affection" />
-          </Group>
-        </ListPageHeader>
-        <Tabs value={tab} onChange={setTab} keepMounted={false}>
-          <Tabs.List>
-            <Tabs.Tab value="gifts">Gifts</Tabs.Tab>
-            <Tabs.Tab value="levels">Levels</Tabs.Tab>
-            <Tabs.Tab value="bonuses">Total Affection</Tabs.Tab>
-            <Tabs.Tab value="heart-trial">Heart Trial</Tabs.Tab>
-          </Tabs.List>
-          <Tabs.Panel value="gifts" pt="md">
-            <ListPageShell
-              loading={gifts.loading}
-              error={gifts.error}
-              onRetry={gifts.retry}
-              errorTitle="Could not load affection gifts"
-              hasData={gifts.data.length > 0}
-              emptyMessage="No affection gift data available yet."
-              loadingFallback={<CardGridLoading cardHeight={110} />}
-            >
-              <GiftsTab gifts={gifts.data} />
-            </ListPageShell>
-          </Tabs.Panel>
-          <Tabs.Panel value="levels" pt="md">
-            <ListPageShell
-              loading={levels.loading}
-              error={levels.error}
-              onRetry={levels.retry}
-              errorTitle="Could not load affection levels"
-              hasData={levels.data.length > 0}
-              emptyMessage="No affection level data available yet."
-              loadingFallback={<CardGridLoading cardHeight={110} />}
-            >
-              <LevelsTab levels={levels.data} />
-            </ListPageShell>
-          </Tabs.Panel>
-          <Tabs.Panel value="bonuses" pt="md">
-            <ListPageShell
-              loading={bonuses.loading}
-              error={bonuses.error}
-              onRetry={bonuses.retry}
-              errorTitle="Could not load total-affection bonuses"
-              hasData={bonuses.data.length > 0}
-              emptyMessage="No total-affection data available yet."
-              loadingFallback={<CardGridLoading cardHeight={110} />}
-            >
-              <BonusesTab bonuses={bonuses.data} />
-            </ListPageShell>
-          </Tabs.Panel>
-          <Tabs.Panel value="heart-trial" pt="md">
-            <ListPageShell
-              loading={heartTrials.loading}
-              error={heartTrials.error}
-              onRetry={heartTrials.retry}
-              errorTitle="Could not load Heart Trials"
-              hasData={heartTrials.data.length > 0}
-              emptyMessage="No Heart Trial data available yet."
-              loadingFallback={<CardGridLoading cardHeight={110} />}
-            >
-              <HeartTrialTab trials={heartTrials.data} />
-            </ListPageShell>
-          </Tabs.Panel>
-        </Tabs>
-      </Stack>
-    </Container>
+    <TabbedDataPage
+      title="Affection"
+      description="Affection gifts and the factions that favour them, the points each affection level needs, the stat bonuses from total affection, and Heart Trial rewards."
+      entityType="affection"
+      tabs={[
+        {
+          value: 'gifts',
+          label: 'Gifts',
+          file: 'affection-gifts.json',
+          source: gifts,
+          errorTitle: 'Could not load affection gifts',
+          emptyMessage: 'No affection gift data available yet.',
+          content: <GiftsTab gifts={gifts.data} />,
+        },
+        {
+          value: 'levels',
+          label: 'Levels',
+          file: 'affection-levels.json',
+          source: levels,
+          errorTitle: 'Could not load affection levels',
+          emptyMessage: 'No affection level data available yet.',
+          content: <LevelsTab levels={levels.data} />,
+        },
+        {
+          value: 'bonuses',
+          label: 'Total Affection',
+          file: 'affection-bonuses.json',
+          source: bonuses,
+          errorTitle: 'Could not load total-affection bonuses',
+          emptyMessage: 'No total-affection data available yet.',
+          content: <BonusesTab bonuses={bonuses.data} />,
+        },
+        {
+          value: 'heart-trial',
+          label: 'Heart Trial',
+          file: 'heart-trials.json',
+          source: heartTrials,
+          errorTitle: 'Could not load Heart Trials',
+          emptyMessage: 'No Heart Trial data available yet.',
+          content: <HeartTrialTab trials={heartTrials.data} />,
+        },
+      ]}
+    />
   );
 }

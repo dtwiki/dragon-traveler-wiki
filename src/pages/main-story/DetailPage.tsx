@@ -8,14 +8,13 @@ import RegionBadges from '@/components/ui/RegionBadges';
 import QualityIcon from '@/components/ui/QualityIcon';
 import ResourceBadge from '@/components/ui/ResourceBadge';
 import { StaticSurface } from '@/components/ui/Surface';
+import { NO_WRAP } from '@/constants/styles';
 import { PAGE_WIDTH } from '@/constants/ui';
-import { useCharacters } from '@/features/characters/hooks/use-characters-data';
-import { buildCharacterByIdentityMap } from '@/features/characters/utils/character-route';
+import TeamLineupTable from '@/features/wiki/battles/components/TeamLineupTable';
 import {
   useLoreChapters,
   useMainStory,
 } from '@/features/wiki/hooks/use-wiki-data';
-import StoryTeamLineup from '@/features/wiki/main-story/components/StoryTeamLineup';
 import type {
   IdleRewards,
   MainStoryChapter,
@@ -115,7 +114,7 @@ function StageTable({
         <Table.Tbody>
           {chapter.stages.map((stage) => (
             <Table.Tr key={stage.stage}>
-              <Table.Td style={{ whiteSpace: 'nowrap' }}>
+              <Table.Td style={NO_WRAP}>
                 <Stack gap={0}>
                   <Text size="sm" fw={600}>
                     {stageLabel(chapter.chapter, stage.stage)}
@@ -128,7 +127,7 @@ function StageTable({
                 </Stack>
               </Table.Td>
               <Table.Td>{stage.required_power.toLocaleString()}</Table.Td>
-              <Table.Td style={{ whiteSpace: 'nowrap' }}>
+              <Table.Td style={NO_WRAP}>
                 <Stack gap={0}>
                   {stage.teams.map((team, index) => (
                     <Text key={index} size="sm">
@@ -206,7 +205,7 @@ function IdleRewardsTable({ rewards }: { rewards: IdleRewards }) {
                       </Group>
                     )}
                   </Table.Td>
-                  <Table.Td style={{ whiteSpace: 'nowrap' }}>
+                  <Table.Td style={NO_WRAP}>
                     {formatRange(drop.min_rate, drop.max_rate)}
                   </Table.Td>
                 </Table.Tr>
@@ -223,12 +222,10 @@ function StageLineups({
   chapter,
   stage,
   storyStages,
-  characterByIdentity,
 }: {
   chapter: MainStoryChapter;
   stage: StoryStage;
   storyStages: StoryStages;
-  characterByIdentity: ReturnType<typeof buildCharacterByIdentityMap>;
 }) {
   return (
     <Stack gap="xs">
@@ -240,33 +237,7 @@ function StageLineups({
           <StoryLink slug={stage.story} storyStages={storyStages} />
         )}
       </Group>
-      <Table.ScrollContainer minWidth={480}>
-        <Table striped verticalSpacing="xs">
-          <Table.Tbody>
-            {stage.teams.map((team, index) => (
-              <Table.Tr key={index}>
-                <Table.Td w={120}>
-                  <Stack gap={0} style={{ whiteSpace: 'nowrap' }}>
-                    <Text size="sm" fw={600}>
-                      Team {index + 1}
-                    </Text>
-                    <Text size="xs" c="dimmed">
-                      Power {team.power.toLocaleString()}
-                    </Text>
-                  </Stack>
-                </Table.Td>
-                <Table.Td>
-                  <StoryTeamLineup
-                    enemies={team.enemies ?? []}
-                    characterByIdentity={characterByIdentity}
-                    monsterIconFolder="main_story"
-                  />
-                </Table.Td>
-              </Table.Tr>
-            ))}
-          </Table.Tbody>
-        </Table>
-      </Table.ScrollContainer>
+      <TeamLineupTable teams={stage.teams} monsterIconFolder="main_story" />
     </Stack>
   );
 }
@@ -277,7 +248,6 @@ export default function MainStoryDetailPage() {
   const { accent } = useGradientAccent();
   const chapters = useMainStory();
   const { data: loreChapters } = useLoreChapters();
-  const { data: characters } = useCharacters();
 
   const chapter = useMemo(
     () => chapters.data.find((entry) => entry.slug === slug),
@@ -286,10 +256,6 @@ export default function MainStoryDetailPage() {
   const storyStages = useMemo(
     () => buildStoryStageMap(loreChapters),
     [loreChapters],
-  );
-  const characterByIdentity = useMemo(
-    () => buildCharacterByIdentityMap(characters),
-    [characters],
   );
   const { previousItem, nextItem } = useAdjacentItems(
     chapters.data,
@@ -362,7 +328,6 @@ export default function MainStoryDetailPage() {
                   chapter={chapter}
                   stage={stage}
                   storyStages={storyStages}
-                  characterByIdentity={characterByIdentity}
                 />
               ))}
             </Section>

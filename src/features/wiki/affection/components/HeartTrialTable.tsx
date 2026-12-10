@@ -12,7 +12,7 @@ export default function HeartTrialTable({
   labelHeader: string;
 }) {
   return (
-    <Table.ScrollContainer minWidth={720}>
+    <Table.ScrollContainer minWidth={560}>
       <Table striped verticalSpacing="xs">
         <Table.Thead>
           <Table.Tr>

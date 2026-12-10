@@ -1,4 +1,5 @@
 import type { FactionSlug } from '@/types/faction';
+import type { Stat } from '@/types/stat';
 
 interface ProgressionEntryBase {
   name: string;
@@ -6,12 +7,6 @@ interface ProgressionEntryBase {
   is_global?: boolean;
   machine_translated?: boolean;
   last_updated: number;
-}
-
-export interface ProgressionStat {
-  stat: string;
-  value: number;
-  percent: boolean;
 }
 
 export interface ProgressionResource {
@@ -29,7 +24,7 @@ export interface StellarReward {
 export interface StellarUpgrade {
   name: string;
   levels: number;
-  stats: ProgressionStat[];
+  stats: Stat[];
   cost: ProgressionResource[];
 }
 
@@ -38,7 +33,7 @@ export interface StellarRank {
   rank: number;
   required_stars: number;
   exp: number;
-  stats: ProgressionStat[];
+  stats: Stat[];
   rewards: StellarReward[];
   upgrades: StellarUpgrade[];
 }
@@ -55,7 +50,7 @@ export interface StellarTier extends ProgressionEntryBase {
  */
 export interface CrownLevel {
   level: number;
-  stats: ProgressionStat[];
+  stats: Stat[];
   cost?: ProgressionResource[];
   faction_level_cap?: number;
   core_level?: number;
