@@ -8,7 +8,7 @@ import {
   Text,
   Title,
 } from '@mantine/core';
-import { useMemo } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import {
   IoAddCircleOutline,
   IoCalendarOutline,
@@ -458,12 +458,63 @@ export function ChangeRecordCard({
   );
 }
 
-export default function ChangeHistory({
+interface ChangeHistoryCardProps {
+  /** Shown as "N updates" in the header; omitted when unknown or zero. */
+  updateCount?: number;
+  onExpandedChange?: (expanded: boolean) => void;
+  children: ReactNode;
+}
+
+/** Collapsed "Change History" card; the body is whatever `children` renders. */
+export function ChangeHistoryCard({
+  updateCount,
+  onExpandedChange,
+  children,
+}: ChangeHistoryCardProps) {
+  return (
+    <Box mt="xl">
+      <CollapsibleSectionCard
+        defaultExpanded={false}
+        onExpandedChange={onExpandedChange}
+        header={
+          <Stack gap={2}>
+            <Group gap="sm" align="center">
+              <Title order={2} size="h3">
+                Change History
+              </Title>
+              {!!updateCount && (
+                <Text size="sm" c="dimmed" fw={500}>
+                  {updateCount} update{updateCount !== 1 ? 's' : ''}
+                </Text>
+              )}
+            </Group>
+            <Text size="xs" c="dimmed">
+              Recent edits, lifecycle events, and field-level updates.
+            </Text>
+          </Stack>
+        }
+      >
+        {children}
+      </CollapsibleSectionCard>
+    </Box>
+  );
+}
+
+/** Number of records `ChangeHistoryBody` lists for these histories. */
+function countChangeRecords({
+  history,
+  extraHistories,
+}: ChangeHistoryProps): number {
+  return [history, ...(extraHistories ?? []).map((extra) => extra.history)]
+    .map((entry) => entry?.changes.length ?? 0)
+    .reduce((total, count) => total + count, 0);
+}
+
+/** The added date and paginated change records of an expanded history card. */
+export function ChangeHistoryBody({
   history,
   extraHistories,
 }: ChangeHistoryProps) {
-  const hasExtras = extraHistories && extraHistories.length > 0;
-
   const sorted = useMemo(() => {
     const merged: MergedRecord[] = [];
 
@@ -515,98 +566,78 @@ export default function ChangeHistory({
     paginationResetKey,
   );
 
-  if (!history && !hasExtras) return null;
-
   const visible = sorted.slice(offset, offset + pageSize);
 
   return (
-    <Box mt="xl">
-      <CollapsibleSectionCard
-        defaultExpanded={false}
-        header={
-          <Stack gap={2}>
-            <Group gap="sm" align="center">
-              <Title order={2} size="h3">
-                Change History
-              </Title>
-              {sorted.length > 0 && (
-                <Text size="sm" c="dimmed" fw={500}>
-                  {sorted.length} update{sorted.length !== 1 ? 's' : ''}
-                </Text>
-              )}
-            </Group>
-            <Text size="xs" c="dimmed">
-              Recent edits, lifecycle events, and field-level updates.
-            </Text>
-          </Stack>
-        }
-      >
-        <Stack gap="md">
-          {/* Added date */}
-          {earliestAdded !== null && (
-            <Paper p="xs" withBorder radius="md" bg="var(--mantine-color-body)">
-              <Group gap="xs" align="flex-start" wrap="nowrap">
-                <IoCalendarOutline
-                  size={14}
-                  color="var(--mantine-color-dimmed)"
-                />
-                <Stack gap={0}>
-                  <Text size="sm" c="dimmed" fw={500}>
-                    Added on {formatShortDate(earliestAdded)}
-                  </Text>
-                  <Text size="xs" c="dimmed">
-                    {formatExactDate(earliestAdded)}
-                  </Text>
-                </Stack>
-              </Group>
-            </Paper>
-          )}
-
-          {sorted.length === 0 ? (
-            <Text size="sm" c="dimmed" fs="italic">
-              No recorded changes yet.
-            </Text>
-          ) : (
-            <Stack gap="sm">
-              {visible.map((entry, index) => (
-                <Box key={`${entry.record.timestamp}-${entry.label}-${index}`}>
-                  {index > 0 && <Divider mb="sm" />}
-                  {entry.record.type ? (
-                    <Paper
-                      p="sm"
-                      withBorder
-                      radius="md"
-                      bg="var(--mantine-color-body)"
-                    >
-                      <LifecycleEvent
-                        record={entry.record}
-                        label={entry.label}
-                      />
-                    </Paper>
-                  ) : (
-                    <ChangeRecordCard
-                      record={entry.record}
-                      label={entry.label}
-                    />
-                  )}
-                </Box>
-              ))}
-
-              {totalPages > 1 && (
-                <PaginationControl
-                  currentPage={page}
-                  totalPages={totalPages}
-                  onChange={setPage}
-                  totalItems={sorted.length}
-                  pageSize={pageSize}
-                  pageSizeOptions={pageSizeOptions}
-                  onPageSizeChange={setPageSize}
-                />
-              )}
+    <Stack gap="md">
+      {/* Added date */}
+      {earliestAdded !== null && (
+        <Paper p="xs" withBorder radius="md" bg="var(--mantine-color-body)">
+          <Group gap="xs" align="flex-start" wrap="nowrap">
+            <IoCalendarOutline size={14} color="var(--mantine-color-dimmed)" />
+            <Stack gap={0}>
+              <Text size="sm" c="dimmed" fw={500}>
+                Added on {formatShortDate(earliestAdded)}
+              </Text>
+              <Text size="xs" c="dimmed">
+                {formatExactDate(earliestAdded)}
+              </Text>
             </Stack>
+          </Group>
+        </Paper>
+      )}
+
+      {sorted.length === 0 ? (
+        <Text size="sm" c="dimmed" fs="italic">
+          No recorded changes yet.
+        </Text>
+      ) : (
+        <Stack gap="sm">
+          {visible.map((entry, index) => (
+            <Box key={`${entry.record.timestamp}-${entry.label}-${index}`}>
+              {index > 0 && <Divider mb="sm" />}
+              {entry.record.type ? (
+                <Paper
+                  p="sm"
+                  withBorder
+                  radius="md"
+                  bg="var(--mantine-color-body)"
+                >
+                  <LifecycleEvent record={entry.record} label={entry.label} />
+                </Paper>
+              ) : (
+                <ChangeRecordCard record={entry.record} label={entry.label} />
+              )}
+            </Box>
+          ))}
+
+          {totalPages > 1 && (
+            <PaginationControl
+              currentPage={page}
+              totalPages={totalPages}
+              onChange={setPage}
+              totalItems={sorted.length}
+              pageSize={pageSize}
+              pageSizeOptions={pageSizeOptions}
+              onPageSizeChange={setPageSize}
+            />
           )}
         </Stack>
-      </CollapsibleSectionCard>
-    </Box>
+      )}
+    </Stack>
+  );
+}
+
+export default function ChangeHistory({
+  history,
+  extraHistories,
+}: ChangeHistoryProps) {
+  if (!history && !extraHistories?.length) return null;
+  return (
+    <ChangeHistoryCard
+      updateCount={countChangeRecords({ history, extraHistories })}
+    >
+      <ChangeHistoryBody history={history} extraHistories={extraHistories} />
+    </ChangeHistoryCard>
   );
 }

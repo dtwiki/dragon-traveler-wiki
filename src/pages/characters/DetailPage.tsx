@@ -386,7 +386,12 @@ export default function CharacterPage() {
           }
         />
 
-        {historyKey && <CharacterHistorySection historyKey={historyKey} />}
+        {historyKey && (
+          <CharacterHistorySection
+            historyKey={historyKey}
+            updateCount={changeIndex[historyKey].update_count}
+          />
+        )}
 
         <DetailPageNavigation previousItem={previousItem} nextItem={nextItem} />
       </Container>

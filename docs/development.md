@@ -135,7 +135,7 @@ Game data is served from localized `data/<locale>/*.json` and shared `data/globa
 
 A detail page section that needs a whole-dataset file for a few rows defers it: mount the component that calls the hook only once the section nears the viewport (`useNearViewport`) or the reader expands it, as the character page does for affection reward names and Heart Trial enemies.
 
-The character change history (`changes/characters.json`) is several megabytes per locale, so only the character History section loads it, once it nears the viewport. Everything else uses `useCharacterChangeIndex`, which reads the small `changes/index/characters.json` the data pipeline derives from it: the same keys, each with `added`, its removed/readded records and only its newest field-change record. It is enough for "new"/"updated" badges and for knowing whether a character has a history entry.
+The character change history (`changes/characters.json`) is several megabytes per locale, so only the character History section loads it, once the reader expands it. Everything else uses `useCharacterChangeIndex`, which reads the small `changes/index/characters.json` the data pipeline derives from it: the same keys, each with `added`, its removed/readded records, only its newest field-change record and `update_count` (the number of records in the full history). It is enough for "new"/"updated" badges, for knowing whether a character has a history entry and for the collapsed History header's update count.
 
 **Feature hooks** wrap `useDataFetch` with a fixed path and type, e.g.:
 

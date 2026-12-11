@@ -6,7 +6,7 @@ import {
   CharacterOwnershipContext,
   TierListReferenceContext,
 } from '@/contexts';
-import type { ChangesFile } from '@/types/changes';
+import type { ChangeIndexFile } from '@/types/changes';
 import type {
   ActivatedSetBonus,
   Character,
@@ -107,7 +107,7 @@ export interface CharacterPageData {
   teams: Team[];
   statusEffects: StatusEffect[];
   /** Lifecycle-only index of character change histories; see `useCharacterChangeIndex`. */
-  changeIndex: ChangesFile;
+  changeIndex: ChangeIndexFile;
   previousCharacter: Character | null;
   nextCharacter: Character | null;
   orderedCharacters: Character[];
