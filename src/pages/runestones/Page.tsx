@@ -52,6 +52,34 @@ function Resources({ resources }: { resources?: RunestoneResource[] }) {
   );
 }
 
+/**
+ * One forge or dismantle cost. Forge and dismantle share a column, with each
+ * cost's resources stacked, so the table fits beside the sidebar without
+ * scrolling: resource badges never wrap, so two badge columns side by side
+ * set a wide minimum.
+ */
+function TierCost({
+  label,
+  detail,
+  resources,
+}: {
+  label: string;
+  detail?: string;
+  resources?: RunestoneResource[];
+}) {
+  return (
+    <Stack gap={4} align="flex-start">
+      <Text size="xs">
+        <Text span size="xs" fw={600} c="dimmed">
+          {label}
+        </Text>
+        {detail ? ` ${detail}` : null}
+      </Text>
+      <Resources resources={resources} />
+    </Stack>
+  );
+}
+
 function TierEffect({ tier, bonus }: { tier: RunestoneTier; bonus: string }) {
   return (
     <Stack gap={2}>
@@ -129,32 +157,31 @@ function TierRow({
         )}
       </Table.Td>
       <Table.Td>
-        {tier.forge ? (
-          <Stack gap={4}>
-            <Text size="xs">
-              {tier.forge.consumes}× Tier {tier.tier - 1}
-              {tier.forge.slots_required
-                ? ` · ${tier.forge.slots_required} slots`
-                : ''}
-            </Text>
-            <Group gap={4}>
-              <Resources resources={tier.forge.resources} />
-            </Group>
+        {tier.forge || tier.dismantle ? (
+          <Stack gap="xs">
+            {tier.forge && (
+              <TierCost
+                label="Forge"
+                detail={`${tier.forge.consumes}× Tier ${tier.tier - 1}${
+                  tier.forge.slots_required
+                    ? ` · ${tier.forge.slots_required} slots`
+                    : ''
+                }`}
+                resources={tier.forge.resources}
+              />
+            )}
+            {tier.dismantle && (
+              <TierCost
+                label="Dismantle"
+                detail={
+                  tier.dismantle.runestones
+                    ? `${tier.dismantle.runestones}× Tier ${tier.tier - 1}`
+                    : undefined
+                }
+                resources={tier.dismantle.resources}
+              />
+            )}
           </Stack>
-        ) : (
-          '—'
-        )}
-      </Table.Td>
-      <Table.Td>
-        {tier.dismantle ? (
-          <Group gap={4}>
-            {tier.dismantle.runestones ? (
-              <Text size="xs">
-                {tier.dismantle.runestones}× Tier {tier.tier - 1}
-              </Text>
-            ) : null}
-            <Resources resources={tier.dismantle.resources} />
-          </Group>
         ) : (
           '—'
         )}
@@ -187,7 +214,7 @@ function RunestoneTable({ runestone }: { runestone: Runestone }) {
           grade.
         </Text>
         <ItemSourceBadges slugs={runestone.sources} />
-        <Table.ScrollContainer minWidth={720}>
+        <Table.ScrollContainer minWidth={580}>
           <Table striped verticalSpacing="xs">
             <Table.Thead>
               <Table.Tr>
@@ -195,8 +222,7 @@ function RunestoneTable({ runestone }: { runestone: Runestone }) {
                 <Table.Th>Effect</Table.Th>
                 <Table.Th>"+" mutation</Table.Th>
                 <Table.Th>Affixes</Table.Th>
-                <Table.Th>Forge from the tier below</Table.Th>
-                <Table.Th>Dismantle</Table.Th>
+                <Table.Th>Forge and dismantle</Table.Th>
               </Table.Tr>
             </Table.Thead>
             <Table.Tbody>
