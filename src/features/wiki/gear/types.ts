@@ -20,7 +20,8 @@ export interface GearSet {
 export interface Gear {
   slug: string;
   name: string;
-  set: string;
+  /** Slug in gear-sets.json; null for plain gear, which belongs to no set. */
+  set: string | null;
   type: GearType;
   quality: Quality;
   lore: string;
