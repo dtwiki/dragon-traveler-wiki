@@ -16,6 +16,7 @@ interface CollapsibleSectionCardProps {
   defaultExpanded?: boolean;
   id?: string;
   color?: MantineColor;
+  onExpandedChange?: (expanded: boolean) => void;
 }
 
 export default function CollapsibleSectionCard({
@@ -24,9 +25,14 @@ export default function CollapsibleSectionCard({
   defaultExpanded = true,
   id,
   color,
+  onExpandedChange,
 }: CollapsibleSectionCardProps) {
   const [opened, setOpened] = useState(defaultExpanded);
-  const toggle = useCallback(() => setOpened((v) => !v), []);
+  const toggle = useCallback(() => {
+    const next = !opened;
+    setOpened(next);
+    onExpandedChange?.(next);
+  }, [opened, onExpandedChange]);
 
   return (
     <StaticSurface

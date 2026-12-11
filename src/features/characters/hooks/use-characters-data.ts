@@ -1,6 +1,6 @@
 import { useContext, useMemo } from 'react';
 import type { Character } from '@/features/characters/types';
-import type { ChangesFile } from '@/types/changes';
+import type { ChangeIndexEntry, EntityChangeHistory } from '@/types/changes';
 import { LocaleContext } from '@/contexts/locale';
 import { useLocalePath, useLocaleChangesPath } from '@/hooks/use-locale-path';
 import { useDataFetch } from '@/hooks/use-data-fetch';
@@ -56,20 +56,22 @@ export function useCharacters() {
  * Fetches a character change-history file for the current locale, falling
  * back to enUS for slugs the locale file lacks.
  */
-function useLocalizedCharacterChanges(filename: string) {
+function useLocalizedCharacterChanges<Entry extends EntityChangeHistory>(
+  filename: string,
+) {
   const { locale } = useContext(LocaleContext);
   const localePath = useLocaleChangesPath(filename);
   const enUSPath = changesPath(filename, DEFAULT_LOCALE);
 
-  const localeResult = useDataFetch<ChangesFile>(
+  const localeResult = useDataFetch<Record<string, Entry>>(
     localePath,
     {},
-    parseObjectRecord<ChangesFile[string]>,
+    parseObjectRecord<Entry>,
   );
-  const enUSResult = useDataFetch<ChangesFile>(
+  const enUSResult = useDataFetch<Record<string, Entry>>(
     enUSPath,
     {},
-    parseObjectRecord<ChangesFile[string]>,
+    parseObjectRecord<Entry>,
   );
 
   const data = useMemo(() => {
@@ -95,15 +97,17 @@ function useLocalizedCharacterChanges(filename: string) {
  * only load it where the history itself is shown.
  */
 export function useCharacterChanges() {
-  return useLocalizedCharacterChanges('characters.json');
+  return useLocalizedCharacterChanges<EntityChangeHistory>('characters.json');
 }
 
 /**
  * Small index derived from the character change history by the data pipeline:
- * the same keys, each with `added`, its removed/readded records and only its
- * newest field-change record (without the diff). Enough for lifecycle dates
- * and "new"/"updated" badges.
+ * the same keys, each with `added`, its removed/readded records, only its
+ * newest field-change record (without the diff) and `update_count`. Enough for
+ * lifecycle dates, "new"/"updated" badges and the History section header.
  */
 export function useCharacterChangeIndex() {
-  return useLocalizedCharacterChanges('index/characters.json');
+  return useLocalizedCharacterChanges<ChangeIndexEntry>(
+    'index/characters.json',
+  );
 }
