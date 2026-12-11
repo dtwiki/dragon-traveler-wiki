@@ -18,6 +18,7 @@ import {
   EMPTY_GEAR_FILTERS,
   matchesGearFilters,
 } from '@/features/wiki/gear/filters';
+import { getGearSetName } from '@/features/wiki/gear/utils';
 import type { Gear, GearSet, GearType } from '@/features/wiki/gear/types';
 import {
   compareEntityUsage,
@@ -151,6 +152,7 @@ export default function GearPage() {
   const gearItemsBySet = useMemo(() => {
     const map = new Map<string, Gear[]>();
     for (const item of gear) {
+      if (!item.set) continue;
       const list = map.get(item.set) ?? []; // item.set is a slug
       list.push(item);
       map.set(item.set, list);
@@ -168,10 +170,10 @@ export default function GearPage() {
 
   const usageSearchFn = useCallback(
     (entry: { item: Gear }, query: string) => {
-      const setName = gearSetBySlug.get(entry.item.set)?.name ?? entry.item.set;
+      const setName = getGearSetName(entry.item, gearSetBySlug);
       return (
         entry.item.name.toLowerCase().includes(query) ||
-        entry.item.set.toLowerCase().includes(query) ||
+        (entry.item.set ?? '').toLowerCase().includes(query) ||
         setName.toLowerCase().includes(query)
       );
     },
@@ -195,10 +197,8 @@ export default function GearPage() {
         }
         if (column === 'set') {
           return (
-            (
-              gearSetBySlug.get(left.item.set)?.name ?? left.item.set
-            ).localeCompare(
-              gearSetBySlug.get(right.item.set)?.name ?? right.item.set,
+            getGearSetName(left.item, gearSetBySlug).localeCompare(
+              getGearSetName(right.item, gearSetBySlug),
             ) || left.item.name.localeCompare(right.item.name)
           );
         }

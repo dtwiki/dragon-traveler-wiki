@@ -260,8 +260,8 @@ export function buildSearchRegistry(
       (gear) => ({
         type: 'gear',
         title: gear.name,
-        subtitle: `${gear.type} • ${gear.set}`,
-        path: `/gear-sets/${toEntitySlug(gear.set)}`,
+        subtitle: gear.set ? `${gear.type} • ${gear.set}` : gear.type,
+        path: gear.set ? `/gear-sets/${toEntitySlug(gear.set)}` : '/gear',
         icon: getGearIcon(gear.type, gear.slug) ?? IoShieldOutline,
         color: 'teal',
       }),

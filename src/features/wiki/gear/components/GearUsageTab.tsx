@@ -13,6 +13,7 @@ import NoResultsSuggestions from '@/components/ui/NoResultsSuggestions';
 import PaginationControl from '@/components/ui/PaginationControl';
 import { StaticSurface } from '@/components/ui/Surface';
 import GearTypeTag from '@/features/wiki/gear/components/GearTypeTag';
+import { getGearSetName, getGearSetPath } from '@/features/wiki/gear/utils';
 import type { Gear, GearSet } from '@/features/wiki/gear/types';
 import type { useMobileTooltip } from '@/hooks';
 import type {
@@ -191,8 +192,7 @@ export default function GearUsageTab({
                       percentage,
                     }) => {
                       const iconSrc = getGearIcon(item.type, item.slug);
-                      const setName =
-                        gearSetBySlug.get(item.set)?.name ?? item.set;
+                      const setName = getGearSetName(item, gearSetBySlug);
                       return (
                         <Table.Tr key={item.slug}>
                           <Table.Td>
@@ -207,20 +207,22 @@ export default function GearUsageTab({
                               />
                             )}
                           </Table.Td>
-                          <EntityTableLinkCell to={`/gear-sets/${item.set}`}>
+                          <EntityTableLinkCell to={getGearSetPath(item)}>
                             {item.name}
                           </EntityTableLinkCell>
                           <Table.Td>
                             <GearTypeTag type={item.type} />
                           </Table.Td>
                           <Table.Td>
-                            <Badge
-                              variant="light"
-                              size="sm"
-                              color={accent.secondary}
-                            >
-                              {setName}
-                            </Badge>
+                            {setName && (
+                              <Badge
+                                variant="light"
+                                size="sm"
+                                color={accent.secondary}
+                              >
+                                {setName}
+                              </Badge>
+                            )}
                           </Table.Td>
                           <Table.Td>
                             <Badge
