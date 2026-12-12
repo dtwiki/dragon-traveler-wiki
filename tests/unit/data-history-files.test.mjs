@@ -1,10 +1,13 @@
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
+import { loadProjectEnv } from '../../scripts/project-env.mjs';
 
-const sourceRoot = fileURLToPath(new URL('../../src', import.meta.url));
+const projectRoot = fileURLToPath(new URL('../..', import.meta.url));
+const sourceRoot = path.join(projectRoot, 'src');
 const dataHistoryPath = path.join(
   sourceRoot,
   'pages',
@@ -68,4 +71,22 @@ test('slug-keyed data history files are all listed', async () => {
     slugKeyed.filter((file) => !listed.has(file)),
     [],
   );
+});
+
+// CI has no data checkout, so this only runs where DATA_DIR points at one.
+test('data history only lists files that have a changes file', async (t) => {
+  const { dataDir } = loadProjectEnv('development', projectRoot);
+  const localeChanges = path.join(dataDir, 'enUS', 'changes');
+  const globalChanges = path.join(dataDir, 'global', 'changes');
+  if (!existsSync(localeChanges)) {
+    t.skip(`no data checkout at ${dataDir}`);
+    return;
+  }
+  const { dataFiles } = await loadDataHistoryLists();
+  const missing = dataFiles.filter(
+    (file) =>
+      !existsSync(path.join(localeChanges, `${file}.json`)) &&
+      !existsSync(path.join(globalChanges, `${file}.json`)),
+  );
+  assert.deepEqual(missing, []);
 });

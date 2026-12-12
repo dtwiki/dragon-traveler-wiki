@@ -17,3 +17,84 @@
   max-width: 100%;
   align-items: flex-start;
 }
+
+/*
+ * Tab bars stay on one row and scroll sideways instead of wrapping; theme.ts
+ * keeps the active tab in view. Mantine draws the default variant's baseline
+ * as an absolutely positioned ::before, which would scroll away with the tabs,
+ * so it is redrawn as an inset shadow.
+ */
+.mantine-Tabs-list[data-orientation='horizontal'] {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scroll-padding-inline: 2rem;
+  scrollbar-width: none;
+}
+
+.mantine-Tabs-list[data-orientation='horizontal'][data-variant='default'] {
+  box-shadow: inset 0 calc(-1 * var(--tabs-list-border-width)) 0
+    var(--tab-border-color);
+}
+
+.mantine-Tabs-list[data-orientation='horizontal'][data-variant='default'][data-inverted] {
+  box-shadow: inset 0 var(--tabs-list-border-width) 0 var(--tab-border-color);
+}
+
+.mantine-Tabs-list[data-orientation='horizontal'][data-variant='default']::before {
+  display: none;
+}
+
+/* The list clips overflow, so pull focus rings inside the tab. */
+.mantine-Tabs-list[data-orientation='horizontal']
+  .mantine-Tabs-tab:focus-visible {
+  outline-offset: -2px;
+}
+
+/*
+ * Edge fades come from a scroll-driven animation, so each side fades only when
+ * more tabs are hidden past it. Without scroll timelines the bar still scrolls.
+ */
+@property --dt-tabs-fade-start {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --dt-tabs-fade-end {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+@keyframes dtTabsEdgeFade {
+  from {
+    --dt-tabs-fade-start: 0px;
+    --dt-tabs-fade-end: 2rem;
+  }
+  10% {
+    --dt-tabs-fade-start: 2rem;
+  }
+  90% {
+    --dt-tabs-fade-end: 2rem;
+  }
+  to {
+    --dt-tabs-fade-start: 2rem;
+    --dt-tabs-fade-end: 0px;
+  }
+}
+
+@supports (animation-timeline: scroll()) {
+  .mantine-Tabs-list[data-orientation='horizontal'] {
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      #000 var(--dt-tabs-fade-start),
+      #000 calc(100% - var(--dt-tabs-fade-end)),
+      transparent
+    );
+    animation: dtTabsEdgeFade linear both;
+    animation-timeline: scroll(self inline);
+  }
+}

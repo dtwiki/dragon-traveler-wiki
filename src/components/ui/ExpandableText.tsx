@@ -1,17 +1,24 @@
 import { Anchor, Stack, Text } from '@mantine/core';
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { useEffect, useRef, useState } from 'react';
 
 interface ExpandableTextProps {
   children: ReactNode;
   size?: string;
   ta?: React.CSSProperties['textAlign'];
+  /** Lines shown while collapsed. */
+  lines?: number;
+  dimmed?: boolean;
+  style?: CSSProperties;
 }
 
 export default function ExpandableText({
   children,
   size = 'sm',
   ta,
+  lines = 2,
+  dimmed = true,
+  style,
 }: ExpandableTextProps) {
   const [expanded, setExpanded] = useState(false);
   const [isClamped, setIsClamped] = useState(false);
@@ -21,16 +28,17 @@ export default function ExpandableText({
     if (!expanded && ref.current) {
       setIsClamped(ref.current.scrollHeight > ref.current.clientHeight);
     }
-  }, [children, expanded]);
+  }, [children, expanded, lines]);
 
   return (
     <Stack gap={2}>
       <Text
         ref={ref}
         size={size}
-        c="dimmed"
-        lineClamp={expanded ? undefined : 2}
+        c={dimmed ? 'dimmed' : undefined}
+        lineClamp={expanded ? undefined : lines}
         ta={ta}
+        style={style}
       >
         {children}
       </Text>
