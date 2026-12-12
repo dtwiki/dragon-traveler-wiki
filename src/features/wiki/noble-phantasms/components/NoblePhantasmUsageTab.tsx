@@ -11,6 +11,7 @@ import { ViewModeLoading } from '@/components/layout/PageLoadingSkeleton';
 import CharacterTag from '@/features/characters/components/CharacterTag';
 import { getMinWidthStyle } from '@/constants/styles';
 import { IMAGE_SIZE } from '@/constants/ui';
+import RegionBadges from '@/components/ui/RegionBadges';
 import SafeImage from '@/components/ui/SafeImage';
 import SortableTh from '@/components/ui/SortableTh';
 import NoResultsSuggestions from '@/components/ui/NoResultsSuggestions';
@@ -203,6 +204,12 @@ export default function NoblePhantasmUsageTab({
                           </Table.Td>
                           <EntityTableLinkCell
                             to={`/noble-phantasms/${item.slug}`}
+                            accessory={
+                              <RegionBadges
+                                isGlobal={item.is_global}
+                                machineTranslated={item.machine_translated}
+                              />
+                            }
                           >
                             {item.name}
                           </EntityTableLinkCell>

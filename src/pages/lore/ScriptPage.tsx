@@ -2,7 +2,9 @@ import DetailPageHero from '@/components/common/DetailPageHero';
 import DetailPageNavigation from '@/components/common/DetailPageNavigation';
 import DetailPageTitle from '@/components/common/DetailPageTitle';
 import { DetailPageLoading } from '@/components/layout/PageLoadingSkeleton';
+import TwOnlyNotice from '@/components/common/TwOnlyNotice';
 import EntityNotFound from '@/components/ui/EntityNotFound';
+import RegionBadges from '@/components/ui/RegionBadges';
 import PageFetchError from '@/components/ui/PageFetchError';
 import { StaticSurface } from '@/components/ui/Surface';
 import { PAGE_WIDTH } from '@/constants/ui';
@@ -37,14 +39,16 @@ export default function LoreScriptPage() {
     () => scripts.data.find((entry) => entry.slug === slug),
     [scripts.data, slug],
   );
-  const sources = useMemo(
-    () =>
-      scriptSources(chapters.data, dates.data).map((source) => ({
-        ...source,
-        slug: source.script,
-      })),
-    [chapters.data, dates.data],
-  );
+  const sources = useMemo(() => {
+    const scriptBySlug = new Map(
+      scripts.data.map((entry) => [entry.slug, entry]),
+    );
+    return scriptSources(chapters.data, dates.data).map((source) => ({
+      ...source,
+      slug: source.script,
+      is_global: scriptBySlug.get(source.script)?.is_global,
+    }));
+  }, [scripts.data, chapters.data, dates.data]);
   const source = sources.find((entry) => entry.slug === slug);
   const { previousItem, nextItem } = useAdjacentItems(
     sources,
@@ -117,11 +121,17 @@ export default function LoreScriptPage() {
             {isDate && source?.groupSlug && (
               <CharacterTag slug={source.groupSlug} />
             )}
+            <RegionBadges
+              isGlobal={script.is_global}
+              machineTranslated={script.machine_translated}
+              context="detail"
+            />
           </Group>
         </Stack>
       </DetailPageHero>
 
       <Container size={PAGE_WIDTH.READING} py={{ base: 'lg', sm: 'xl' }}>
+        <TwOnlyNotice isGlobal={script.is_global} subject="This story" />
         <StaticSurface p={{ base: 'md', sm: 'lg' }}>
           <ScriptView key={script.slug} lines={script.lines} />
         </StaticSurface>

@@ -29,6 +29,7 @@ import {
 } from '@/features/wiki/hooks/use-wiki-data';
 import {
   useFilteredPageData,
+  useRegionFiltered,
   useSearchParamFilter,
   useSecondaryTabList,
   useTabParam,
@@ -71,15 +72,16 @@ export default function RelicPage() {
     ];
   }, [relics]);
   const { data: statusEffects } = useStatusEffects();
+  const listedRelics = useRegionFiltered(relics);
   const oracleScrolls = useMemo(() => {
     const bySlug = new Map<string, OracleScrollRef>();
-    for (const relic of relics) {
+    for (const relic of listedRelics) {
       if (relic.oracle_scroll) {
         bySlug.set(relic.oracle_scroll.slug, relic.oracle_scroll);
       }
     }
     return [...bySlug.values()].sort((a, b) => a.name.localeCompare(b.name));
-  }, [relics]);
+  }, [listedRelics]);
   const {
     filters,
     setFilters,
@@ -116,7 +118,7 @@ export default function RelicPage() {
   // Oracle Scrolls tab
   const relicsByOracle = useMemo(() => {
     const map = new Map<string, Relic[]>();
-    for (const relic of relics) {
+    for (const relic of listedRelics) {
       const slug = relic.oracle_scroll?.slug;
       if (!slug) continue;
       const list = map.get(slug) ?? [];
@@ -133,7 +135,7 @@ export default function RelicPage() {
       });
     }
     return map;
-  }, [relics]);
+  }, [listedRelics]);
 
   const oracleSearchFn = useCallback(
     (scroll: OracleScrollRef, query: string) => {

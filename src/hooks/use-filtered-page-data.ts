@@ -1,4 +1,6 @@
-import { useMemo } from 'react';
+import { useContext, useMemo } from 'react';
+import { RegionContext } from '@/contexts/region';
+import { filterByRegion, type RegionScoped } from '@/utils/region';
 import type { ViewMode } from './use-filters';
 import {
   countActiveFilters,
@@ -74,12 +76,13 @@ export function useFilteredPageData<T, F extends object>(
     storageKey: pageSizeStorageKey,
   });
 
+  const { regionMode } = useContext(RegionContext);
   const filtered = useMemo(
     () =>
-      data
+      filterByRegion(data as (T & RegionScoped)[], regionMode)
         .filter((item) => filterFn(item, filters))
         .sort((a, b) => sortFn(a, b, sortCol, sortDir)),
-    [data, filters, sortCol, sortDir, filterFn, sortFn],
+    [data, regionMode, filters, sortCol, sortDir, filterFn, sortFn],
   );
 
   const { page, setPage, totalPages, offset } = usePagination(

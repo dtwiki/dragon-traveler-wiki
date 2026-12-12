@@ -14,6 +14,7 @@ import EntityNotFound from '@/components/ui/EntityNotFound';
 import FactionTag from '@/components/ui/FactionTag';
 import PageFetchError from '@/components/ui/PageFetchError';
 import RegionBadges from '@/components/ui/RegionBadges';
+import TwOnlyNotice from '@/components/common/TwOnlyNotice';
 import ResourceBadge from '@/components/ui/ResourceBadge';
 import SafeImage from '@/components/ui/SafeImage';
 import { StaticSurface } from '@/components/ui/Surface';
@@ -225,6 +226,7 @@ export default function BossDetailPage() {
       </DetailPageHero>
 
       <Container size={PAGE_WIDTH.READING} py={{ base: 'lg', sm: 'xl' }}>
+        <TwOnlyNotice isGlobal={boss.is_global} subject="This boss" />
         <Stack gap="lg">
           {hasArt && (
             <SafeImage

@@ -1,6 +1,7 @@
 import { getLoreChapterIcon, getLoreIllustration } from '@/assets';
 import ListPageShell from '@/components/layout/ListPageShell';
 import { ListPageLoading } from '@/components/layout/PageLoadingSkeleton';
+import RegionBadges from '@/components/ui/RegionBadges';
 import SafeImage from '@/components/ui/SafeImage';
 import { StaticSurface } from '@/components/ui/Surface';
 import { useGradientAccent } from '@/hooks';
@@ -122,6 +123,10 @@ export default function StoryTab({
                             {chapter.release_date}
                           </Badge>
                         )}
+                        <RegionBadges
+                          isGlobal={chapter.is_global}
+                          machineTranslated={chapter.machine_translated}
+                        />
                       </Group>
                     </Accordion.Control>
                     <Accordion.Panel>

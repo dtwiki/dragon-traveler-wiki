@@ -11,6 +11,8 @@ import {
 } from '@/features/characters/utils/character-route';
 import { useCharacters } from '@/features/characters/hooks/use-characters-data';
 import { isCharacterTierEntry } from '@/features/tier-list/types';
+import { useRegionFilter } from '@/hooks/use-region-filter';
+import { isTwOnly } from '@/utils/region';
 import styles from '@/features/home/styles/marquee.module.css';
 import { Badge, Box, Group, Skeleton, Stack, Text } from '@mantine/core';
 import { useContext } from 'react';
@@ -18,6 +20,7 @@ import { useContext } from 'react';
 export default function FeaturedCharactersMarquee() {
   const { selectedTierList, resolving } = useContext(TierListReferenceContext);
   const { data: characters, loading: loadingChars } = useCharacters();
+  const { globalOnly } = useRegionFilter();
 
   // With no default and no chosen list the section is omitted, so only show the
   // skeleton while a reference may still turn up.
@@ -63,16 +66,19 @@ export default function FeaturedCharactersMarquee() {
     .filter(isCharacterTierEntry)
     .filter((entry) => topTierNames.includes(entry.tier));
 
-  if (topEntries.length === 0) return null;
+  const featured = topEntries.flatMap((entry) => {
+    const char = resolveCharacterByNameAndQuality(
+      entry.character_slug,
+      entry.character_quality,
+      charMap,
+      characterByIdentity,
+    );
+    return globalOnly && isTwOnly(char) ? [] : [{ entry, char }];
+  });
+  if (featured.length === 0) return null;
 
   const renderCharacters = (keyPrefix: string) =>
-    topEntries.map((entry) => {
-      const char = resolveCharacterByNameAndQuality(
-        entry.character_slug,
-        entry.character_quality,
-        charMap,
-        characterByIdentity,
-      );
+    featured.map(({ entry, char }) => {
       const resolvedName = char?.name ?? entry.character_slug;
       return (
         <Stack
@@ -99,7 +105,7 @@ export default function FeaturedCharactersMarquee() {
       );
     });
 
-  const duration = Math.max(topEntries.length * 3, 12);
+  const duration = Math.max(featured.length * 3, 12);
 
   const tierListMeta = [
     tierList.name,

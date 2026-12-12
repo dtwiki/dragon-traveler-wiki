@@ -27,6 +27,7 @@ import {
 } from '@mantine/core';
 import { useMemo } from 'react';
 import { Link } from 'react-router';
+import { useRegionFiltered } from '@/hooks/use-region-filter';
 
 const WEATHER_ICON_SIZE = 48;
 const STATUS_COLOR: Record<SeasonStatus, string> = {
@@ -167,6 +168,8 @@ export default function TemporalRiftPage() {
   const weather = useRiftWeather();
   const seasons = useRiftSeasons();
   const scrolls = useOracleScrolls();
+  const listedWeather = useRegionFiltered(weather.data);
+  const listedSeasons = useRegionFiltered(seasons.data);
   return (
     <TabbedDataPage
       title="Temporal Rift"
@@ -180,7 +183,7 @@ export default function TemporalRiftPage() {
           source: weather,
           errorTitle: 'Could not load the Temporal Rift weather',
           emptyMessage: 'No Temporal Rift weather data available yet.',
-          content: <WeatherTab weather={weather.data} />,
+          content: <WeatherTab weather={listedWeather} />,
         },
         {
           value: 'seasons',
@@ -189,7 +192,9 @@ export default function TemporalRiftPage() {
           source: seasons,
           errorTitle: 'Could not load the Temporal Rift seasons',
           emptyMessage: 'No Temporal Rift season data available yet.',
-          content: <SeasonsTab seasons={seasons.data} scrolls={scrolls.data} />,
+          content: (
+            <SeasonsTab seasons={listedSeasons} scrolls={scrolls.data} />
+          ),
         },
       ]}
     />

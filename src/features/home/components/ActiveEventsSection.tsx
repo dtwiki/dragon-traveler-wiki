@@ -5,6 +5,7 @@ import EventBanner from '@/features/wiki/events/components/EventBanner';
 import EventCharacterAvatars from '@/features/wiki/events/components/EventCharacterAvatars';
 import { EventCardsLoading } from '@/components/layout/PageLoadingSkeleton';
 import { useEvents } from '@/features/wiki/hooks/use-wiki-data';
+import { useRegionFiltered } from '@/hooks/use-region-filter';
 import { useGradientAccent } from '@/hooks';
 import type { GameEvent } from '@/features/wiki/events/types';
 import { getEventTypeColor, isGameEventActive } from '@/utils/event-utils';
@@ -15,13 +16,14 @@ import HomeSectionError from './HomeSectionError';
 export default function ActiveEventsSection() {
   const { accent } = useGradientAccent();
   const { data: events, loading, error, retry } = useEvents();
+  const listedEvents = useRegionFiltered(events);
 
   const activeEvents = useMemo<GameEvent[]>(() => {
-    return events
+    return listedEvents
       .filter(isGameEventActive)
       .sort((a, b) => (b.start_date ?? '').localeCompare(a.start_date ?? ''))
       .slice(0, 3);
-  }, [events]);
+  }, [listedEvents]);
 
   if (loading) {
     return <EventCardsLoading cards={3} bannerHeight={130} spacing="sm" />;

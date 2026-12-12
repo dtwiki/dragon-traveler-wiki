@@ -12,7 +12,8 @@ import { useCharacters } from '@/features/characters/hooks/use-characters-data';
 import { useCharacterListData } from '@/features/characters/hooks/use-character-list-data';
 import { useNewCharacters } from '@/features/characters/hooks/use-new-characters';
 import { useUpdatedCharacters } from '@/features/characters/hooks/use-updated-characters';
-import { useGradientAccent, useIsMobile } from '@/hooks';
+import RegionNote from '@/components/common/RegionNote';
+import { useGradientAccent, useIsMobile, useRegionFiltered } from '@/hooks';
 import { getLatestTimestamp } from '@/utils';
 import {
   ActionIcon,
@@ -36,7 +37,8 @@ export default function Characters() {
     [characters],
   );
 
-  const listData = useCharacterListData(characters);
+  const listedCharacters = useRegionFiltered(characters);
+  const listData = useCharacterListData(listedCharacters);
   const newCharacterKeys = useNewCharacters();
   const updatedCharacterKeys = useUpdatedCharacters(newCharacterKeys);
   const isMobile = useIsMobile();
@@ -83,7 +85,7 @@ export default function Characters() {
         {characterTrackingEnabled && (
           <CharacterOwnershipManager
             characters={listData.filteredAndSorted}
-            totalCharacters={characters.length}
+            totalCharacters={listedCharacters.length}
             activeFilterCount={listData.activeFilterCount}
             opened={managerOpened}
             onClose={closeManager}
@@ -103,6 +105,7 @@ export default function Characters() {
             <CharacterListLoading viewMode={listData.viewMode} />
           }
         >
+          <RegionNote items={characters} noun="characters" />
           <CharacterList
             data={listData}
             newCharacterKeys={newCharacterKeys}

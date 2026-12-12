@@ -43,3 +43,6 @@ export type { TierListReferenceContextValue } from './tier-list-reference-contex
 export { UiOpacityContext } from './ui-opacity';
 export type { UiOpacityContextValue } from './ui-opacity';
 export { UiOpacityProvider } from './ui-opacity-context';
+export { RegionContext } from './region';
+export type { RegionContextValue } from './region';
+export { RegionProvider } from './region-context';

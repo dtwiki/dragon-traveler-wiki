@@ -1,5 +1,6 @@
 ﻿import SafeImage from '@/components/ui/SafeImage';
 import RegionBadges from '@/components/ui/RegionBadges';
+import TwOnlyNotice from '@/components/common/TwOnlyNotice';
 import { getArtifactIcon } from '@/assets';
 import ChangeHistory from '@/components/common/ChangeHistory';
 import DetailPageHero from '@/components/common/DetailPageHero';
@@ -209,6 +210,7 @@ export default function ArtifactPage() {
       </DetailPageHero>
 
       <Container size={PAGE_WIDTH.WIDE} py={{ base: 'lg', sm: 'xl' }}>
+        <TwOnlyNotice isGlobal={artifact.is_global} subject="This artifact" />
         <SectionJumpNav sections={jumpSections} hiddenFrom="md" />
         <ErrorBoundary
           scope="section"

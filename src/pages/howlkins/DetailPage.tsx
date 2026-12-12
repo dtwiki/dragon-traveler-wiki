@@ -1,5 +1,6 @@
 ﻿import ChangeHistory from '@/components/common/ChangeHistory';
 import RegionBadges from '@/components/ui/RegionBadges';
+import TwOnlyNotice from '@/components/common/TwOnlyNotice';
 import DetailPageHero from '@/components/common/DetailPageHero';
 import DetailPageNavigation from '@/components/common/DetailPageNavigation';
 import DetailPageTitle from '@/components/common/DetailPageTitle';
@@ -145,6 +146,10 @@ export default function GoldenAllianceDetailPage() {
       </DetailPageHero>
 
       <Container size={PAGE_WIDTH.WIDE} py={{ base: 'lg', sm: 'xl' }}>
+        <TwOnlyNotice
+          isGlobal={alliance.is_global}
+          subject="This golden alliance"
+        />
         <ErrorBoundary
           scope="section"
           name="golden alliance details"

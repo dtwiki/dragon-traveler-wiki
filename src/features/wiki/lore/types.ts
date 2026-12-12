@@ -84,4 +84,5 @@ export interface LoreSearchItem {
   slug: string;
   name: string;
   description: string;
+  is_global?: boolean;
 }

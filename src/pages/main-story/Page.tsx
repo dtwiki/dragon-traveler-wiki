@@ -26,6 +26,7 @@ import {
 } from '@mantine/core';
 import { useMemo, useState } from 'react';
 import { IoSearch } from 'react-icons/io5';
+import { useRegionFiltered } from '@/hooks/use-region-filter';
 
 function ChapterCard({ chapter }: { chapter: MainStoryChapter }) {
   const stories = chapter.stages.filter((stage) => stage.story).length;
@@ -60,7 +61,8 @@ function ChapterCard({ chapter }: { chapter: MainStoryChapter }) {
 }
 
 export default function MainStoryPage() {
-  const { data: chapters, loading, error, retry } = useMainStory();
+  const { data: allChapters, loading, error, retry } = useMainStory();
+  const chapters = useRegionFiltered(allChapters);
   const [search, setSearch] = useState('');
   useSearchParamText(setSearch);
 

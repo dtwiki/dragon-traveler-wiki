@@ -48,6 +48,7 @@ import {
   Title,
 } from '@mantine/core';
 import { useMemo, useState } from 'react';
+import { useRegionFiltered } from '@/hooks/use-region-filter';
 
 const FATE_ICON_SIZE = 28;
 
@@ -310,6 +311,7 @@ function TrialsContent({ trials }: { trials: Trial[] }) {
 
 export default function TrialsPage() {
   const trials = useTrials();
+  const listedTrials = useRegionFiltered(trials.data);
   const mostRecentUpdate = useMemo(
     () => getLatestTimestamp(trials.data),
     [trials.data],
@@ -336,7 +338,7 @@ export default function TrialsPage() {
           emptyMessage="No trial data available yet."
           loadingFallback={<CardGridLoading cardHeight={110} />}
         >
-          <TrialsContent trials={trials.data} />
+          <TrialsContent trials={listedTrials} />
         </ListPageShell>
       </Stack>
     </Container>

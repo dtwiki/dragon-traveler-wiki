@@ -9,6 +9,7 @@ import {
   GradientThemeProvider,
   LocaleProvider,
   NavLayoutProvider,
+  RegionProvider,
   ResourcesProvider,
   TierListReferenceProvider,
   UiOpacityProvider,
@@ -18,24 +19,26 @@ export default function AppProviders({ children }: { children: ReactNode }) {
   return (
     <CommunityAuthProvider>
       <LocaleProvider>
-        <LegacySlugStorageMigration />
-        <ResourcesProvider>
-          <TierListReferenceProvider>
-            <GradientThemeProvider>
-              <UiOpacityProvider>
-                <FavoriteIllustrationsProvider>
-                  <BannerProvider>
-                    <CharacterSkinProvider>
-                      <CharacterOwnershipProvider>
-                        <NavLayoutProvider>{children}</NavLayoutProvider>
-                      </CharacterOwnershipProvider>
-                    </CharacterSkinProvider>
-                  </BannerProvider>
-                </FavoriteIllustrationsProvider>
-              </UiOpacityProvider>
-            </GradientThemeProvider>
-          </TierListReferenceProvider>
-        </ResourcesProvider>
+        <RegionProvider>
+          <LegacySlugStorageMigration />
+          <ResourcesProvider>
+            <TierListReferenceProvider>
+              <GradientThemeProvider>
+                <UiOpacityProvider>
+                  <FavoriteIllustrationsProvider>
+                    <BannerProvider>
+                      <CharacterSkinProvider>
+                        <CharacterOwnershipProvider>
+                          <NavLayoutProvider>{children}</NavLayoutProvider>
+                        </CharacterOwnershipProvider>
+                      </CharacterSkinProvider>
+                    </BannerProvider>
+                  </FavoriteIllustrationsProvider>
+                </UiOpacityProvider>
+              </GradientThemeProvider>
+            </TierListReferenceProvider>
+          </ResourcesProvider>
+        </RegionProvider>
       </LocaleProvider>
     </CommunityAuthProvider>
   );

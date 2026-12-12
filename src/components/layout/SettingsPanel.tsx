@@ -10,6 +10,7 @@ import {
   CharacterOwnershipContext,
   CharacterSkinContext,
   LocaleContext,
+  RegionContext,
   TierListReferenceContext,
   getSavedTierListKey,
   UiOpacityContext,
@@ -56,6 +57,7 @@ import { useDisclosure } from '@mantine/hooks';
 import { useContext, useEffect, useMemo, useState } from 'react';
 import { IoDownload, IoFolderOpen, IoSettingsOutline } from 'react-icons/io5';
 import { showErrorToast } from '@/utils/toast';
+import { parseRegionMode, REGION_MODE_OPTIONS } from '@/utils/region';
 
 export default function SettingsPanel({
   initiallyOpened = false,
@@ -123,6 +125,7 @@ export default function SettingsPanel({
   } = useContext(CharacterOwnershipContext);
   const { locale, setLocale } = useContext(LocaleContext);
   const { skinsEnabled, setSkinsEnabled } = useContext(CharacterSkinContext);
+  const { regionMode, setRegionMode } = useContext(RegionContext);
 
   useEffect(() => {
     if (isMobile || !opened) return;
@@ -246,6 +249,27 @@ export default function SettingsPanel({
           <Text size="xs" c="dimmed">
             Changes which localized data files are loaded. Reload the page after
             switching.
+          </Text>
+        </Stack>
+      </Paper>
+
+      <Paper p="sm" radius="md" withBorder>
+        <Stack gap="xs">
+          <Text size="sm" fw={600}>
+            Server content
+          </Text>
+          <SegmentedControl
+            fullWidth
+            size={controlSize}
+            value={regionMode}
+            onChange={(value) => setRegionMode(parseRegionMode(value))}
+            data={REGION_MODE_OPTIONS}
+            aria-label="Select which server's content to list"
+          />
+          <Text size="xs" c="dimmed">
+            Entries marked TW / CN are only released on the TW/CN server so far.
+            Global only hides them from lists, search and counts; their pages
+            still open from direct links.
           </Text>
         </Stack>
       </Paper>

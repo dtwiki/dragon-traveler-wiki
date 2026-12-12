@@ -1,5 +1,6 @@
 ﻿import { getOracleScrollVideo } from '@/assets';
 import RegionBadges from '@/components/ui/RegionBadges';
+import TwOnlyNotice from '@/components/common/TwOnlyNotice';
 import ChangeHistory from '@/components/common/ChangeHistory';
 import DetailPageHero from '@/components/common/DetailPageHero';
 import DetailPageNavigation from '@/components/common/DetailPageNavigation';
@@ -271,6 +272,10 @@ export default function OracleScrollPage() {
       )}
 
       <Container size={PAGE_WIDTH.WIDE} py={{ base: 'lg', sm: 'xl' }}>
+        <TwOnlyNotice
+          isGlobal={!scrollRelics.every((relic) => relic.is_global === false)}
+          subject="This oracle scroll"
+        />
         <SectionJumpNav sections={jumpSections} hiddenFrom="md" />
         <ErrorBoundary
           scope="section"
