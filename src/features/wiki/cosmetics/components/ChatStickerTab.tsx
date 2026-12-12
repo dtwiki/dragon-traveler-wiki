@@ -1,21 +1,15 @@
 import { getChatStickerImage } from '@/assets';
+import EntityFilter from '@/components/common/EntityFilter';
+import FilteredListShell from '@/components/layout/FilteredListShell';
 import ListPageShell from '@/components/layout/ListPageShell';
 import { CardGridLoading } from '@/components/layout/PageLoadingSkeleton';
 import RegionBadges from '@/components/ui/RegionBadges';
 import SafeImage from '@/components/ui/SafeImage';
 import { StaticSurface } from '@/components/ui/Surface';
+import { useChipFilters } from '@/hooks';
 import { useSearchParamText } from '@/hooks/use-search-param-filter';
-import {
-  Group,
-  SegmentedControl,
-  SimpleGrid,
-  Stack,
-  Text,
-  TextInput,
-  Title,
-} from '@mantine/core';
+import { SimpleGrid, Stack, Text, Title } from '@mantine/core';
 import { useMemo, useState } from 'react';
-import { IoSearch } from 'react-icons/io5';
 import type { ChatSticker, ChatStickerKind } from '../types';
 import {
   CHAT_STICKER_KIND_LABEL,
@@ -23,7 +17,15 @@ import {
   filterChatStickers,
 } from '../utils';
 
-const ALL = 'all';
+const FILTER_KEYS = ['kinds'] as const;
+const FILTER_GROUPS = [
+  {
+    key: 'kinds',
+    label: 'Kind',
+    options: [...CHAT_STICKER_KIND_ORDER],
+    labelFn: (kind: string) => CHAT_STICKER_KIND_LABEL[kind as ChatStickerKind],
+  },
+];
 
 /** Stickers are 256 px art and emoji 90 px, so each gets its own grid. */
 const KIND_LAYOUT: Record<
@@ -48,20 +50,18 @@ export default function ChatStickerTab({
   onRetry,
 }: ChatStickerTabProps) {
   const [search, setSearch] = useState('');
-  const [kind, setKind] = useState<ChatStickerKind | typeof ALL>(ALL);
+  const filters = useChipFilters(FILTER_KEYS);
+  const kinds = filters.selected.kinds as ChatStickerKind[];
   useSearchParamText(setSearch);
 
-  const groups = useMemo(() => {
-    const matches = filterChatStickers(
-      items,
-      search,
-      kind === ALL ? null : kind,
-    );
-    return CHAT_STICKER_KIND_ORDER.map((value) => ({
-      kind: value,
-      items: matches.filter((item) => item.kind === value),
-    })).filter((group) => group.items.length > 0);
-  }, [items, search, kind]);
+  const matches = useMemo(
+    () => filterChatStickers(items, search, kinds),
+    [items, search, kinds],
+  );
+  const groups = CHAT_STICKER_KIND_ORDER.map((value) => ({
+    kind: value,
+    items: matches.filter((item) => item.kind === value),
+  })).filter((group) => group.items.length > 0);
 
   return (
     <ListPageShell
@@ -73,32 +73,28 @@ export default function ChatStickerTab({
       emptyMessage="No chat sticker data available yet."
       loadingFallback={<CardGridLoading cardHeight={160} />}
     >
-      <Stack gap="lg">
-        <Group gap="sm" wrap="wrap">
-          <TextInput
-            placeholder="Search chat stickers..."
-            leftSection={<IoSearch />}
-            value={search}
-            onChange={(event) => setSearch(event.currentTarget.value)}
-            style={{ flex: 1, minWidth: 220 }}
+      <FilteredListShell
+        count={matches.length}
+        noun="chat sticker"
+        search={search}
+        onSearchChange={setSearch}
+        searchPlaceholder="Search chat stickers..."
+        filterContent={
+          <EntityFilter
+            groups={FILTER_GROUPS}
+            selected={filters.selected}
+            onChange={filters.setGroup}
+            onClear={filters.reset}
           />
-          <SegmentedControl
-            value={kind}
-            onChange={(value) => setKind(value as ChatStickerKind | typeof ALL)}
-            data={[
-              { value: ALL, label: 'All' },
-              ...CHAT_STICKER_KIND_ORDER.map((value) => ({
-                value,
-                label: CHAT_STICKER_KIND_LABEL[value],
-              })),
-            ]}
-          />
-        </Group>
-        {groups.length === 0 && (
-          <Text c="dimmed" ta="center" py="xl">
-            No chat stickers match.
-          </Text>
-        )}
+        }
+        filterCount={filters.filterCount}
+        filterOpen={filters.filterOpen}
+        onFilterToggle={filters.toggleFilter}
+        onResetFilters={() => {
+          filters.reset();
+          setSearch('');
+        }}
+      >
         {groups.map((group) => {
           const { size, cols } = KIND_LAYOUT[group.kind];
           return (
@@ -132,7 +128,7 @@ export default function ChatStickerTab({
             </Stack>
           );
         })}
-      </Stack>
+      </FilteredListShell>
     </ListPageShell>
   );
 }

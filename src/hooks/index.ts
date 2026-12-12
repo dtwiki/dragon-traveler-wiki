@@ -6,6 +6,7 @@ export { useDarkMode } from './use-dark-mode';
 export { useDataFetch } from './use-data-fetch';
 export { useEntityPageTitle } from './use-entity-page-title';
 export { useAssetManifest } from './use-asset-manifest';
+export { useChipFilters } from './use-chip-filters';
 export { useFilteredPageData } from './use-filtered-page-data';
 export {
   countActiveFilters,

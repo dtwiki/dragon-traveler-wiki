@@ -9,7 +9,7 @@ import SafeVideo from '@/components/ui/SafeVideo';
 import { getOracleScrollVideo, getRelicIcon } from '@/assets';
 import ListPageShell from '@/components/layout/ListPageShell';
 import { CardGridLoading } from '@/components/layout/PageLoadingSkeleton';
-import SearchableGridPanel from '@/components/layout/SearchableGridPanel';
+import FilteredListShell from '@/components/layout/FilteredListShell';
 import { LINK_BLOCK_RESET_STYLE } from '@/constants/styles';
 import RelicTypeTag from '@/features/wiki/relics/components/RelicTypeTag';
 import type { OracleScrollRef, Relic } from '@/features/wiki/relics/types';
@@ -106,18 +106,18 @@ export default function OracleScrollsTab({
       emptyMessage="No oracle scroll data available yet."
       loadingFallback={<CardGridLoading cardHeight={160} showPagination />}
     >
-      <SearchableGridPanel
+      <FilteredListShell
+        count={filtered.length}
+        noun="oracle scroll"
         search={search}
         onSearchChange={onSearchChange}
         searchPlaceholder="Search by oracle scroll or relic name..."
-        hasResults={filtered.length > 0}
-        noResultsTitle="No oracle scrolls found"
-        noResultsMessage="No oracle scrolls match the search."
-        onResetSearch={() => onSearchChange('')}
-        currentPage={page}
+        emptyMessage="No oracle scrolls match the search."
+        onResetFilters={() => onSearchChange('')}
+        resetLabel="Clear search"
+        page={page}
         totalPages={totalPages}
         onPageChange={onPageChange}
-        totalItems={filtered.length}
         pageSize={pageSize}
         pageSizeOptions={pageSizeOptions}
         onPageSizeChange={onPageSizeChange}
@@ -206,7 +206,7 @@ export default function OracleScrollsTab({
             );
           })}
         </SimpleGrid>
-      </SearchableGridPanel>
+      </FilteredListShell>
     </ListPageShell>
   );
 }

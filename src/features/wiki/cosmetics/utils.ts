@@ -1,4 +1,5 @@
 import type { Quality } from '../../../types/quality.ts';
+import { matchesChips } from '../../../utils/chip-filters.ts';
 import { compareQuality } from '../../../utils/quality.ts';
 import type {
   AvatarKind,
@@ -119,12 +120,12 @@ export const CHAT_STICKER_KIND_LABEL: Record<ChatStickerKind, string> = {
 export function filterChatStickers(
   items: readonly ChatSticker[],
   search: string,
-  kind: ChatStickerKind | null,
+  kinds: readonly ChatStickerKind[],
 ): ChatSticker[] {
   const query = search.trim().toLocaleLowerCase();
   return items.filter(
     (item) =>
-      (kind === null || item.kind === kind) &&
+      matchesChips(kinds, item.kind) &&
       (!query || item.name.toLocaleLowerCase().includes(query)),
   );
 }

@@ -8,41 +8,76 @@ import { type ReactNode, type Ref } from 'react';
 import { pluralize } from '@/utils/string';
 import FilterPopoverButton from './FilterPopoverButton';
 
-interface FilterToolbarProps {
+export type ToolbarViewProps =
+  | { viewMode: ViewMode; onViewModeChange: (mode: ViewMode) => void }
+  | { viewMode?: undefined; onViewModeChange?: undefined };
+
+/** A Filters button and its panel; leave out for lists without filters. */
+export type ToolbarFilterProps =
+  | {
+      filterContent: ReactNode;
+      filterCount: number;
+      filterOpen: boolean;
+      onFilterToggle: () => void;
+    }
+  | {
+      filterContent?: undefined;
+      filterCount?: undefined;
+      filterOpen?: undefined;
+      onFilterToggle?: undefined;
+    };
+
+export interface ToolbarBaseProps {
   count: number;
   noun: string;
-  viewMode: ViewMode;
-  onViewModeChange: (mode: ViewMode) => void;
-  filterCount: number;
-  filterOpen: boolean;
-  onFilterToggle: () => void;
+  /** For nouns `pluralize` gets wrong, such as "entry". */
+  pluralNoun?: string;
+  /** Shown after the count, e.g. what the numbers are based on. */
+  countDetail?: ReactNode;
   /** Shows a name search in the toolbar instead of inside the filter panel. */
   search?: string;
   onSearchChange?: (value: string) => void;
   searchPlaceholder?: string;
-  children: ReactNode;
-  ref?: Ref<HTMLDivElement>;
+  /** Extra buttons after the view toggle and filters, such as bulk actions. */
+  actions?: ReactNode;
 }
+
+type FilterToolbarProps = ToolbarBaseProps &
+  ToolbarViewProps &
+  ToolbarFilterProps & { ref?: Ref<HTMLDivElement> };
 
 /** Where the toolbar sticks on phones, below the app header. */
 export const FILTER_TOOLBAR_STICKY_TOP =
   'calc(var(--app-shell-header-offset, 0px) + var(--mantine-spacing-xs))';
 
+function formatListCount(
+  count: number,
+  noun: string,
+  pluralNoun = pluralize(noun),
+): string {
+  return `${count} ${count === 1 ? noun : pluralNoun}`;
+}
+
 export default function FilterToolbar({
   count,
   noun,
+  pluralNoun,
+  countDetail,
   viewMode,
   onViewModeChange,
+  filterContent,
   filterCount,
   filterOpen,
   onFilterToggle,
   search,
   onSearchChange,
   searchPlaceholder = 'Search by name...',
-  children,
+  actions,
   ref,
 }: FilterToolbarProps) {
   const isMobile = useIsMobile();
+  const hasButtons =
+    viewMode !== undefined || onFilterToggle !== undefined || !!actions;
 
   return (
     <Box
@@ -62,8 +97,14 @@ export default function FilterToolbar({
       }
     >
       <Group justify="space-between" align="center" wrap="wrap" gap="xs">
-        <Text size="sm" c="dimmed">
-          {count} {count === 1 ? noun : pluralize(noun)}
+        <Text
+          size="sm"
+          c="dimmed"
+          // Phones: a long count wraps instead of pushing the buttons down.
+          style={isMobile ? { flex: '1 1 0', minWidth: 0 } : undefined}
+        >
+          {formatListCount(count, noun, pluralNoun)}
+          {countDetail}
         </Text>
         {onSearchChange && (
           <FilterSearchInput
@@ -89,16 +130,23 @@ export default function FilterToolbar({
             }
           />
         )}
-        <Group gap="xs">
-          <ViewToggle viewMode={viewMode} onChange={onViewModeChange} />
-          <FilterPopoverButton
-            filterCount={filterCount}
-            filterOpen={filterOpen}
-            onFilterToggle={onFilterToggle}
-          >
-            {children}
-          </FilterPopoverButton>
-        </Group>
+        {hasButtons && (
+          <Group gap="xs" wrap="nowrap">
+            {viewMode !== undefined && (
+              <ViewToggle viewMode={viewMode} onChange={onViewModeChange} />
+            )}
+            {onFilterToggle && (
+              <FilterPopoverButton
+                filterCount={filterCount}
+                filterOpen={filterOpen}
+                onFilterToggle={onFilterToggle}
+              >
+                {filterContent}
+              </FilterPopoverButton>
+            )}
+            {actions}
+          </Group>
+        )}
       </Group>
     </Box>
   );

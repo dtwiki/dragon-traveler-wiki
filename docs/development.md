@@ -248,8 +248,8 @@ Page titles use `ListPageHeader` (title, optional `description`, timestamp, and 
 
 Most list pages use one of two layout shells:
 
-- **`ListPageShell`** — handles loading, errors (`DataFetchError` with retry), and empty data (`EmptyState`); callers provide a page-appropriate `loadingFallback`
-- **`FilteredListShell`** — list with a toolbar (count, view toggle, filter popover), grid/table content, empty state, and pagination; powered by `useFilteredPageData`
+- **`ListPageShell`** — handles loading, errors (`DataFetchError` with retry), and empty data (`EmptyState`); callers provide a page-appropriate `loadingFallback`. With `panel` it puts content that has no toolbar in the shared `ListPanel`
+- **`FilteredListShell`** — the one list toolbar pattern: a `ListPanel` with the toolbar (count, search, optional view toggle, filter popover and extra actions), the results, a no-results state, and pagination. Lists with a grid/table toggle pass `viewMode`, `gridContent` and `tableContent`; others pass `children`. Pages using `useFilteredPageData` feed it directly; simpler pages keep single-purpose choices as chip groups in the filter popover with `useChipFilters` (empty group = everything) rather than segmented controls beside the search, so the toolbar stays one row on phones
 
 Pages whose `?tab=` tabs each show one data file (Affection, Oaths, Runestones, Temporal Rift, Wyrm Progression) use **`TabbedDataPage`**: it renders the header with the active tab's last-updated time and export, and wraps each tab in `ListPageShell`.
 

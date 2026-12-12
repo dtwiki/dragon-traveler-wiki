@@ -170,6 +170,7 @@ export default function TemporalRiftPage() {
           source: weather,
           errorTitle: 'Could not load the Temporal Rift weather',
           emptyMessage: 'No Temporal Rift weather data available yet.',
+          panel: true,
           content: <WeatherTab weather={listedWeather} />,
         },
         {

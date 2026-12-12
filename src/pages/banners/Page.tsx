@@ -1,3 +1,5 @@
+import EntityFilter from '@/components/common/EntityFilter';
+import FilteredListShell from '@/components/layout/FilteredListShell';
 import ListPageHeader from '@/components/layout/ListPageHeader';
 import ListPageShell from '@/components/layout/ListPageShell';
 import { CardGridLoading } from '@/components/layout/PageLoadingSkeleton';
@@ -18,60 +20,64 @@ import {
 } from '@/features/wiki/banners/utils';
 import { useBanners, useWyrmspells } from '@/features/wiki/hooks/use-wiki-data';
 import { matchesLoreSearch } from '@/features/wiki/lore/utils';
+import { useChipFilters } from '@/hooks';
 import { useSearchParamText } from '@/hooks/use-search-param-filter';
 import { getLatestTimestamp } from '@/utils';
+import { matchesChips } from '@/utils/chip-filters';
 import {
   SCHEDULE_STATUSES,
   SCHEDULE_STATUS_LABEL,
   type ScheduleStatus,
 } from '@/utils/schedule-status';
-import {
-  Container,
-  Group,
-  SegmentedControl,
-  SimpleGrid,
-  Stack,
-  Text,
-  TextInput,
-  Title,
-} from '@mantine/core';
+import { Container, Group, SimpleGrid, Stack, Title } from '@mantine/core';
 import { useMemo, useState } from 'react';
-import { IoSearch } from 'react-icons/io5';
 
-const ALL = 'all';
+const FILTER_KEYS = ['kinds', 'statuses'] as const;
+const FILTER_GROUPS = [
+  {
+    key: 'kinds',
+    label: 'Banner',
+    options: [...BANNER_KIND_ORDER],
+    labelFn: (kind: string) => BANNER_KIND_LABEL[kind as BannerKind],
+  },
+  {
+    key: 'statuses',
+    label: 'Status',
+    options: [...SCHEDULE_STATUSES],
+    labelFn: (status: string) =>
+      SCHEDULE_STATUS_LABEL[status as ScheduleStatus],
+  },
+];
 
 export default function BannersPage() {
   const { data: banners, loading, error, retry } = useBanners();
   const { data: characters } = useCharacters();
   const { data: wyrmspells } = useWyrmspells();
   const [search, setSearch] = useState('');
-  const [kind, setKind] = useState<BannerKind | typeof ALL>(ALL);
-  const [status, setStatus] = useState<ScheduleStatus | typeof ALL>(ALL);
+  const filters = useChipFilters(FILTER_KEYS);
+  const { kinds, statuses } = filters.selected;
   useSearchParamText(setSearch);
   const today = todayIso();
 
-  const months = useMemo(() => {
+  const matches = useMemo(() => {
     const characterByIdentity = buildCharacterByIdentityMap(characters);
     const wyrmspellNames = new Map(
       wyrmspells.map((wyrmspell) => [wyrmspell.slug, wyrmspell.name]),
     );
-    return groupBannersByMonth(
-      banners.filter(
-        (banner) =>
-          (kind === ALL || banner.kind === kind) &&
-          (status === ALL || bannerStatus(banner, today) === status) &&
-          matchesLoreSearch(
-            search,
-            banner.name,
-            banner.character_slug &&
-              characterByIdentity.get(banner.character_slug)?.name,
-            ...(banner.wyrmspells ?? []).map((slug) =>
-              wyrmspellNames.get(slug),
-            ),
-          ),
-      ),
+    return banners.filter(
+      (banner) =>
+        matchesChips(kinds, banner.kind) &&
+        matchesChips(statuses, bannerStatus(banner, today)) &&
+        matchesLoreSearch(
+          search,
+          banner.name,
+          banner.character_slug &&
+            characterByIdentity.get(banner.character_slug)?.name,
+          ...(banner.wyrmspells ?? []).map((slug) => wyrmspellNames.get(slug)),
+        ),
     );
-  }, [banners, characters, wyrmspells, kind, status, search, today]);
+  }, [banners, characters, wyrmspells, kinds, statuses, search, today]);
+  const months = groupBannersByMonth(matches);
   const mostRecentUpdate = useMemo(
     () => getLatestTimestamp(banners),
     [banners],
@@ -100,45 +106,28 @@ export default function BannersPage() {
           emptyMessage="No banner data available yet."
           loadingFallback={<CardGridLoading cardHeight={140} />}
         >
-          <Stack gap="lg">
-            <Group gap="sm" wrap="wrap">
-              <TextInput
-                placeholder="Search banners, characters and wyrmspells..."
-                leftSection={<IoSearch />}
-                value={search}
-                onChange={(event) => setSearch(event.currentTarget.value)}
-                style={{ flex: 1, minWidth: 220 }}
+          <FilteredListShell
+            count={matches.length}
+            noun="banner"
+            search={search}
+            onSearchChange={setSearch}
+            searchPlaceholder="Search banners, characters and wyrmspells..."
+            filterContent={
+              <EntityFilter
+                groups={FILTER_GROUPS}
+                selected={filters.selected}
+                onChange={filters.setGroup}
+                onClear={filters.reset}
               />
-              <SegmentedControl
-                value={kind}
-                onChange={(value) => setKind(value as BannerKind | typeof ALL)}
-                data={[
-                  { value: ALL, label: 'All' },
-                  ...BANNER_KIND_ORDER.map((value) => ({
-                    value,
-                    label: BANNER_KIND_LABEL[value],
-                  })),
-                ]}
-              />
-              <SegmentedControl
-                value={status}
-                onChange={(value) =>
-                  setStatus(value as ScheduleStatus | typeof ALL)
-                }
-                data={[
-                  { value: ALL, label: 'Any time' },
-                  ...SCHEDULE_STATUSES.map((value) => ({
-                    value,
-                    label: SCHEDULE_STATUS_LABEL[value],
-                  })),
-                ]}
-              />
-            </Group>
-            {months.length === 0 && (
-              <Text c="dimmed" ta="center" py="xl">
-                No banners match.
-              </Text>
-            )}
+            }
+            filterCount={filters.filterCount}
+            filterOpen={filters.filterOpen}
+            onFilterToggle={filters.toggleFilter}
+            onResetFilters={() => {
+              filters.reset();
+              setSearch('');
+            }}
+          >
             {months.map(({ month, banners: monthBanners }) => (
               <Stack key={month} gap="sm">
                 <Title order={2} size="h3">
@@ -155,7 +144,7 @@ export default function BannersPage() {
                 </SimpleGrid>
               </Stack>
             ))}
-          </Stack>
+          </FilteredListShell>
         </ListPageShell>
       </Stack>
     </Container>

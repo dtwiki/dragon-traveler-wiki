@@ -1,4 +1,5 @@
 import { getLoreChapterIcon, getLoreIllustration } from '@/assets';
+import FilteredListShell from '@/components/layout/FilteredListShell';
 import ListPageShell from '@/components/layout/ListPageShell';
 import { ListPageLoading } from '@/components/layout/PageLoadingSkeleton';
 import RegionBadges from '@/components/ui/RegionBadges';
@@ -14,12 +15,11 @@ import {
   SimpleGrid,
   Stack,
   Text,
-  TextInput,
   Title,
   UnstyledButton,
 } from '@mantine/core';
 import { useState } from 'react';
-import { IoBookOutline, IoSearch } from 'react-icons/io5';
+import { IoBookOutline } from 'react-icons/io5';
 import { Link } from 'react-router';
 import type { LoreChapter, LoreChapterKind, LoreIllustration } from '../types';
 import { CHAPTER_KIND_LABEL, matchesLoreSearch } from '../utils';
@@ -71,18 +71,16 @@ export default function StoryTab({
       hasData={chapters.length > 0}
       emptyMessage="No story data available yet."
     >
-      <Stack gap="lg">
-        <TextInput
-          placeholder="Search chapters and stages..."
-          leftSection={<IoSearch />}
-          value={search}
-          onChange={(event) => onSearchChange(event.currentTarget.value)}
-        />
-        {visible.length === 0 && (
-          <Text c="dimmed" ta="center" py="xl">
-            No chapters match that search.
-          </Text>
-        )}
+      <FilteredListShell
+        count={visible.length}
+        noun="chapter"
+        search={search}
+        onSearchChange={onSearchChange}
+        searchPlaceholder="Search chapters and stages..."
+        emptyMessage="No chapters match the search."
+        onResetFilters={() => onSearchChange('')}
+        resetLabel="Clear search"
+      >
         {KINDS.map((kind) => {
           const group = visible.filter((chapter) => chapter.kind === kind);
           if (group.length === 0) return null;
@@ -206,7 +204,7 @@ export default function StoryTab({
             </Stack>
           );
         })}
-      </Stack>
+      </FilteredListShell>
       <Modal
         opened={preview !== null}
         onClose={() => setPreview(null)}

@@ -3,29 +3,25 @@ import {
   Alert,
   Button,
   Container,
-  Group,
   Menu,
   SegmentedControl,
   Stack,
   Tabs,
   Text,
-  TextInput,
 } from '@mantine/core';
 import {
   IoCheckmark,
   IoCloseCircleOutline,
   IoEllipsisHorizontal,
   IoInformationCircleOutline,
-  IoSearch,
 } from 'react-icons/io5';
+import { FilterSection } from '@/components/common/FilterControls';
+import FilteredListShell from '@/components/layout/FilteredListShell';
 import ListPageHeader from '@/components/layout/ListPageHeader';
 import ListPageShell from '@/components/layout/ListPageShell';
 import { ViewModeLoading } from '@/components/layout/PageLoadingSkeleton';
 import SuggestModal from '@/components/tools/SuggestModal';
-import EmptyState from '@/components/ui/EmptyState';
-import PaginationControl from '@/components/ui/PaginationControl';
 import TabCount from '@/components/ui/TabCount';
-import ViewToggle from '@/components/ui/ViewToggle';
 import { CODE_GRID_COLS, IMAGE_SIZE, PAGE_WIDTH } from '@/constants/ui';
 import CodeBulkModals from '@/features/wiki/codes/components/CodeBulkModals';
 import CodeCollection from '@/features/wiki/codes/components/CodeCollection';
@@ -35,10 +31,19 @@ import {
   buildCodeRewardFields,
   CODE_FIELDS,
 } from '@/features/wiki/codes/suggestion-fields';
-import { useGradientAccent, useIsMobile, useMobileTooltip } from '@/hooks';
+import {
+  useFilterPanel,
+  useGradientAccent,
+  useIsMobile,
+  useMobileTooltip,
+} from '@/hooks';
+import {
+  CODE_VIEW_OPTIONS,
+  DEFAULT_CODE_VIEW,
+  type CodeView,
+} from '@/features/wiki/codes/code-catalog';
 import type { Code } from '@/features/wiki/codes/types';
 import type { Resource } from '@/features/wiki/resources/types';
-import { pluralize } from '@/utils/string';
 import { useMemo } from 'react';
 
 export default function CodesPageContent({
@@ -58,23 +63,79 @@ export default function CodesPageContent({
   const tooltipProps = useMobileTooltip();
   const isMobile = useIsMobile();
   const page = useCodesPage(codes);
-  const showCodeControls = !loading && !error;
   const rewardFields = useMemo(
     () => buildCodeRewardFields(resources),
     [resources],
   );
 
-  const viewFilter = (
-    <SegmentedControl
-      fullWidth={isMobile}
-      value={page.view}
-      onChange={(value) => page.setView(value as typeof page.view)}
-      data={[
-        { label: 'Unredeemed', value: 'unredeemed' },
-        { label: 'Redeemed', value: 'redeemed' },
-        { label: 'All', value: 'all' },
-      ]}
-    />
+  const { isOpen: filterOpen, toggle: toggleFilter } = useFilterPanel();
+
+  const bulkActions = isMobile ? (
+    <Menu position="bottom-end" shadow="md" withinPortal>
+      <Menu.Target>
+        <ActionIcon variant="default" size="lg" aria-label="Bulk actions">
+          <IoEllipsisHorizontal size={IMAGE_SIZE.ICON_MD} />
+        </ActionIcon>
+      </Menu.Target>
+      <Menu.Dropdown>
+        <Menu.Item
+          leftSection={<IoCheckmark size={14} />}
+          onClick={page.openMarkAll}
+        >
+          Mark All Redeemed
+        </Menu.Item>
+        <Menu.Item
+          color="red"
+          leftSection={<IoCloseCircleOutline size={14} />}
+          onClick={page.openClearAll}
+        >
+          Clear All Redeemed
+        </Menu.Item>
+      </Menu.Dropdown>
+    </Menu>
+  ) : (
+    <>
+      <Button
+        size="xs"
+        variant="light"
+        color={accent.primary}
+        leftSection={<IoCheckmark size={14} />}
+        onClick={page.openMarkAll}
+      >
+        Mark All Redeemed
+      </Button>
+      <Button
+        size="xs"
+        variant="light"
+        color="red"
+        leftSection={<IoCloseCircleOutline size={14} />}
+        onClick={page.openClearAll}
+      >
+        Clear All Redeemed
+      </Button>
+    </>
+  );
+
+  const results = (
+    <>
+      <CodeRewardSummary
+        tab={page.tab}
+        view={page.view}
+        opened={page.rewardsOpen}
+        onToggle={page.toggleRewards}
+        unclaimedRewards={page.unclaimedRewards}
+        claimedRewards={page.claimedRewards}
+        accentColor={accent.primary}
+      />
+      <CodeCollection
+        codes={page.pageItems}
+        viewMode={page.viewMode}
+        redeemed={page.redeemed}
+        onToggleRedeemed={page.toggleRedeemed}
+        accentColor={accent.primary}
+        tooltipProps={tooltipProps}
+      />
+    </>
   );
 
   return (
@@ -105,12 +166,6 @@ export default function CodesPageContent({
           </Text>
         </Alert>
 
-        <TextInput
-          placeholder="Search codes..."
-          leftSection={<IoSearch size={IMAGE_SIZE.ICON_MD} />}
-          value={page.search}
-          onChange={(event) => page.setSearch(event.currentTarget.value)}
-        />
         <Tabs value={page.tab} onChange={page.setTab}>
           <Tabs.List>
             <Tabs.Tab
@@ -127,84 +182,6 @@ export default function CodesPageContent({
             </Tabs.Tab>
           </Tabs.List>
         </Tabs>
-
-        {isMobile ? (
-          <Stack gap="xs">
-            {viewFilter}
-            <Group justify="space-between" align="center" wrap="nowrap">
-              {showCodeControls ? (
-                <Text size="sm" c="dimmed">
-                  {page.filtered.length}{' '}
-                  {page.filtered.length === 1 ? 'code' : pluralize('code')}
-                </Text>
-              ) : null}
-              <Group gap="xs" wrap="nowrap" ml="auto">
-                <ViewToggle
-                  viewMode={page.viewMode}
-                  onChange={page.setViewMode}
-                />
-                {showCodeControls ? (
-                  <Menu position="bottom-end" shadow="md" withinPortal>
-                    <Menu.Target>
-                      <ActionIcon
-                        variant="default"
-                        size="lg"
-                        aria-label="Bulk actions"
-                      >
-                        <IoEllipsisHorizontal size={IMAGE_SIZE.ICON_MD} />
-                      </ActionIcon>
-                    </Menu.Target>
-                    <Menu.Dropdown>
-                      <Menu.Item
-                        leftSection={<IoCheckmark size={14} />}
-                        onClick={page.openMarkAll}
-                      >
-                        Mark All Redeemed
-                      </Menu.Item>
-                      <Menu.Item
-                        color="red"
-                        leftSection={<IoCloseCircleOutline size={14} />}
-                        onClick={page.openClearAll}
-                      >
-                        Clear All Redeemed
-                      </Menu.Item>
-                    </Menu.Dropdown>
-                  </Menu>
-                ) : null}
-              </Group>
-            </Group>
-          </Stack>
-        ) : (
-          <Group justify="space-between" align="center" wrap="wrap">
-            <Group gap="xs">
-              {viewFilter}
-              <ViewToggle
-                viewMode={page.viewMode}
-                onChange={page.setViewMode}
-              />
-            </Group>
-            <Group gap="xs">
-              <Button
-                size="xs"
-                variant="light"
-                color={accent.primary}
-                leftSection={<IoCheckmark size={14} />}
-                onClick={page.openMarkAll}
-              >
-                Mark All Redeemed
-              </Button>
-              <Button
-                size="xs"
-                variant="light"
-                color="red"
-                leftSection={<IoCloseCircleOutline size={14} />}
-                onClick={page.openClearAll}
-              >
-                Clear All Redeemed
-              </Button>
-            </Group>
-          </Group>
-        )}
 
         <ListPageShell
           loading={loading}
@@ -224,61 +201,43 @@ export default function CodesPageContent({
             />
           }
         >
-          <CodeRewardSummary
-            tab={page.tab}
-            view={page.view}
-            opened={page.rewardsOpen}
-            onToggle={page.toggleRewards}
-            unclaimedRewards={page.unclaimedRewards}
-            claimedRewards={page.claimedRewards}
-            accentColor={accent.primary}
-          />
-          {page.filtered.length === 0 ? (
-            <EmptyState
-              icon={<IoSearch size={32} />}
-              title={page.emptyState.title}
-              description={page.emptyState.message}
-              color={accent.primary}
-              action={
-                <Group>
-                  <Button
-                    size="xs"
-                    variant="outline"
-                    color={accent.primary}
-                    onClick={() => page.setSearch('')}
-                  >
-                    Clear search
-                  </Button>
-                  <Button
-                    size="xs"
-                    variant="light"
-                    color={accent.primary}
-                    onClick={() => page.setView('all')}
-                  >
-                    Show all
-                  </Button>
-                </Group>
-              }
-            />
-          ) : (
-            <CodeCollection
-              codes={page.pageItems}
-              viewMode={page.viewMode}
-              redeemed={page.redeemed}
-              onToggleRedeemed={page.toggleRedeemed}
-              accentColor={accent.primary}
-              tooltipProps={tooltipProps}
-            />
-          )}
-          <PaginationControl
-            currentPage={page.page}
+          <FilteredListShell
+            count={page.filtered.length}
+            noun="code"
+            search={page.search}
+            onSearchChange={page.setSearch}
+            searchPlaceholder="Search codes..."
+            viewMode={page.viewMode}
+            onViewModeChange={page.setViewMode}
+            filterContent={
+              <FilterSection label="Codes">
+                <SegmentedControl
+                  value={page.view}
+                  onChange={(value) => page.setView(value as CodeView)}
+                  data={CODE_VIEW_OPTIONS}
+                  color={accent.primary}
+                  size="xs"
+                />
+              </FilterSection>
+            }
+            filterCount={page.view === DEFAULT_CODE_VIEW ? 0 : 1}
+            filterOpen={filterOpen}
+            onFilterToggle={toggleFilter}
+            actions={bulkActions}
+            emptyMessage={page.emptyState.message}
+            onResetFilters={() => {
+              page.setSearch('');
+              page.setView('all');
+            }}
+            resetLabel="Show all codes"
+            gridContent={results}
+            tableContent={results}
+            page={page.page}
             totalPages={page.totalPages}
-            onChange={page.setPage}
-            totalItems={page.filtered.length}
+            onPageChange={page.setPage}
             pageSize={page.pageSize}
             pageSizeOptions={page.pageSizeOptions}
             onPageSizeChange={page.setPageSize}
-            scrollToTop
           />
         </ListPageShell>
         <CodeBulkModals page={page} accentColor={accent.primary} />

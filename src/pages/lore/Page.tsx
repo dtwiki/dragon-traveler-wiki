@@ -146,6 +146,8 @@ export default function LorePage() {
               loading={letters.loading}
               error={letters.error}
               onRetry={letters.retry}
+              search={search}
+              onSearchChange={setSearch}
             />
           </Tabs.Panel>
         </Tabs>

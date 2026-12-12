@@ -1,17 +1,14 @@
-import { Badge, Group, Stack, Table, Text } from '@mantine/core';
+import { Badge, Table, Text } from '@mantine/core';
 import DataTable from '@/components/ui/DataTable';
 import { getGearIcon } from '@/assets';
 import EntityTableLinkCell from '@/components/common/EntityTableLinkCell';
-import FilterPopoverButton from '@/components/layout/FilterPopoverButton';
+import FilteredListShell from '@/components/layout/FilteredListShell';
 import ListPageShell from '@/components/layout/ListPageShell';
 import { ViewModeLoading } from '@/components/layout/PageLoadingSkeleton';
 import type { Character } from '@/features/characters/types';
 import { IMAGE_SIZE } from '@/constants/ui';
 import SafeImage from '@/components/ui/SafeImage';
 import SortableTh from '@/components/ui/SortableTh';
-import NoResultsSuggestions from '@/components/ui/NoResultsSuggestions';
-import PaginationControl from '@/components/ui/PaginationControl';
-import { StaticSurface } from '@/components/ui/Surface';
 import GearTypeTag from '@/features/wiki/gear/components/GearTypeTag';
 import { getGearSetName, getGearSetPath } from '@/features/wiki/gear/utils';
 import type { Gear, GearSet } from '@/features/wiki/gear/types';
@@ -107,167 +104,145 @@ export default function GearUsageTab({
         />
       }
     >
-      <StaticSurface p="md" data-no-hover>
-        <Stack gap="md">
-          <Group justify="space-between" align="center" wrap="wrap" gap="xs">
-            <Text size="sm" c="dimmed">
-              {filteredGearItemUsage.length} gear item
-              {filteredGearItemUsage.length !== 1 ? 's' : ''} · based on{' '}
-              {usageEligibleCharacters.length} character
-              {usageEligibleCharacters.length === 1 ? '' : 's'}
-            </Text>
-            <FilterPopoverButton
-              filterCount={usageFilterCount}
-              filterOpen={usageFilterOpen}
-              onFilterToggle={onUsageFilterToggle}
-            >
-              <UsageFilterControls
-                search={usageSearch}
-                onSearchChange={onUsageSearchChange}
-                searchPlaceholder="Search by gear or set..."
-                filterCount={usageFilterCount}
-                onReset={onResetUsageFilters}
-                qualityFilter={usageQualityFilter}
-                onQualityFilterChange={onUsageQualityFilterChange}
-                qualityOptions={usageQualityOptions}
-                accent={accent}
-              />
-            </FilterPopoverButton>
-          </Group>
-
-          {filteredGearItemUsage.length === 0 ? (
-            <NoResultsSuggestions
-              title="No gear found"
-              message="No gear matches the current filters."
-              onReset={onResetUsageFilters}
-              onOpenFilters={onUsageFilterToggle}
-            />
-          ) : (
-            <DataTable minWidth={800} highlightOnHover stickyHeader>
-              <Table.Thead>
-                <Table.Tr>
-                  <Table.Th>Icon</Table.Th>
-                  <SortableTh
-                    sortKey="name"
-                    sortCol={usageSortCol}
-                    sortDir={usageSortDir}
-                    onSort={onUsageSort}
-                  >
-                    Name
-                  </SortableTh>
-                  <SortableTh
-                    sortKey="type"
-                    sortCol={usageSortCol}
-                    sortDir={usageSortDir}
-                    onSort={onUsageSort}
-                  >
-                    Type
-                  </SortableTh>
-                  <SortableTh
-                    sortKey="set"
-                    sortCol={usageSortCol}
-                    sortDir={usageSortDir}
-                    onSort={onUsageSort}
-                  >
-                    Set
-                  </SortableTh>
-                  <SortableTh
-                    sortKey="count"
-                    sortCol={usageSortCol}
-                    sortDir={usageSortDir}
-                    onSort={onUsageSort}
-                  >
-                    Characters
-                  </SortableTh>
-                  <Table.Th>Used By</Table.Th>
-                </Table.Tr>
-              </Table.Thead>
-              <Table.Tbody>
-                {usagePageItems.map(
-                  ({
-                    item,
-                    characters: usingCharacters,
-                    count,
-                    percentage,
-                  }) => {
-                    const iconSrc = getGearIcon(item.type, item.slug);
-                    const setName = getGearSetName(item, gearSetBySlug);
-                    return (
-                      <Table.Tr key={item.slug}>
-                        <Table.Td>
-                          {iconSrc && (
-                            <SafeImage
-                              src={iconSrc}
-                              alt={item.name}
-                              w={IMAGE_SIZE.PORTRAIT_SM}
-                              h={IMAGE_SIZE.PORTRAIT_SM}
-                              fit="contain"
-                              loading="lazy"
-                            />
-                          )}
-                        </Table.Td>
-                        <EntityTableLinkCell to={getGearSetPath(item)}>
-                          {item.name}
-                        </EntityTableLinkCell>
-                        <Table.Td>
-                          <GearTypeTag type={item.type} />
-                        </Table.Td>
-                        <Table.Td>
-                          {setName && (
-                            <Badge
-                              variant="light"
-                              size="sm"
-                              color={accent.secondary}
-                            >
-                              {setName}
-                            </Badge>
-                          )}
-                        </Table.Td>
-                        <Table.Td>
-                          <Badge
-                            variant="light"
-                            size="sm"
-                            color={accent.tertiary}
-                          >
-                            {count} ({percentage}%)
-                          </Badge>
-                        </Table.Td>
-                        <Table.Td>
-                          {usingCharacters.length > 0 ? (
-                            <UsageCharacterPortraits
-                              itemSlug={item.slug}
-                              characters={usingCharacters}
-                              expanded={expandedUsageItems.has(item.slug)}
-                              onToggleExpanded={() =>
-                                onToggleExpandedUsageItem(item.slug)
-                              }
-                              tooltipProps={tooltipProps}
-                            />
-                          ) : (
-                            <Text size="sm" c="dimmed">
-                              —
-                            </Text>
-                          )}
-                        </Table.Td>
-                      </Table.Tr>
-                    );
-                  },
-                )}
-              </Table.Tbody>
-            </DataTable>
-          )}
-
-          <PaginationControl
-            currentPage={usagePage}
-            totalPages={usageTotalPages}
-            onChange={onUsagePageChange}
-            totalItems={filteredGearItemUsage.length}
-            pageSize={usagePageSize}
-            pageSizeOptions={usagePageSizeOptions}
-            onPageSizeChange={onUsagePageSizeChange}
+      <FilteredListShell
+        count={filteredGearItemUsage.length}
+        noun="gear item"
+        countDetail={
+          <>
+            {' '}
+            · based on {usageEligibleCharacters.length}{' '}
+            {usageEligibleCharacters.length === 1 ? 'character' : 'characters'}
+          </>
+        }
+        search={usageSearch}
+        onSearchChange={onUsageSearchChange}
+        searchPlaceholder="Search by gear or set..."
+        filterContent={
+          <UsageFilterControls
+            filterCount={usageFilterCount}
+            onReset={onResetUsageFilters}
+            qualityFilter={usageQualityFilter}
+            onQualityFilterChange={onUsageQualityFilterChange}
+            qualityOptions={usageQualityOptions}
+            accent={accent}
           />
-        </Stack>
-      </StaticSurface>
+        }
+        filterCount={usageFilterCount}
+        filterOpen={usageFilterOpen}
+        onFilterToggle={onUsageFilterToggle}
+        onResetFilters={onResetUsageFilters}
+        emptyMessage="No gear matches the current filters."
+        page={usagePage}
+        totalPages={usageTotalPages}
+        onPageChange={onUsagePageChange}
+        pageSize={usagePageSize}
+        pageSizeOptions={usagePageSizeOptions}
+        onPageSizeChange={onUsagePageSizeChange}
+      >
+        <DataTable minWidth={800} highlightOnHover stickyHeader>
+          <Table.Thead>
+            <Table.Tr>
+              <Table.Th>Icon</Table.Th>
+              <SortableTh
+                sortKey="name"
+                sortCol={usageSortCol}
+                sortDir={usageSortDir}
+                onSort={onUsageSort}
+              >
+                Name
+              </SortableTh>
+              <SortableTh
+                sortKey="type"
+                sortCol={usageSortCol}
+                sortDir={usageSortDir}
+                onSort={onUsageSort}
+              >
+                Type
+              </SortableTh>
+              <SortableTh
+                sortKey="set"
+                sortCol={usageSortCol}
+                sortDir={usageSortDir}
+                onSort={onUsageSort}
+              >
+                Set
+              </SortableTh>
+              <SortableTh
+                sortKey="count"
+                sortCol={usageSortCol}
+                sortDir={usageSortDir}
+                onSort={onUsageSort}
+              >
+                Characters
+              </SortableTh>
+              <Table.Th>Used By</Table.Th>
+            </Table.Tr>
+          </Table.Thead>
+          <Table.Tbody>
+            {usagePageItems.map(
+              ({ item, characters: usingCharacters, count, percentage }) => {
+                const iconSrc = getGearIcon(item.type, item.slug);
+                const setName = getGearSetName(item, gearSetBySlug);
+                return (
+                  <Table.Tr key={item.slug}>
+                    <Table.Td>
+                      {iconSrc && (
+                        <SafeImage
+                          src={iconSrc}
+                          alt={item.name}
+                          w={IMAGE_SIZE.PORTRAIT_SM}
+                          h={IMAGE_SIZE.PORTRAIT_SM}
+                          fit="contain"
+                          loading="lazy"
+                        />
+                      )}
+                    </Table.Td>
+                    <EntityTableLinkCell to={getGearSetPath(item)}>
+                      {item.name}
+                    </EntityTableLinkCell>
+                    <Table.Td>
+                      <GearTypeTag type={item.type} />
+                    </Table.Td>
+                    <Table.Td>
+                      {setName && (
+                        <Badge
+                          variant="light"
+                          size="sm"
+                          color={accent.secondary}
+                        >
+                          {setName}
+                        </Badge>
+                      )}
+                    </Table.Td>
+                    <Table.Td>
+                      <Badge variant="light" size="sm" color={accent.tertiary}>
+                        {count} ({percentage}%)
+                      </Badge>
+                    </Table.Td>
+                    <Table.Td>
+                      {usingCharacters.length > 0 ? (
+                        <UsageCharacterPortraits
+                          itemSlug={item.slug}
+                          characters={usingCharacters}
+                          expanded={expandedUsageItems.has(item.slug)}
+                          onToggleExpanded={() =>
+                            onToggleExpandedUsageItem(item.slug)
+                          }
+                          tooltipProps={tooltipProps}
+                        />
+                      ) : (
+                        <Text size="sm" c="dimmed">
+                          —
+                        </Text>
+                      )}
+                    </Table.Td>
+                  </Table.Tr>
+                );
+              },
+            )}
+          </Table.Tbody>
+        </DataTable>
+      </FilteredListShell>
     </ListPageShell>
   );
 }

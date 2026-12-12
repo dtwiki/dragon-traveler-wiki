@@ -4,7 +4,7 @@ import { Badge, Group, SimpleGrid, Stack, Text } from '@mantine/core';
 import { InteractiveSurface } from '@/components/ui/Surface';
 import ListPageShell from '@/components/layout/ListPageShell';
 import { CardGridLoading } from '@/components/layout/PageLoadingSkeleton';
-import SearchableGridPanel from '@/components/layout/SearchableGridPanel';
+import FilteredListShell from '@/components/layout/FilteredListShell';
 import { LINK_BLOCK_RESET_STYLE } from '@/constants/styles';
 import GearTypeTag from '@/features/wiki/gear/components/GearTypeTag';
 import type { Gear, GearSet } from '@/features/wiki/gear/types';
@@ -57,18 +57,18 @@ export default function GearSetsTab({
       emptyMessage="No gear set data available yet."
       loadingFallback={<CardGridLoading cardHeight={180} showPagination />}
     >
-      <SearchableGridPanel
+      <FilteredListShell
+        count={filtered.length}
+        noun="gear set"
         search={search}
         onSearchChange={onSearchChange}
         searchPlaceholder="Search by set name or bonus..."
-        hasResults={filtered.length > 0}
-        noResultsTitle="No gear sets found"
-        noResultsMessage="No gear sets match the search."
-        onResetSearch={() => onSearchChange('')}
-        currentPage={page}
+        emptyMessage="No gear sets match the search."
+        onResetFilters={() => onSearchChange('')}
+        resetLabel="Clear search"
+        page={page}
         totalPages={totalPages}
         onPageChange={onPageChange}
-        totalItems={filtered.length}
         pageSize={pageSize}
         pageSizeOptions={pageSizeOptions}
         onPageSizeChange={onPageSizeChange}
@@ -125,7 +125,7 @@ export default function GearSetsTab({
             );
           })}
         </SimpleGrid>
-      </SearchableGridPanel>
+      </FilteredListShell>
     </ListPageShell>
   );
 }

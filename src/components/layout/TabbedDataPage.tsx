@@ -20,6 +20,8 @@ export interface DataTab {
   source: DataFetchResult<{ last_updated?: number | null }[]>;
   errorTitle: string;
   emptyMessage: string;
+  /** Puts content that has no panel of its own in the list panel. */
+  panel?: boolean;
   content: ReactNode;
 }
 
@@ -69,21 +71,24 @@ export default function TabbedDataPage({
               </Tabs.Tab>
             ))}
           </Tabs.List>
-          {tabs.map(({ value, source, errorTitle, emptyMessage, content }) => (
-            <Tabs.Panel key={value} value={value} pt="md">
-              <ListPageShell
-                loading={source.loading}
-                error={source.error}
-                onRetry={source.retry}
-                errorTitle={errorTitle}
-                hasData={source.data.length > 0}
-                emptyMessage={emptyMessage}
-                loadingFallback={<CardGridLoading cardHeight={110} />}
-              >
-                {content}
-              </ListPageShell>
-            </Tabs.Panel>
-          ))}
+          {tabs.map(
+            ({ value, source, errorTitle, emptyMessage, panel, content }) => (
+              <Tabs.Panel key={value} value={value} pt="md">
+                <ListPageShell
+                  loading={source.loading}
+                  error={source.error}
+                  onRetry={source.retry}
+                  errorTitle={errorTitle}
+                  hasData={source.data.length > 0}
+                  emptyMessage={emptyMessage}
+                  loadingFallback={<CardGridLoading cardHeight={110} />}
+                  panel={panel}
+                >
+                  {content}
+                </ListPageShell>
+              </Tabs.Panel>
+            ),
+          )}
         </Tabs>
       </Stack>
     </Container>

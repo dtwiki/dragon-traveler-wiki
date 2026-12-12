@@ -1,4 +1,5 @@
 import { getMusicCover, getMusicTrack } from '@/assets';
+import FilteredListShell from '@/components/layout/FilteredListShell';
 import ListPageHeader from '@/components/layout/ListPageHeader';
 import ListPageShell from '@/components/layout/ListPageShell';
 import { CardGridLoading } from '@/components/layout/PageLoadingSkeleton';
@@ -23,10 +24,8 @@ import {
   SimpleGrid,
   Stack,
   Text,
-  TextInput,
 } from '@mantine/core';
 import { useMemo, useState } from 'react';
-import { IoSearch } from 'react-icons/io5';
 import { useRegionFiltered } from '@/hooks/use-region-filter';
 import { formatIsoDate } from '@/utils/timestamps';
 
@@ -68,18 +67,16 @@ export default function MusicPage() {
           emptyMessage="No music data available yet."
           loadingFallback={<CardGridLoading cardHeight={140} />}
         >
-          <Stack gap="lg">
-            <TextInput
-              placeholder="Search tracks..."
-              leftSection={<IoSearch />}
-              value={search}
-              onChange={(event) => setSearch(event.currentTarget.value)}
-            />
-            {filtered.length === 0 && (
-              <Text c="dimmed" ta="center" py="xl">
-                No tracks match.
-              </Text>
-            )}
+          <FilteredListShell
+            count={filtered.length}
+            noun="track"
+            search={search}
+            onSearchChange={setSearch}
+            searchPlaceholder="Search tracks..."
+            emptyMessage="No tracks match the search."
+            onResetFilters={() => setSearch('')}
+            resetLabel="Clear search"
+          >
             <SimpleGrid cols={{ base: 1, sm: 2, lg: 3 }} spacing="sm">
               {filtered.map((track) => (
                 <StaticSurface key={track.slug} p="sm">
@@ -130,7 +127,7 @@ export default function MusicPage() {
                 </StaticSurface>
               ))}
             </SimpleGrid>
-          </Stack>
+          </FilteredListShell>
         </ListPageShell>
       </Stack>
     </Container>
