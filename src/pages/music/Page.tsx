@@ -27,11 +27,13 @@ import {
 } from '@mantine/core';
 import { useMemo, useState } from 'react';
 import { IoSearch } from 'react-icons/io5';
+import { useRegionFiltered } from '@/hooks/use-region-filter';
 
 const COVER_SIZE = 96;
 
 export default function MusicPage() {
-  const { data: tracks, loading, error, retry } = useMusicTracks();
+  const { data: allTracks, loading, error, retry } = useMusicTracks();
+  const tracks = useRegionFiltered(allTracks);
   const [search, setSearch] = useState('');
   useSearchParamText(setSearch);
   const today = new Date().toISOString().slice(0, 10);

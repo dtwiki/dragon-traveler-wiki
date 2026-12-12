@@ -1,6 +1,7 @@
 ﻿import SafeImage from '@/components/ui/SafeImage';
 import ItemSourcesSection from '@/features/wiki/item-sources/components/ItemSourcesSection';
 import RegionBadges from '@/components/ui/RegionBadges';
+import TwOnlyNotice from '@/components/common/TwOnlyNotice';
 import { getNoblePhantasmIcon } from '@/assets';
 import ChangeHistory from '@/components/common/ChangeHistory';
 import DetailPageHero from '@/components/common/DetailPageHero';
@@ -171,6 +172,10 @@ export default function NoblePhantasmPage() {
       </DetailPageHero>
 
       <Container size={PAGE_WIDTH.WIDE} py={{ base: 'lg', sm: 'xl' }}>
+        <TwOnlyNotice
+          isGlobal={noblePhantasm.is_global}
+          subject="This noble phantasm"
+        />
         <ErrorBoundary
           scope="section"
           name="noble phantasm details"

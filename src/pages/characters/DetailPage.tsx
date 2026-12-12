@@ -17,6 +17,7 @@ import ErrorBoundary from '@/components/ui/ErrorBoundary';
 import { CharacterDetailPageLoading } from '@/components/layout/PageLoadingSkeleton';
 import FullBleedSection from '@/components/layout/FullBleedSection';
 import SectionJumpNav from '@/components/layout/SectionJumpNav';
+import TwOnlyNotice from '@/components/common/TwOnlyNotice';
 import { BREAKPOINTS, PAGE_WIDTH } from '@/constants/ui';
 import { useCharacterAssets } from '@/features/characters/hooks/use-character-assets';
 import { useStarLevels } from '@/features/wiki/hooks/use-wiki-data';
@@ -238,6 +239,7 @@ export default function CharacterPage() {
 
       {/* Main Content */}
       <Container size={PAGE_WIDTH.WIDE} py={{ base: 'lg', sm: 'xl' }}>
+        <TwOnlyNotice isGlobal={character.is_global} subject="This character" />
         <SectionJumpNav sections={CHARACTER_SECTIONS} hiddenFrom="md" />
         <Grid gap="xl">
           {/* Left Column - Illustration */}

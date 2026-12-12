@@ -110,4 +110,5 @@ export interface CosmeticSearchItem {
   slug: string;
   name: string;
   description: string;
+  is_global?: boolean;
 }

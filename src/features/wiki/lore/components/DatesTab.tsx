@@ -1,6 +1,7 @@
 import { getLoreDateCover } from '@/assets';
 import ListPageShell from '@/components/layout/ListPageShell';
 import { CardGridLoading } from '@/components/layout/PageLoadingSkeleton';
+import RegionBadges from '@/components/ui/RegionBadges';
 import SafeImage from '@/components/ui/SafeImage';
 import { StaticSurface } from '@/components/ui/Surface';
 import CharacterTag from '@/features/characters/components/CharacterTag';
@@ -151,6 +152,10 @@ export default function DatesTab({
                           >
                             {DATE_TIER_LABEL[date.tier] ?? `Tier ${date.tier}`}
                           </Badge>
+                          <RegionBadges
+                            isGlobal={date.is_global}
+                            machineTranslated={date.machine_translated}
+                          />
                           {date.location && (
                             <Text size="xs" c="dimmed">
                               {date.location}

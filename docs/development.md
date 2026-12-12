@@ -150,6 +150,10 @@ export function useRelics() {
 
 Fetched entity collections are checked at runtime for their expected top-level shape before being exposed to components. The data pipeline remains responsible for full schema validation.
 
+### TW/CN-only entries
+
+Entries with `is_global: false` exist only on the TW/CN server so far. The "Server content" setting (`contexts/region*.ts`, stored under `ui:regionMode`) lists them beside global ones by default, or hides them with "Global only". Data hooks always return every entry, so detail pages find TW/CN-only entries from direct links. Lists hide them through the shared helpers in `utils/region.ts` and `hooks/use-region-filter.ts`: `useFilteredPageData`, `useSecondaryTabList`, `useAdjacentItems` and `SearchDataProvider` apply the setting themselves; other lists and counts wrap their data in `useRegionFiltered`, and detail pages filter their related links with `filterRelatedByRegion`. Mark entries with `RegionBadges`, put `TwOnlyNotice` at the top of a detail page, and `RegionNote` above lists that can hold many TW/CN-only entries.
+
 ### Community-published content
 
 Teams and tier lists are **not** static data-layer content — they're published by signed-in users through the Cloudflare Worker in [`community-api/`](../community-api/README.md). The client lives in `features/community/`, and its architecture (data hooks, pagination, cards, moderation tools, the site-wide tier list reference) is documented in [`features/community/README.md`](../src/features/community/README.md). `features/teams/hooks/use-teams-data.ts` and `features/tier-list/hooks/use-tier-list-data.ts` wrap its hooks; follow that pattern for any future community content type.

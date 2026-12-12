@@ -19,6 +19,8 @@ import {
 } from '@/features/wiki/bosses/utils';
 import { useBosses } from '@/features/wiki/hooks/use-wiki-data';
 import { useSearchParamText } from '@/hooks/use-search-param-filter';
+import { useRegionFiltered } from '@/hooks/use-region-filter';
+import RegionNote from '@/components/common/RegionNote';
 import { getLatestTimestamp } from '@/utils';
 import {
   Badge,
@@ -82,9 +84,10 @@ export default function BossesPage() {
   const [search, setSearch] = useState('');
   const [mode, setMode] = useState<BossMode | typeof ALL>(ALL);
   useSearchParamText(setSearch);
+  const listedBosses = useRegionFiltered(bosses);
 
   const groups = useMemo(() => {
-    const matches = bosses.filter(
+    const matches = listedBosses.filter(
       (boss) =>
         (mode === ALL || boss.mode === mode) && matchesBossSearch(boss, search),
     );
@@ -92,7 +95,7 @@ export default function BossesPage() {
       mode: value,
       bosses: matches.filter((boss) => boss.mode === value),
     })).filter((group) => group.bosses.length > 0);
-  }, [bosses, mode, search]);
+  }, [listedBosses, mode, search]);
   const mostRecentUpdate = useMemo(() => getLatestTimestamp(bosses), [bosses]);
 
   return (
@@ -119,6 +122,7 @@ export default function BossesPage() {
           loadingFallback={<CardGridLoading cardHeight={110} />}
         >
           <Stack gap="lg">
+            <RegionNote items={bosses} noun="bosses" />
             <Group gap="sm" wrap="wrap">
               <TextInput
                 placeholder="Search bosses, skills and events..."

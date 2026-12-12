@@ -43,6 +43,8 @@ import {
   useStatusEffects,
   useSubclasses,
 } from '@/features/wiki/hooks/use-wiki-data';
+import { useRegionFilter } from '@/hooks/use-region-filter';
+import { filterRelatedByRegion } from '@/utils/region';
 
 const GEAR_SLOT_CONFIG: Array<{
   slot: RecommendedGearSlot;
@@ -126,6 +128,7 @@ export function useCharacterPageData(
   const { data: characters, loading, error, retry } = useCharacters();
   const { data: statusEffects } = useStatusEffects();
   const { data: noblePhantasms } = useNoblePhantasms();
+  const { regionMode } = useRegionFilter();
   const { data: subclasses } = useSubclasses();
   const { data: gear } = useGear();
   const { data: gearSets } = useGearSets();
@@ -270,11 +273,12 @@ export function useCharacterPageData(
       ]),
     );
 
-    return references.flatMap((reference) => {
+    const linked = references.flatMap((reference) => {
       const noblePhantasm = noblePhantasmByReference.get(reference);
       return noblePhantasm ? [noblePhantasm] : [];
     });
-  }, [character, noblePhantasms]);
+    return filterRelatedByRegion(linked, regionMode, character);
+  }, [character, noblePhantasms, regionMode]);
 
   const subclassBySlug = useMemo(() => {
     const map = new Map<string, Subclass>();

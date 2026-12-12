@@ -1,5 +1,5 @@
-import GlobalBadge from '@/components/ui/GlobalBadge';
 import MachineTranslatedBadge from '@/components/ui/MachineTranslatedBadge';
+import TwOnlyBadge from '@/components/ui/TwOnlyBadge';
 
 const SIZE_BY_CONTEXT = { list: 'sm', detail: 'lg' } as const;
 
@@ -20,14 +20,14 @@ export default function RegionBadges({
   context = 'list',
 }: RegionBadgesProps) {
   const size = SIZE_BY_CONTEXT[context];
+  const interactive = context === 'detail';
   return (
     <>
-      {isGlobal === false && <GlobalBadge isGlobal={false} size={size} />}
+      {isGlobal === false && (
+        <TwOnlyBadge size={size} interactive={interactive} />
+      )}
       {machineTranslated && (
-        <MachineTranslatedBadge
-          size={size}
-          interactive={context === 'detail'}
-        />
+        <MachineTranslatedBadge size={size} interactive={interactive} />
       )}
     </>
   );

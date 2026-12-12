@@ -234,6 +234,7 @@ export const STORAGE_KEY = {
   SUBCLASS_SORT: 'subclasses:sort',
   SIDEBAR_COLLAPSED: 'sidebar:collapsed',
   NAV_LAYOUT: 'ui:navLayout',
+  REGION_MODE: 'ui:regionMode',
   TEAMS_BUILDER_SLOTS: 'teams:builderSlots',
   TIER_LIST_BUILDER_SLOTS: 'tier-list:builderSlots',
   TEAMS_MY_SAVED: 'teams:mySaved',

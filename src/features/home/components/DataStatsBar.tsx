@@ -37,7 +37,7 @@ import {
   useWyrms,
   useWyrmspells,
 } from '@/features/wiki/hooks/use-wiki-data';
-import { useGradientAccent } from '@/hooks';
+import { useGradientAccent, useRegionFilter } from '@/hooks';
 
 type StatItem = {
   label: string;
@@ -49,6 +49,7 @@ type StatItem = {
 
 export default function DataStatsBar() {
   const { accent } = useGradientAccent();
+  const { filterRegion } = useRegionFilter();
   const accentCycle = [
     accent.primary,
     accent.secondary,
@@ -130,77 +131,77 @@ export default function DataStatsBar() {
   const stats: StatItem[] = [
     {
       label: 'Artifacts',
-      count: artifacts.length,
+      count: filterRegion(artifacts).length,
       to: '/artifacts',
       color: accentCycle[0],
       icon: IoDiamond,
     },
     {
       label: 'Characters',
-      count: characters.length,
+      count: filterRegion(characters).length,
       to: '/characters',
       color: accentCycle[1],
       icon: IoPeople,
     },
     {
       label: 'Gear',
-      count: gear.length,
+      count: filterRegion(gear).length,
       to: '/gear',
       color: accentCycle[2],
       icon: IoShield,
     },
     {
       label: 'Howlkins',
-      count: howlkins.length,
+      count: filterRegion(howlkins).length,
       to: '/howlkins',
       color: accentCycle[3],
       icon: IoPaw,
     },
     {
       label: 'Noble Phantasms',
-      count: noblePhantasms.length,
+      count: filterRegion(noblePhantasms).length,
       to: '/noble-phantasms',
       color: accentCycle[4],
       icon: IoFlash,
     },
     {
       label: 'Resources',
-      count: resources.length,
+      count: filterRegion(resources).length,
       to: '/resources',
       color: accentCycle[5],
       icon: IoCube,
     },
     {
       label: 'Status Effects',
-      count: statusEffects.length,
+      count: filterRegion(statusEffects).length,
       to: '/status-effects',
       color: accentCycle[6],
       icon: IoSparkles,
     },
     {
       label: 'Subclasses',
-      count: subclasses.length,
+      count: filterRegion(subclasses).length,
       to: '/subclasses',
       color: accentCycle[7],
       icon: IoGrid,
     },
     {
       label: 'Relics',
-      count: relics.length,
+      count: filterRegion(relics).length,
       to: '/relics',
       color: accentCycle[8],
       icon: IoArchive,
     },
     {
       label: 'Wyrmspells',
-      count: wyrmspells.length,
+      count: filterRegion(wyrmspells).length,
       to: '/wyrmspells',
       color: accentCycle[9],
       icon: IoFlame,
     },
     {
       label: 'Wyrms',
-      count: wyrms.length,
+      count: filterRegion(wyrms).length,
       to: '/wyrms',
       color: accentCycle[10],
       icon: IoEgg,

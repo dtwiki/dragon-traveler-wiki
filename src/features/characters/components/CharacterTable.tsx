@@ -8,10 +8,9 @@ import {
 } from '@/features/characters/utils/character-route';
 import ClassTag from '@/components/ui/ClassTag';
 import FactionTag from '@/components/ui/FactionTag';
-import GlobalBadge from '@/components/ui/GlobalBadge';
-import MachineTranslatedBadge from '@/components/ui/MachineTranslatedBadge';
 import QualityIcon from '@/components/ui/QualityIcon';
 import SortableTh from '@/components/ui/SortableTh';
+import RegionBadges from '@/components/ui/RegionBadges';
 import TierBadge from '@/components/ui/TierBadge';
 import CharacterPortrait from './CharacterPortrait';
 
@@ -72,7 +71,7 @@ export default function CharacterTable({
               sortDir={sortDir}
               onSort={handleSort}
             >
-              Global
+              Region
             </SortableTh>
             {selectedTierListName && (
               <SortableTh
@@ -133,10 +132,10 @@ export default function CharacterTable({
               </Table.Td>
               <Table.Td>
                 <Group gap={4} wrap="wrap">
-                  <GlobalBadge isGlobal={char.is_global} size="sm" />
-                  {char.machine_translated && (
-                    <MachineTranslatedBadge size="sm" />
-                  )}
+                  <RegionBadges
+                    isGlobal={char.is_global}
+                    machineTranslated={char.machine_translated}
+                  />
                 </Group>
               </Table.Td>
               {selectedTierListName && (

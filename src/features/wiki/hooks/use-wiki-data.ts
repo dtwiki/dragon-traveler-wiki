@@ -428,7 +428,7 @@ export function useCosmeticSearchItems() {
   const data = useMemo(() => {
     const byTab: [
       CosmeticTabId,
-      Pick<CollectibleBase, 'slug' | 'name' | 'description'>[],
+      Pick<CollectibleBase, 'slug' | 'name' | 'description' | 'is_global'>[],
     ][] = [
       ['avatars', avatars.data],
       ['frames', frames.data],
@@ -443,12 +443,15 @@ export function useCosmeticSearchItems() {
       ['guild-emblems', guildEmblems.data],
     ];
     return byTab.flatMap(([tab, items]) =>
-      items.map(({ slug, name, description }): CosmeticSearchItem => ({
-        tab,
-        slug,
-        name,
-        description: description ?? '',
-      })),
+      items.map(
+        ({ slug, name, description, is_global }): CosmeticSearchItem => ({
+          tab,
+          slug,
+          name,
+          description: description ?? '',
+          is_global,
+        }),
+      ),
     );
   }, [
     avatars.data,
@@ -522,12 +525,14 @@ export function useLoreSearchItems() {
           slug: chapter.slug,
           name: chapter.name,
           description: chapter.number,
+          is_global: chapter.is_global,
         },
         ...chapter.stages.map((stage) => ({
           tab: 'story' as const,
           slug: stage.slug,
           name: stage.name,
           description: stage.description,
+          is_global: chapter.is_global,
         })),
       ]),
       ...glossary.data.map((entry) => ({
@@ -535,12 +540,14 @@ export function useLoreSearchItems() {
         slug: entry.slug,
         name: entry.name,
         description: entry.description,
+        is_global: entry.is_global,
       })),
       ...dates.data.map((date) => ({
         tab: 'dates' as const,
         slug: date.slug,
         name: date.name,
         description: date.location ?? '',
+        is_global: date.is_global,
       })),
     ],
     [chapters.data, glossary.data, dates.data],

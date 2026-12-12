@@ -13,7 +13,13 @@ import {
   useNoblePhantasms,
   useStatusEffects,
 } from '@/features/wiki/hooks/use-wiki-data';
-import { useGradientAccent, useMobileTooltip, useTabParam } from '@/hooks';
+import RegionNote from '@/components/common/RegionNote';
+import {
+  useGradientAccent,
+  useMobileTooltip,
+  useRegionFiltered,
+  useTabParam,
+} from '@/hooks';
 import { getLatestTimestamp } from '@/utils';
 import { retryFailedDataSources } from '@/utils/retry-failed-data-sources';
 import { PAGE_WIDTH } from '@/constants/ui';
@@ -33,6 +39,8 @@ export default function NoblePhantasms() {
     retry: retryCharacters,
   } = useCharacters();
   const { data: statusEffects } = useStatusEffects();
+  const listedNoblePhantasms = useRegionFiltered(noblePhantasms);
+  const listedCharacters = useRegionFiltered(characters);
   const characterIndex = useNoblePhantasmCharacterIndex(characters);
   const catalog = useNoblePhantasmCatalog(
     noblePhantasms,
@@ -40,8 +48,8 @@ export default function NoblePhantasms() {
     characterIndex.names,
   );
   const usage = useNoblePhantasmUsage(
-    noblePhantasms,
-    characters,
+    listedNoblePhantasms,
+    listedCharacters,
     characterIndex.byIdentity,
     characterIndex.names,
   );
@@ -64,6 +72,8 @@ export default function NoblePhantasms() {
             </Group>
           )}
         </ListPageHeader>
+
+        <RegionNote items={noblePhantasms} noun="noble phantasms" />
 
         <Tabs value={activeTab} onChange={handleTabChange}>
           <Tabs.List>

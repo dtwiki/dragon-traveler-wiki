@@ -1,4 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useContext, useEffect, useMemo, useState } from 'react';
+import { RegionContext } from '@/contexts/region';
+import { filterByRegion, type RegionScoped } from '@/utils/region';
 import {
   getPageSizeStorageKey,
   usePageSize,
@@ -49,15 +51,17 @@ export function useSecondaryTabList<T>(
   const { sortState, handleSort } = useSortState(storageKeys.sort ?? '');
   const { col: sortCol, dir: sortDir } = sortState;
 
+  const { regionMode } = useContext(RegionContext);
   const filtered = useMemo(() => {
+    const listed = filterByRegion(data as (T & RegionScoped)[], regionMode);
     const query = search.trim().toLowerCase();
     const searched = query
-      ? data.filter((item) => searchFn(item, query))
-      : data;
+      ? listed.filter((item) => searchFn(item, query))
+      : listed;
     return sortFn
       ? [...searched].sort((a, b) => sortFn(a, b, sortCol, sortDir))
       : searched;
-  }, [data, search, searchFn, sortFn, sortCol, sortDir]);
+  }, [data, regionMode, search, searchFn, sortFn, sortCol, sortDir]);
 
   const {
     pageSize: activePageSize,

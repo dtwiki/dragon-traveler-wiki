@@ -12,7 +12,8 @@ import GlossaryTab from '@/features/wiki/lore/components/GlossaryTab';
 import LettersTab from '@/features/wiki/lore/components/LettersTab';
 import StoryTab from '@/features/wiki/lore/components/StoryTab';
 import { LORE_TABS } from '@/features/wiki/lore/utils';
-import { useTabParam } from '@/hooks';
+import RegionNote from '@/components/common/RegionNote';
+import { useRegionFiltered, useTabParam } from '@/hooks';
 import { useSearchParamText } from '@/hooks/use-search-param-filter';
 import { getLatestTimestamp } from '@/utils';
 import { Container, Stack, Tabs } from '@mantine/core';
@@ -29,6 +30,10 @@ export default function LorePage() {
   const glossary = useLoreGlossary();
   const dates = useLoreDates();
   const letters = useLoreLetters();
+  const listedChapters = useRegionFiltered(chapters.data);
+  const listedGlossary = useRegionFiltered(glossary.data);
+  const listedDates = useRegionFiltered(dates.data);
+  const listedLetters = useRegionFiltered(letters.data);
 
   const stageNames = useMemo(
     () =>
@@ -71,8 +76,9 @@ export default function LorePage() {
           </Tabs.List>
 
           <Tabs.Panel value="story" pt="md">
+            <RegionNote items={chapters.data} noun="chapters" mb="md" />
             <StoryTab
-              chapters={chapters.data}
+              chapters={listedChapters}
               loading={chapters.loading}
               error={chapters.error}
               onRetry={chapters.retry}
@@ -83,7 +89,7 @@ export default function LorePage() {
 
           <Tabs.Panel value="glossary" pt="md">
             <GlossaryTab
-              entries={glossary.data}
+              entries={listedGlossary}
               stageNames={stageNames}
               loading={glossary.loading}
               error={glossary.error}
@@ -94,8 +100,9 @@ export default function LorePage() {
           </Tabs.Panel>
 
           <Tabs.Panel value="dates" pt="md">
+            <RegionNote items={dates.data} noun="dates" mb="md" />
             <DatesTab
-              dates={dates.data}
+              dates={listedDates}
               loading={dates.loading}
               error={dates.error}
               onRetry={dates.retry}
@@ -106,7 +113,7 @@ export default function LorePage() {
 
           <Tabs.Panel value="letters" pt="md">
             <LettersTab
-              letters={letters.data}
+              letters={listedLetters}
               stageNames={stageNames}
               loading={letters.loading}
               error={letters.error}
