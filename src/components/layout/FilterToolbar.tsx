@@ -4,7 +4,7 @@ import { useIsMobile } from '@/hooks';
 import type { ViewMode } from '@/hooks/use-filters';
 import { FilterSearchInput } from '@/components/common/FilterControls';
 import { Box, CloseButton, Group, Text } from '@mantine/core';
-import { type ReactNode } from 'react';
+import { type ReactNode, type Ref } from 'react';
 import { pluralize } from '@/utils/string';
 import FilterPopoverButton from './FilterPopoverButton';
 
@@ -21,7 +21,12 @@ interface FilterToolbarProps {
   onSearchChange?: (value: string) => void;
   searchPlaceholder?: string;
   children: ReactNode;
+  ref?: Ref<HTMLDivElement>;
 }
+
+/** Where the toolbar sticks on phones, below the app header. */
+export const FILTER_TOOLBAR_STICKY_TOP =
+  'calc(var(--app-shell-header-offset, 0px) + var(--mantine-spacing-xs))';
 
 export default function FilterToolbar({
   count,
@@ -35,17 +40,19 @@ export default function FilterToolbar({
   onSearchChange,
   searchPlaceholder = 'Search by name...',
   children,
+  ref,
 }: FilterToolbarProps) {
   const isMobile = useIsMobile();
 
   return (
     <Box
+      ref={ref}
       className={isMobile ? 'dt-themed-surface' : undefined}
       style={
         isMobile
           ? {
               position: 'sticky',
-              top: `calc(var(--app-shell-header-offset, 0px) + var(--mantine-spacing-xs))`,
+              top: FILTER_TOOLBAR_STICKY_TOP,
               zIndex: Z_INDEX.STICKY,
               padding: 'var(--mantine-spacing-xs)',
               borderRadius: 'var(--mantine-radius-md)',

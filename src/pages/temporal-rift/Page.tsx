@@ -1,4 +1,5 @@
 import { getRiftWeatherIcon } from '@/assets';
+import DataTable from '@/components/ui/DataTable';
 import TabbedDataPage from '@/components/layout/TabbedDataPage';
 import FactionTag from '@/components/ui/FactionTag';
 import RegionBadges from '@/components/ui/RegionBadges';
@@ -105,59 +106,57 @@ function SeasonsTab({
           Each season lasts about two months. Its oracle scroll is the one whose
           relics score Time Rift points that season.
         </Text>
-        <Table.ScrollContainer minWidth={640}>
-          <Table striped verticalSpacing="xs">
-            <Table.Thead>
-              <Table.Tr>
-                <Table.Th>Season</Table.Th>
-                <Table.Th>Dates</Table.Th>
-                <Table.Th>Oracle scroll</Table.Th>
-                <Table.Th>Status</Table.Th>
-              </Table.Tr>
-            </Table.Thead>
-            <Table.Tbody>
-              {seasons.map((season) => {
-                const status = seasonStatus(season, today);
-                const scroll = scrollBySeason.get(season.season);
-                return (
-                  <Table.Tr key={season.slug}>
-                    <Table.Td>
-                      <Text size="sm" fw={600}>
-                        Season {season.season}
+        <DataTable minWidth={640} pinFirstColumn>
+          <Table.Thead>
+            <Table.Tr>
+              <Table.Th>Season</Table.Th>
+              <Table.Th>Dates</Table.Th>
+              <Table.Th>Oracle scroll</Table.Th>
+              <Table.Th>Status</Table.Th>
+            </Table.Tr>
+          </Table.Thead>
+          <Table.Tbody>
+            {seasons.map((season) => {
+              const status = seasonStatus(season, today);
+              const scroll = scrollBySeason.get(season.season);
+              return (
+                <Table.Tr key={season.slug}>
+                  <Table.Td>
+                    <Text size="sm" fw={600}>
+                      Season {season.season}
+                    </Text>
+                    <Text size="xs" c="dimmed">
+                      {season.name}
+                    </Text>
+                  </Table.Td>
+                  <Table.Td style={NO_WRAP}>
+                    {season.start_date} – {season.end_date}
+                  </Table.Td>
+                  <Table.Td>
+                    {scroll ? (
+                      <Anchor
+                        component={Link}
+                        to={`/oracle-scrolls/${scroll.slug}`}
+                        size="sm"
+                      >
+                        {scroll.name}
+                      </Anchor>
+                    ) : (
+                      <Text size="sm" c="dimmed">
+                        —
                       </Text>
-                      <Text size="xs" c="dimmed">
-                        {season.name}
-                      </Text>
-                    </Table.Td>
-                    <Table.Td style={NO_WRAP}>
-                      {season.start_date} – {season.end_date}
-                    </Table.Td>
-                    <Table.Td>
-                      {scroll ? (
-                        <Anchor
-                          component={Link}
-                          to={`/oracle-scrolls/${scroll.slug}`}
-                          size="sm"
-                        >
-                          {scroll.name}
-                        </Anchor>
-                      ) : (
-                        <Text size="sm" c="dimmed">
-                          —
-                        </Text>
-                      )}
-                    </Table.Td>
-                    <Table.Td>
-                      <Badge variant="light" color={STATUS_COLOR[status]}>
-                        {STATUS_LABEL[status]}
-                      </Badge>
-                    </Table.Td>
-                  </Table.Tr>
-                );
-              })}
-            </Table.Tbody>
-          </Table>
-        </Table.ScrollContainer>
+                    )}
+                  </Table.Td>
+                  <Table.Td>
+                    <Badge variant="light" color={STATUS_COLOR[status]}>
+                      {STATUS_LABEL[status]}
+                    </Badge>
+                  </Table.Td>
+                </Table.Tr>
+              );
+            })}
+          </Table.Tbody>
+        </DataTable>
       </Stack>
     </StaticSurface>
   );

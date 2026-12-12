@@ -1,4 +1,5 @@
 import { getTrialFateIcon, getTrialIcon } from '@/assets';
+import DataTable from '@/components/ui/DataTable';
 import ListPageHeader from '@/components/layout/ListPageHeader';
 import ListPageShell from '@/components/layout/ListPageShell';
 import {
@@ -110,30 +111,28 @@ function BossFloors({
           />
         </Stack>
       )}
-      <Table.ScrollContainer minWidth={560}>
-        <Table striped verticalSpacing="xs">
-          <Table.Thead>
-            <Table.Tr>
-              <Table.Th w={72}>Floor</Table.Th>
-              <Table.Th w={teamCount > 1 ? 260 : 140}>
-                {teamCount > 1 ? 'Enemy power per team' : 'Enemy power'}
-              </Table.Th>
-              <Table.Th>Boss effect</Table.Th>
+      <DataTable minWidth={560} pinFirstColumn>
+        <Table.Thead>
+          <Table.Tr>
+            <Table.Th w={72}>Floor</Table.Th>
+            <Table.Th w={teamCount > 1 ? 260 : 140}>
+              {teamCount > 1 ? 'Enemy power per team' : 'Enemy power'}
+            </Table.Th>
+            <Table.Th>Boss effect</Table.Th>
+          </Table.Tr>
+        </Table.Thead>
+        <Table.Tbody>
+          {area.floors.map((floor) => (
+            <Table.Tr key={floor.floor}>
+              <Table.Td>{floor.floor}</Table.Td>
+              <Table.Td style={NO_WRAP}>{formatTeamPowers(floor)}</Table.Td>
+              <Table.Td>
+                <Text size="sm">{floor.effect ?? '—'}</Text>
+              </Table.Td>
             </Table.Tr>
-          </Table.Thead>
-          <Table.Tbody>
-            {area.floors.map((floor) => (
-              <Table.Tr key={floor.floor}>
-                <Table.Td>{floor.floor}</Table.Td>
-                <Table.Td style={NO_WRAP}>{formatTeamPowers(floor)}</Table.Td>
-                <Table.Td>
-                  <Text size="sm">{floor.effect ?? '—'}</Text>
-                </Table.Td>
-              </Table.Tr>
-            ))}
-          </Table.Tbody>
-        </Table>
-      </Table.ScrollContainer>
+          ))}
+        </Table.Tbody>
+      </DataTable>
     </Stack>
   );
 }
@@ -217,45 +216,43 @@ function TrialPanel({
             )}
           </Stack>
         </Group>
-        <Table.ScrollContainer minWidth={hasFates ? 640 : 0}>
-          <Table striped verticalSpacing="sm">
-            <Table.Thead>
-              <Table.Tr>
-                <Table.Th w={48}>#</Table.Th>
-                <Table.Th>Area</Table.Th>
-                {hasFates && <Table.Th>Fates</Table.Th>}
-              </Table.Tr>
-            </Table.Thead>
-            <Table.Tbody>
-              {trial.areas.map((area, index) => (
-                <Table.Tr key={`${area.name}-${index}`}>
-                  <Table.Td style={{ verticalAlign: 'top' }}>
-                    {index + 1}
-                  </Table.Td>
-                  <Table.Td style={{ verticalAlign: 'top', maxWidth: 360 }}>
-                    <Text size="sm" fw={600}>
-                      {area.name}
+        <DataTable minWidth={hasFates ? 640 : undefined}>
+          <Table.Thead>
+            <Table.Tr>
+              <Table.Th w={48}>#</Table.Th>
+              <Table.Th>Area</Table.Th>
+              {hasFates && <Table.Th>Fates</Table.Th>}
+            </Table.Tr>
+          </Table.Thead>
+          <Table.Tbody>
+            {trial.areas.map((area, index) => (
+              <Table.Tr key={`${area.name}-${index}`}>
+                <Table.Td style={{ verticalAlign: 'top' }}>
+                  {index + 1}
+                </Table.Td>
+                <Table.Td style={{ verticalAlign: 'top', maxWidth: 360 }}>
+                  <Text size="sm" fw={600}>
+                    {area.name}
+                  </Text>
+                  {area.description && (
+                    <Text size="xs" c="dimmed">
+                      {area.description}
                     </Text>
-                    {area.description && (
-                      <Text size="xs" c="dimmed">
-                        {area.description}
-                      </Text>
-                    )}
-                  </Table.Td>
-                  {hasFates && (
-                    <Table.Td>
-                      <Stack gap="xs">
-                        {area.fates?.map((fate, fateIndex) => (
-                          <FateLine key={fateIndex} fate={fate} />
-                        ))}
-                      </Stack>
-                    </Table.Td>
                   )}
-                </Table.Tr>
-              ))}
-            </Table.Tbody>
-          </Table>
-        </Table.ScrollContainer>
+                </Table.Td>
+                {hasFates && (
+                  <Table.Td>
+                    <Stack gap="xs">
+                      {area.fates?.map((fate, fateIndex) => (
+                        <FateLine key={fateIndex} fate={fate} />
+                      ))}
+                    </Stack>
+                  </Table.Td>
+                )}
+              </Table.Tr>
+            ))}
+          </Table.Tbody>
+        </DataTable>
         {battlesState.loading ? (
           <LoadingRegion label="Loading boss floors">
             <Stack gap="sm">

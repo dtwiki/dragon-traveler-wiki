@@ -1,4 +1,5 @@
 import TabbedDataPage from '@/components/layout/TabbedDataPage';
+import DataTable from '@/components/ui/DataTable';
 import RichText from '@/components/common/RichText';
 import FactionTag from '@/components/ui/FactionTag';
 import ResourceBadge from '@/components/ui/ResourceBadge';
@@ -53,16 +54,25 @@ function Resources({ resources }: { resources?: ProgressionResource[] }) {
   );
 }
 
+function trackHeader(track: string): string {
+  return `${track} (per level)`;
+}
+
 function RankRow({ rank, tracks }: { rank: StellarRank; tracks: string[] }) {
   return (
     <Table.Tr>
-      <Table.Td>{rank.rank}</Table.Td>
-      <Table.Td>{rank.required_stars}</Table.Td>
-      <Table.Td>{formatStats(rank.stats)}</Table.Td>
+      <Table.Td>
+        <Text span hiddenFrom="xs" inherit>
+          Rank{' '}
+        </Text>
+        {rank.rank}
+      </Table.Td>
+      <Table.Td data-label="Total stars">{rank.required_stars}</Table.Td>
+      <Table.Td data-label="Rank bonus">{formatStats(rank.stats)}</Table.Td>
       {tracks.map((track) => {
         const upgrade = rank.upgrades.find((entry) => entry.name === track);
         return (
-          <Table.Td key={track}>
+          <Table.Td key={track} data-label={trackHeader(track)}>
             {upgrade ? (
               <Stack gap={4}>
                 <Text size="sm">
@@ -78,7 +88,7 @@ function RankRow({ rank, tracks }: { rank: StellarRank; tracks: string[] }) {
           </Table.Td>
         );
       })}
-      <Table.Td>
+      <Table.Td data-label="Rewards">
         {rank.rewards.length ? (
           <Stack gap={4}>
             {rank.rewards.map((reward) => (
@@ -125,26 +135,24 @@ function StellarPowerTab({ tiers }: { tiers: StellarTier[] }) {
             <Title order={2} size="h4">
               {tier.name}
             </Title>
-            <Table.ScrollContainer minWidth={640}>
-              <Table striped verticalSpacing="xs">
-                <Table.Thead>
-                  <Table.Tr>
-                    <Table.Th>Rank</Table.Th>
-                    <Table.Th>Total stars</Table.Th>
-                    <Table.Th>Rank bonus</Table.Th>
-                    {tracks.map((track) => (
-                      <Table.Th key={track}>{track} (per level)</Table.Th>
-                    ))}
-                    <Table.Th>Rewards</Table.Th>
-                  </Table.Tr>
-                </Table.Thead>
-                <Table.Tbody>
-                  {tier.ranks.map((rank) => (
-                    <RankRow key={rank.rank} rank={rank} tracks={tracks} />
+            <DataTable minWidth={640} stackOnMobile>
+              <Table.Thead>
+                <Table.Tr>
+                  <Table.Th>Rank</Table.Th>
+                  <Table.Th>Total stars</Table.Th>
+                  <Table.Th miw={180}>Rank bonus</Table.Th>
+                  {tracks.map((track) => (
+                    <Table.Th key={track}>{trackHeader(track)}</Table.Th>
                   ))}
-                </Table.Tbody>
-              </Table>
-            </Table.ScrollContainer>
+                  <Table.Th>Rewards</Table.Th>
+                </Table.Tr>
+              </Table.Thead>
+              <Table.Tbody>
+                {tier.ranks.map((rank) => (
+                  <RankRow key={rank.rank} rank={rank} tracks={tracks} />
+                ))}
+              </Table.Tbody>
+            </DataTable>
           </Stack>
         </StaticSurface>
       ))}
@@ -154,30 +162,28 @@ function StellarPowerTab({ tiers }: { tiers: StellarTier[] }) {
 
 function CoreTable({ track }: { track: CrownTrack }) {
   return (
-    <Table.ScrollContainer minWidth={560}>
-      <Table striped verticalSpacing="xs">
-        <Table.Thead>
-          <Table.Tr>
-            <Table.Th>Level</Table.Th>
-            <Table.Th>Bonus (all Luminaries)</Table.Th>
-            <Table.Th>Cost</Table.Th>
-            <Table.Th>Faction level cap</Table.Th>
+    <DataTable minWidth={560} pinFirstColumn>
+      <Table.Thead>
+        <Table.Tr>
+          <Table.Th>Level</Table.Th>
+          <Table.Th>Bonus (all Luminaries)</Table.Th>
+          <Table.Th>Cost</Table.Th>
+          <Table.Th>Faction level cap</Table.Th>
+        </Table.Tr>
+      </Table.Thead>
+      <Table.Tbody>
+        {track.levels.map((level) => (
+          <Table.Tr key={level.level}>
+            <Table.Td>{level.level}</Table.Td>
+            <Table.Td>{formatStats(level.stats)}</Table.Td>
+            <Table.Td>
+              <Resources resources={level.cost} />
+            </Table.Td>
+            <Table.Td>{level.faction_level_cap ?? '—'}</Table.Td>
           </Table.Tr>
-        </Table.Thead>
-        <Table.Tbody>
-          {track.levels.map((level) => (
-            <Table.Tr key={level.level}>
-              <Table.Td>{level.level}</Table.Td>
-              <Table.Td>{formatStats(level.stats)}</Table.Td>
-              <Table.Td>
-                <Resources resources={level.cost} />
-              </Table.Td>
-              <Table.Td>{level.faction_level_cap ?? '—'}</Table.Td>
-            </Table.Tr>
-          ))}
-        </Table.Tbody>
-      </Table>
-    </Table.ScrollContainer>
+        ))}
+      </Table.Tbody>
+    </DataTable>
   );
 }
 
@@ -238,50 +244,48 @@ function FactionTrack({ track }: { track: CrownTrack }) {
           ))}
         </Stack>
       )}
-      <Table.ScrollContainer minWidth={560}>
-        <Table striped verticalSpacing="xs">
-          <Table.Thead>
-            <Table.Tr>
-              <Table.Th>Level</Table.Th>
-              <Table.Th>Bonus</Table.Th>
-              <Table.Th>Cost</Table.Th>
-              <Table.Th>Requires</Table.Th>
-              <Table.Th>Skill</Table.Th>
+      <DataTable minWidth={560} pinFirstColumn>
+        <Table.Thead>
+          <Table.Tr>
+            <Table.Th>Level</Table.Th>
+            <Table.Th>Bonus</Table.Th>
+            <Table.Th>Cost</Table.Th>
+            <Table.Th>Requires</Table.Th>
+            <Table.Th>Skill</Table.Th>
+          </Table.Tr>
+        </Table.Thead>
+        <Table.Tbody>
+          {track.levels.map((level) => (
+            <Table.Tr key={level.level}>
+              <Table.Td>{level.level}</Table.Td>
+              <Table.Td>{formatStats(level.stats)}</Table.Td>
+              <Table.Td>
+                <Resources resources={level.cost} />
+              </Table.Td>
+              <Table.Td>
+                <Text size="sm">
+                  {[
+                    level.core_level !== undefined &&
+                      `Core Lv. ${level.core_level}`,
+                    level.wyrm_star !== undefined &&
+                      `${wyrmName} ★${level.wyrm_star}`,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ') || '—'}
+                </Text>
+              </Table.Td>
+              <Table.Td>
+                <Text size="sm">
+                  {steps
+                    .get(level.level)
+                    ?.map((step) => `${step.name} Lv. ${step.skillLevel}`)
+                    .join(', ') ?? '—'}
+                </Text>
+              </Table.Td>
             </Table.Tr>
-          </Table.Thead>
-          <Table.Tbody>
-            {track.levels.map((level) => (
-              <Table.Tr key={level.level}>
-                <Table.Td>{level.level}</Table.Td>
-                <Table.Td>{formatStats(level.stats)}</Table.Td>
-                <Table.Td>
-                  <Resources resources={level.cost} />
-                </Table.Td>
-                <Table.Td>
-                  <Text size="sm">
-                    {[
-                      level.core_level !== undefined &&
-                        `Core Lv. ${level.core_level}`,
-                      level.wyrm_star !== undefined &&
-                        `${wyrmName} ★${level.wyrm_star}`,
-                    ]
-                      .filter(Boolean)
-                      .join(' · ') || '—'}
-                  </Text>
-                </Table.Td>
-                <Table.Td>
-                  <Text size="sm">
-                    {steps
-                      .get(level.level)
-                      ?.map((step) => `${step.name} Lv. ${step.skillLevel}`)
-                      .join(', ') ?? '—'}
-                  </Text>
-                </Table.Td>
-              </Table.Tr>
-            ))}
-          </Table.Tbody>
-        </Table>
-      </Table.ScrollContainer>
+          ))}
+        </Table.Tbody>
+      </DataTable>
     </Stack>
   );
 }
