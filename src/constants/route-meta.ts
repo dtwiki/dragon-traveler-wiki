@@ -12,6 +12,11 @@ export type RouteMetaEntry = {
   fallback?: RouteFallbackKind;
   navigationParent?: string;
   searchKeywords?: string;
+  /**
+   * One plain sentence shown under the page title. `meta.description` is the
+   * longer search-engine and link-preview text.
+   */
+  summary?: string;
   meta: RouteMeta;
 };
 
@@ -75,6 +80,8 @@ export const ROUTE_CATALOG = [
     pattern: '/artifacts',
     fallback: 'artifact-list',
     searchKeywords: 'artifacts database relic equipment',
+    summary:
+      'Every artifact with its quality, its effect at each level and the treasures that strengthen it.',
     meta: {
       title: 'Artifacts',
       description:
@@ -129,6 +136,8 @@ export const ROUTE_CATALOG = [
     pattern: '/characters',
     fallback: 'character-list',
     searchKeywords: 'characters database hero heroes',
+    summary:
+      'Every character with their class, faction and quality, and a page each for their skills, builds and lore.',
     meta: {
       title: 'Characters',
       description:
@@ -164,6 +173,8 @@ export const ROUTE_CATALOG = [
     fallback: 'gear-list',
     searchKeywords:
       'gear equipment set headgear chestplate bracers boots weapon accessory resonance',
+    summary:
+      'Every gear piece and gear set with their stats and set bonuses, the Gear Resonance levels, and how many characters recommend each piece.',
     meta: {
       title: 'Gear',
       description:
@@ -186,6 +197,8 @@ export const ROUTE_CATALOG = [
     pattern: '/howlkins',
     fallback: 'howlkin-list',
     searchKeywords: 'howlkins database pot howlkin refinement stars star up',
+    summary:
+      'Every Howlkin with its passive, the Golden Alliances and their bonuses, and the cost of each star upgrade.',
     meta: {
       title: 'Howlkins',
       description:
@@ -272,6 +285,8 @@ export const ROUTE_CATALOG = [
     pattern: '/noble-phantasms',
     fallback: 'noble-phantasm-list',
     searchKeywords: 'noble phantasm noble phantasms database',
+    summary:
+      'Every Noble Phantasm with its character and skills, and how many characters recommend each one.',
     meta: {
       title: 'Noble Phantasms',
       description:
@@ -294,6 +309,8 @@ export const ROUTE_CATALOG = [
     fallback: 'relic-list',
     searchKeywords:
       'relics sanctuary fated legendary ritual vessel oracle scroll',
+    summary:
+      'Every relic with its type, quality and lore, and the Oracle Scrolls that group them.',
     meta: {
       title: 'Relics',
       description:
@@ -316,6 +333,8 @@ export const ROUTE_CATALOG = [
     pattern: '/resources',
     fallback: 'resource-list',
     searchKeywords: 'resources materials currency items',
+    summary:
+      'Every item, material and currency with its category, quality and what it is used for.',
     meta: {
       title: 'Resources',
       description:
@@ -360,6 +379,8 @@ export const ROUTE_CATALOG = [
     pattern: '/subclasses',
     fallback: 'subclass-list',
     searchKeywords: 'subclasses class talents tier bonuses effects',
+    summary:
+      'Every subclass with its class and effects, and how many characters recommend each one.',
     meta: {
       title: 'Subclasses',
       description:
@@ -393,6 +414,8 @@ export const ROUTE_CATALOG = [
     pattern: '/status-effects',
     fallback: 'status-effect-list',
     searchKeywords: 'status effects buffs debuffs',
+    summary:
+      'Every buff, debuff and other status effect that skills can apply in battle, with what it does.',
     meta: {
       title: 'Status Effects',
       description:
@@ -404,6 +427,7 @@ export const ROUTE_CATALOG = [
     pattern: '/wyrms',
     fallback: 'wyrm-list',
     searchKeywords: 'wyrms dragons dragon companions battle faction',
+    summary: 'Every Wyrm with its type, quality and passive abilities.',
     meta: {
       title: 'Wyrms',
       description:
@@ -426,6 +450,8 @@ export const ROUTE_CATALOG = [
     fallback: 'wyrmspell-list',
     searchKeywords:
       'wyrmspells dragon spells magic magical star chart fringe master resonance',
+    summary:
+      'Every Wyrmspell with its quality, type and effect, plus the Magical Star Charts and their resonance tiers.',
     meta: {
       title: 'Wyrmspells',
       description:
@@ -447,6 +473,8 @@ export const ROUTE_CATALOG = [
     pattern: '/tier-list',
     fallback: 'tier-list',
     searchKeywords: 'tier list ranking meta best',
+    summary:
+      'Character tier lists published by the community for each content type, and a builder to make your own.',
     meta: {
       title: 'Tier List',
       description:
@@ -478,6 +506,8 @@ export const ROUTE_CATALOG = [
     pattern: '/teams',
     fallback: 'team-list',
     searchKeywords: 'teams compositions squad party',
+    summary:
+      'Team compositions published by the community, with their Wyrmspells and substitutes, and a builder to make your own.',
     meta: {
       title: 'Teams',
       description:
@@ -552,6 +582,7 @@ export const ROUTE_CATALOG = [
     pattern: '/codes',
     fallback: 'code-list',
     searchKeywords: 'codes redeem rewards gifts',
+    summary: 'Redeem codes with their rewards and whether they still work.',
     meta: {
       title: 'Codes',
       description:
@@ -563,6 +594,7 @@ export const ROUTE_CATALOG = [
     pattern: '/events',
     fallback: 'event-list',
     searchKeywords: 'events special event in-game limited time active',
+    summary: 'Active and past in-game events with their dates and details.',
     meta: {
       title: 'Events',
       description:
@@ -695,6 +727,11 @@ export function getRouteMetaEntry(
       pattern !== '*' &&
       matchPath({ path: pattern, end: true }, pathname) !== null,
   );
+}
+
+export function getRouteSummary(pathname: string): string | undefined {
+  const route = getRouteMetaEntry(pathname);
+  return route && 'summary' in route ? route.summary : undefined;
 }
 
 export function isDetailRoute(pathname: string): boolean {

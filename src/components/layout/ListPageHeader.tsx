@@ -1,11 +1,13 @@
 import LastUpdated from '@/components/common/LastUpdated';
-import { Group, Stack, Text, Title } from '@mantine/core';
+import { getRouteSummary } from '@/constants/route-meta';
+import { Box, Flex, Group, Stack, Text, Title } from '@mantine/core';
 import type { ReactNode } from 'react';
+import { useLocation } from 'react-router';
 
 interface ListPageHeaderProps {
   title: string;
   timestamp?: number | null;
-  /** Optional subtitle shown under the title */
+  /** Subtitle shown under the title; defaults to the route's `summary` */
   description?: ReactNode;
   /** Right-side content, typically a SuggestModal */
   children?: ReactNode;
@@ -17,9 +19,19 @@ export default function ListPageHeader({
   description,
   children,
 }: ListPageHeaderProps) {
+  const { pathname } = useLocation();
+  const subtitle = description ?? getRouteSummary(pathname);
+
+  // On phones the updated stamp sits under the title, so the actions always
+  // fit on the title row instead of wrapping below long titles.
   const header = (
-    <Group justify="space-between" align="center" wrap="wrap" gap="sm">
-      <Group gap="sm" align="baseline">
+    <Group justify="space-between" align="center" wrap="nowrap" gap="sm">
+      <Flex
+        direction={{ base: 'column', sm: 'row' }}
+        align={{ base: 'flex-start', sm: 'baseline' }}
+        columnGap="sm"
+        style={{ flex: '1 1 auto', minWidth: 0 }}
+      >
         <Title
           order={1}
           fz={{ base: '1.5rem', sm: '2.125rem' }}
@@ -28,18 +40,18 @@ export default function ListPageHeader({
           {title}
         </Title>
         {timestamp != null && <LastUpdated timestamp={timestamp} />}
-      </Group>
-      {children}
+      </Flex>
+      {children && <Box style={{ flexShrink: 0 }}>{children}</Box>}
     </Group>
   );
 
-  if (!description) return header;
+  if (!subtitle) return header;
 
   return (
     <Stack gap={4}>
       {header}
       <Text c="dimmed" size="sm">
-        {description}
+        {subtitle}
       </Text>
     </Stack>
   );

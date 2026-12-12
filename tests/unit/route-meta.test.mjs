@@ -5,6 +5,7 @@ import {
   ROUTE_CATALOG,
   ROUTE_META,
   getNavigationPatterns,
+  getRouteSummary,
 } from '../../src/constants/route-meta.ts';
 import { LEGACY_ROUTE_ALIASES } from '../../scripts/generate-route-pages.mjs';
 
@@ -76,4 +77,19 @@ test('catalog navigation relationships and search entries are valid', () => {
       assert.ok(route.searchKeywords.length > 0);
     }
   }
+});
+
+test('route summaries are single plain sentences', () => {
+  for (const route of ROUTE_CATALOG) {
+    if (!('summary' in route)) continue;
+    assert.match(route.summary, /^[A-Z].*\.$/, route.id);
+    assert.doesNotMatch(route.summary.slice(0, -1), /[.!?]\s/, route.id);
+    assert.notEqual(route.summary, route.meta.description, route.id);
+  }
+});
+
+test('getRouteSummary resolves the summary of the matching route only', () => {
+  assert.match(getRouteSummary('/characters'), /^Every character/);
+  assert.equal(getRouteSummary('/characters/athena'), undefined);
+  assert.equal(getRouteSummary('/no-such-page'), undefined);
 });
