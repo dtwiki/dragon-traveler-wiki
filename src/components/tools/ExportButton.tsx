@@ -29,6 +29,7 @@ export default function ExportButton({ data, filename }: ExportButtonProps) {
       <ActionIcon
         variant="light"
         color={accent.primary}
+        className="dt-accent-action"
         size="lg"
         onClick={handleExport}
         aria-label={label}
@@ -40,6 +41,7 @@ export default function ExportButton({ data, filename }: ExportButtonProps) {
     <Button
       variant="light"
       color={accent.primary}
+      className="dt-accent-action"
       size="xs"
       leftSection={<IoDownloadOutline size={16} />}
       onClick={handleExport}

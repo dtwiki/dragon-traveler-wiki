@@ -123,7 +123,7 @@ export default function MusicPage() {
                         src={getMusicTrack(track.slug)}
                         aria-label={track.name}
                         onPlay={(event) => pauseOtherAudio(event.currentTarget)}
-                        style={{ width: '100%' }}
+                        className="dt-audio-player"
                       />
                     </Stack>
                   </Group>
