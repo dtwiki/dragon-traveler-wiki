@@ -1,6 +1,7 @@
 import { Container, Group, Stack, Tabs } from '@mantine/core';
 import { useMemo } from 'react';
 import ListPageHeader from '@/components/layout/ListPageHeader';
+import TabCount from '@/components/ui/TabCount';
 import ExportButton from '@/components/tools/ExportButton';
 import DataCorrectionButton from '@/components/tools/DataCorrectionButton';
 import { useCharacters } from '@/features/characters/hooks/use-characters-data';
@@ -77,7 +78,16 @@ export default function NoblePhantasms() {
 
         <Tabs value={activeTab} onChange={handleTabChange}>
           <Tabs.List>
-            <Tabs.Tab value="noble-phantasms">Noble Phantasms</Tabs.Tab>
+            <Tabs.Tab
+              value="noble-phantasms"
+              rightSection={
+                <TabCount
+                  count={loading ? undefined : listedNoblePhantasms.length}
+                />
+              }
+            >
+              Noble Phantasms
+            </Tabs.Tab>
             <Tabs.Tab value="usage">Usage</Tabs.Tab>
           </Tabs.List>
 

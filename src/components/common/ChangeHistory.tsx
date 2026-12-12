@@ -28,10 +28,8 @@ import type {
 import { formatExactDate, formatShortDate } from '@/utils';
 import { isRecord } from '@/utils/type-guards';
 import CollapsibleSectionCard from '@/components/ui/CollapsibleSectionCard';
+import { PAGE_SIZES } from '@/constants/ui';
 import PaginationControl from '@/components/ui/PaginationControl';
-
-const PAGE_SIZE = 5;
-const CHANGE_HISTORY_PAGE_SIZE_OPTIONS = [5, 10, 20, 30] as const;
 
 interface LabeledHistory {
   label: string;
@@ -553,9 +551,9 @@ export function ChangeHistoryBody({
   }, [earliestAdded, sorted]);
 
   const { pageSize, setPageSize, pageSizeOptions } = usePageSize(
-    CHANGE_HISTORY_PAGE_SIZE_OPTIONS,
+    PAGE_SIZES.SECTION.OPTIONS,
     {
-      defaultSize: PAGE_SIZE,
+      defaultSize: PAGE_SIZES.SECTION.DEFAULT,
       storageKey: getPageSizeStorageKey('change-history'),
     },
   );

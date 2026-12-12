@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useDisclosure } from '@mantine/hooks';
 import { useSearchParams } from 'react-router';
-import { STORAGE_KEY } from '@/constants/ui';
+import { PAGE_SIZES, STORAGE_KEY } from '@/constants/ui';
 import {
   aggregateCodeRewards,
   filterCodes,
@@ -27,11 +27,10 @@ import {
 } from '@/utils';
 import { showInfoToast, showSuccessToast } from '@/utils/toast';
 
-const CODES_PER_PAGE = 20;
-const CODE_PAGE_SIZE_OPTIONS: Record<ViewMode, readonly number[]> = {
-  grid: [6, 12, 18, 24],
-  list: [10, 20, 30, 50],
-};
+const CODE_PAGE_SIZES = {
+  grid: PAGE_SIZES.CARD,
+  list: PAGE_SIZES.TABLE,
+} as const satisfies Record<ViewMode, unknown>;
 
 function saveRedeemedCodes(redeemed: Set<string>) {
   if (writeStoredStringSet(STORAGE_KEY.REDEEMED_CODES, redeemed)) {
@@ -115,9 +114,9 @@ export function useCodesPage(codes: Code[]) {
     });
   }, [tab, tabCodes]);
   const { pageSize, setPageSize, pageSizeOptions } = usePageSize(
-    CODE_PAGE_SIZE_OPTIONS[viewMode],
+    CODE_PAGE_SIZES[viewMode].OPTIONS,
     {
-      defaultSize: CODES_PER_PAGE,
+      defaultSize: CODE_PAGE_SIZES[viewMode].DEFAULT,
       storageKey: getPageSizeStorageKey(STORAGE_KEY.CODES_VIEW_MODE),
     },
   );
@@ -167,6 +166,8 @@ export function useCodesPage(codes: Code[]) {
     setPageSize,
     pageSizeOptions,
     tabCodeCount: tabCodes.length,
+    activeCount: getTabCodes(codes, 'active').length,
+    expiredCount: getTabCodes(codes, 'expired').length,
     unclaimedRewards,
     claimedRewards,
     emptyState: getCodeEmptyState(tab, view, search),

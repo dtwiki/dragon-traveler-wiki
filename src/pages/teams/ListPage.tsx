@@ -15,6 +15,7 @@ import { CONTENT_TYPE_OPTIONS } from '@/constants/content-types';
 import {
   BUILDER_SIDE_LAYOUT_CONTAINER_SIZE,
   STORAGE_KEY,
+  PAGE_SIZES,
   PAGE_WIDTH,
 } from '@/constants/ui';
 import CommunitySortControl from '@/features/community/CommunitySortControl';
@@ -56,10 +57,9 @@ import { useDisclosure } from '@mantine/hooks';
 import { useMemo } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
 
-const TEAMS_PER_PAGE = 12;
-const TEAM_PAGE_SIZE_OPTIONS = {
-  grid: [6, 12, 18, 24],
-  list: [10, 20, 30, 50],
+const TEAM_PAGE_SIZES = {
+  grid: PAGE_SIZES.CARD,
+  list: PAGE_SIZES.TABLE,
 } as const;
 
 export default function Teams() {
@@ -191,9 +191,9 @@ export default function Teams() {
   }, [teams, viewFilters]);
 
   const { pageSize, setPageSize, pageSizeOptions } = usePageSize(
-    TEAM_PAGE_SIZE_OPTIONS[viewMode],
+    TEAM_PAGE_SIZES[viewMode].OPTIONS,
     {
-      defaultSize: TEAMS_PER_PAGE,
+      defaultSize: TEAM_PAGE_SIZES[viewMode].DEFAULT,
       storageKey: getPageSizeStorageKey(STORAGE_KEY.TEAMS_VIEW_MODE),
     },
   );

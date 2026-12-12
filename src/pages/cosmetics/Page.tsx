@@ -14,6 +14,7 @@ import {
 } from '@/components/common/EntityFilterGroups';
 import ListPageHeader from '@/components/layout/ListPageHeader';
 import SafeImage from '@/components/ui/SafeImage';
+import TabCount from '@/components/ui/TabCount';
 import DataCorrectionButton from '@/components/tools/DataCorrectionButton';
 import ExportButton from '@/components/tools/ExportButton';
 import { QUALITY_ORDER } from '@/constants/quality';
@@ -52,8 +53,9 @@ import {
   useTitles,
   useWallpapers,
 } from '@/features/wiki/hooks/use-wiki-data';
-import { useTabParam } from '@/hooks';
+import { useRegionFilter, useTabParam } from '@/hooks';
 import type { Quality } from '@/types/quality';
+import type { RegionScoped } from '@/utils/region';
 import { getLatestTimestamp } from '@/utils';
 import { Badge, Container, Group, Stack, Tabs } from '@mantine/core';
 import { useMemo } from 'react';
@@ -111,6 +113,7 @@ function tierBadge(item: { tier?: number }) {
 
 export default function CosmeticsPage() {
   const [activeTab, handleTabChange] = useTabParam('tab', 'avatars', TAB_IDS);
+  const { filterRegion } = useRegionFilter();
   const avatars = useAvatars();
   const frames = useAvatarFrames();
   const titles = useTitles();
@@ -123,20 +126,28 @@ export default function CosmeticsPage() {
   const stewardSkins = useStewardSkins();
   const guildEmblems = useGuildEmblems();
 
-  const results: Record<CosmeticTabId, { data: { last_updated?: number }[] }> =
-    {
-      avatars,
-      frames,
-      titles,
-      badges,
-      'chat-bubbles': chatBubbles,
-      halos,
-      stickers,
-      wallpapers,
-      'lobby-themes': lobbyThemes,
-      'steward-skins': stewardSkins,
-      'guild-emblems': guildEmblems,
-    };
+  const results: Record<
+    CosmeticTabId,
+    { data: (RegionScoped & { last_updated?: number })[]; loading: boolean }
+  > = {
+    avatars,
+    frames,
+    titles,
+    badges,
+    'chat-bubbles': chatBubbles,
+    halos,
+    stickers,
+    wallpapers,
+    'lobby-themes': lobbyThemes,
+    'steward-skins': stewardSkins,
+    'guild-emblems': guildEmblems,
+  };
+  const tabCounts = Object.fromEntries(
+    TABS.map(({ id }) => [
+      id,
+      results[id].loading ? undefined : filterRegion(results[id].data).length,
+    ]),
+  ) as Record<CosmeticTabId, number | undefined>;
   const active = TABS.find((tab) => tab.id === activeTab) ?? TABS[0];
   const activeData = results[active.id].data;
   const mostRecentUpdate = useMemo(
@@ -199,7 +210,11 @@ export default function CosmeticsPage() {
         <Tabs value={activeTab} onChange={handleTabChange} keepMounted={false}>
           <Tabs.List>
             {TABS.map((tab) => (
-              <Tabs.Tab key={tab.id} value={tab.id}>
+              <Tabs.Tab
+                key={tab.id}
+                value={tab.id}
+                rightSection={<TabCount count={tabCounts[tab.id]} />}
+              >
                 {tab.label}
               </Tabs.Tab>
             ))}

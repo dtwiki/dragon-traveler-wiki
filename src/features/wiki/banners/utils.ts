@@ -1,4 +1,5 @@
-import type { Banner, BannerKind, BannerStatus } from './types.ts';
+import type { ScheduleStatus } from '../../../utils/schedule-status.ts';
+import type { Banner, BannerKind } from './types.ts';
 
 export const BANNER_KIND_ORDER: readonly BannerKind[] = [
   'limited',
@@ -12,25 +13,13 @@ export const BANNER_KIND_LABEL: Record<BannerKind, string> = {
   wyrmspell: 'Wyrmspell',
 };
 
-export const BANNER_STATUS_ORDER: readonly BannerStatus[] = [
-  'upcoming',
-  'live',
-  'ended',
-];
-
-export const BANNER_STATUS_LABEL: Record<BannerStatus, string> = {
-  upcoming: 'Upcoming',
-  live: 'Live',
-  ended: 'Ended',
-};
-
 /** Today's date as YYYY-MM-DD in UTC, the form banner dates compare against. */
 export function todayIso(now: Date = new Date()): string {
   return now.toISOString().slice(0, 10);
 }
 
 /** A banner is live from its start day until the morning of its end day. */
-export function bannerStatus(banner: Banner, today: string): BannerStatus {
+export function bannerStatus(banner: Banner, today: string): ScheduleStatus {
   if (today < banner.start_date) return 'upcoming';
   return today < banner.end_date ? 'live' : 'ended';
 }

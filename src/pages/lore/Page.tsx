@@ -11,8 +11,10 @@ import DatesTab from '@/features/wiki/lore/components/DatesTab';
 import GlossaryTab from '@/features/wiki/lore/components/GlossaryTab';
 import LettersTab from '@/features/wiki/lore/components/LettersTab';
 import StoryTab from '@/features/wiki/lore/components/StoryTab';
+import type { LoreTabId } from '@/features/wiki/lore/types';
 import { LORE_TABS } from '@/features/wiki/lore/utils';
 import RegionNote from '@/components/common/RegionNote';
+import TabCount from '@/components/ui/TabCount';
 import { useRegionFiltered, useTabParam } from '@/hooks';
 import { useSearchParamText } from '@/hooks/use-search-param-filter';
 import { getLatestTimestamp } from '@/utils';
@@ -34,6 +36,12 @@ export default function LorePage() {
   const listedGlossary = useRegionFiltered(glossary.data);
   const listedDates = useRegionFiltered(dates.data);
   const listedLetters = useRegionFiltered(letters.data);
+  const tabCounts = {
+    story: chapters.loading ? undefined : listedChapters.length,
+    glossary: glossary.loading ? undefined : listedGlossary.length,
+    dates: dates.loading ? undefined : listedDates.length,
+    letters: letters.loading ? undefined : listedLetters.length,
+  } satisfies Record<LoreTabId, number | undefined>;
 
   const stageNames = useMemo(
     () =>
@@ -69,7 +77,11 @@ export default function LorePage() {
         <Tabs value={activeTab} onChange={handleTabChange} keepMounted={false}>
           <Tabs.List>
             {LORE_TABS.map((tab) => (
-              <Tabs.Tab key={tab.id} value={tab.id}>
+              <Tabs.Tab
+                key={tab.id}
+                value={tab.id}
+                rightSection={<TabCount count={tabCounts[tab.id]} />}
+              >
                 {tab.label}
               </Tabs.Tab>
             ))}

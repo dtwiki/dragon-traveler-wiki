@@ -20,7 +20,7 @@ import { ListPageLoading } from '@/components/layout/PageLoadingSkeleton';
 import FilterPopoverButton from '@/components/layout/FilterPopoverButton';
 import DataFetchError from '@/components/ui/DataFetchError';
 import PaginationControl from '@/components/ui/PaginationControl';
-import { IMAGE_SIZE } from '@/constants/ui';
+import { IMAGE_SIZE, PAGE_SIZES } from '@/constants/ui';
 import { useFilterPanel, useGradientAccent, usePageSize } from '@/hooks';
 import { getPageSizeStorageKey, usePagination } from '@/hooks/use-pagination';
 import { LocaleContext } from '@/contexts/locale';
@@ -182,9 +182,6 @@ interface CategoryResult {
   failed?: string;
 }
 
-const DATA_PAGE_SIZE = 15;
-const CHANGELOG_PAGE_SIZE_OPTIONS = [10, 20, 30, 50] as const;
-
 const EVENT_TYPE_COLOR: Record<DataEvent['eventType'], string> = {
   updated: 'blue',
   removed: 'red',
@@ -313,9 +310,9 @@ export default function DataHistoryTab() {
 
   const filterKey = selectedCategories.join(',');
   const { pageSize, setPageSize, pageSizeOptions } = usePageSize(
-    CHANGELOG_PAGE_SIZE_OPTIONS,
+    PAGE_SIZES.FEED.OPTIONS,
     {
-      defaultSize: DATA_PAGE_SIZE,
+      defaultSize: PAGE_SIZES.FEED.DEFAULT,
       storageKey: getPageSizeStorageKey('changelog:data'),
     },
   );

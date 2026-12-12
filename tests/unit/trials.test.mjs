@@ -27,8 +27,8 @@ test('seasonStatus places a season around today', () => {
     end_date: '2027-02-11',
   };
   assert.equal(seasonStatus(season, '2026-12-07'), 'upcoming');
-  assert.equal(seasonStatus(season, '2026-12-17'), 'current');
-  assert.equal(seasonStatus(season, '2027-02-11'), 'past');
+  assert.equal(seasonStatus(season, '2026-12-17'), 'live');
+  assert.equal(seasonStatus(season, '2027-02-11'), 'ended');
 });
 
 const forest = {

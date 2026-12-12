@@ -1,6 +1,5 @@
-import { useMediaQuery } from '@mantine/hooks';
 import { useCallback, useContext, useMemo } from 'react';
-import { BREAKPOINTS, STORAGE_KEY } from '@/constants/ui';
+import { PAGE_SIZES, STORAGE_KEY } from '@/constants/ui';
 import {
   CharacterOwnershipContext,
   TierListReferenceContext,
@@ -31,7 +30,6 @@ import { buildStarLevels } from '@/features/wiki/star-levels/star-levels';
 import type { ViewMode } from '@/hooks/use-filters';
 import { useFilterPanel, useFilters, useViewMode } from '@/hooks/use-filters';
 import {
-  buildRowAlignedPageSizeOptions,
   getPageSizeStorageKey,
   usePageSize,
   usePagination,
@@ -107,20 +105,11 @@ export function useCharacterListData(
   const { sortState, handleSort } = useSortState(STORAGE_KEY.CHARACTER_SORT);
   const { col: sortCol, dir: sortDir } = sortState;
 
-  // Mirror CHARACTER_GRID_COLS breakpoints to keep page size = whole rows
-  const isXl = useMediaQuery(BREAKPOINTS.XL);
-  const isMd = useMediaQuery(BREAKPOINTS.MD);
-  const isSm = useMediaQuery(BREAKPOINTS.DESKTOP);
-  const activeCols = isXl ? 8 : isMd ? 6 : isSm ? 4 : 3;
-  const gridPageSizeOptions = useMemo(
-    () => buildRowAlignedPageSizeOptions(activeCols, [4, 6, 8, 10]),
-    [activeCols],
-  );
-  const listPageSizeOptions = [10, 20, 30, 50] as const;
+  const pagePreset = viewMode === 'grid' ? PAGE_SIZES.GRID : PAGE_SIZES.TABLE;
   const { pageSize, setPageSize, pageSizeOptions } = usePageSize(
-    viewMode === 'grid' ? gridPageSizeOptions : listPageSizeOptions,
+    pagePreset.OPTIONS,
     {
-      defaultSize: activeCols * 6,
+      defaultSize: pagePreset.DEFAULT,
       storageKey: getPageSizeStorageKey(STORAGE_KEY.CHARACTER_VIEW_MODE),
     },
   );

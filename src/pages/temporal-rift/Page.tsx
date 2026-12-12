@@ -3,6 +3,7 @@ import DataTable from '@/components/ui/DataTable';
 import TabbedDataPage from '@/components/layout/TabbedDataPage';
 import FactionTag from '@/components/ui/FactionTag';
 import RegionBadges from '@/components/ui/RegionBadges';
+import StatusBadge from '@/components/ui/StatusBadge';
 import SafeImage from '@/components/ui/SafeImage';
 import { StaticSurface } from '@/components/ui/Surface';
 import { NO_WRAP } from '@/constants/styles';
@@ -15,10 +16,8 @@ import {
 import type { OracleScroll } from '@/features/wiki/relics/types';
 import type { RiftSeason, RiftWeather } from '@/features/wiki/trials/types';
 import { seasonStatus } from '@/features/wiki/trials/utils';
-import type { SeasonStatus } from '@/features/wiki/trials/utils';
 import {
   Anchor,
-  Badge,
   Group,
   SimpleGrid,
   Stack,
@@ -31,16 +30,6 @@ import { Link } from 'react-router';
 import { useRegionFiltered } from '@/hooks/use-region-filter';
 
 const WEATHER_ICON_SIZE = 48;
-const STATUS_COLOR: Record<SeasonStatus, string> = {
-  past: 'gray',
-  current: 'green',
-  upcoming: 'blue',
-};
-const STATUS_LABEL: Record<SeasonStatus, string> = {
-  past: 'Ended',
-  current: 'Current',
-  upcoming: 'Upcoming',
-};
 
 function WeatherTab({ weather }: { weather: RiftWeather[] }) {
   return (
@@ -149,9 +138,7 @@ function SeasonsTab({
                     )}
                   </Table.Td>
                   <Table.Td>
-                    <Badge variant="light" color={STATUS_COLOR[status]}>
-                      {STATUS_LABEL[status]}
-                    </Badge>
+                    <StatusBadge status={status} />
                   </Table.Td>
                 </Table.Tr>
               );

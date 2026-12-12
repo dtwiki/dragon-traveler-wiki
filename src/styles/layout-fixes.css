@@ -46,6 +46,11 @@
   display: none;
 }
 
+/* Tabs keep their full width, so a tab's count badge isn't squeezed empty. */
+.mantine-Tabs-list[data-orientation='horizontal'] > .mantine-Tabs-tab {
+  flex-shrink: 0;
+}
+
 /* The list clips overflow, so pull focus rings inside the tab. */
 .mantine-Tabs-list[data-orientation='horizontal']
   .mantine-Tabs-tab:focus-visible {
