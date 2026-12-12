@@ -31,6 +31,7 @@ import {
   matchesCosmeticFilters,
   type CosmeticFilters,
 } from '../utils';
+import { formatIsoDate } from '@/utils/timestamps';
 
 const TODAY = new Date().toISOString().slice(0, 10);
 
@@ -39,7 +40,10 @@ function CosmeticStatusBadges({ item }: { item: CollectibleBase }) {
     <>
       {isUpcoming(item, TODAY) && (
         <Badge variant="light" color="blue" size="sm">
-          Releases {item.release_date}
+          Releases{' '}
+          <time dateTime={item.release_date}>
+            {formatIsoDate(item.release_date ?? '')}
+          </time>
         </Badge>
       )}
       {item.hidden && (

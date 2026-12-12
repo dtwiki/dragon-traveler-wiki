@@ -45,6 +45,7 @@ import {
 import type { ReactNode } from 'react';
 import { useMemo } from 'react';
 import { useParams } from 'react-router';
+import { formatDateRange } from '@/utils/timestamps';
 
 const SKILL_ICON_SIZE = 48;
 const PORTRAIT_SIZE = 96;
@@ -299,7 +300,7 @@ export default function BossDetailPage() {
                   <Text fw={600}>{event.name}</Text>
                   <Text size="sm" c="dimmed">
                     {event.start_date && event.end_date
-                      ? `${event.start_date} to ${event.end_date}`
+                      ? formatDateRange(event.start_date, event.end_date)
                       : 'Recurring'}
                   </Text>
                 </Group>

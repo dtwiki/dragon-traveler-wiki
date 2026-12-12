@@ -12,6 +12,7 @@ import { getEventTypeColor, isGameEventActive } from '@/utils/event-utils';
 import { Badge, Card, Group, SimpleGrid, Stack, Text } from '@mantine/core';
 import { useMemo } from 'react';
 import HomeSectionError from './HomeSectionError';
+import { formatIsoDate } from '@/utils/timestamps';
 
 export default function ActiveEventsSection() {
   const { accent } = useGradientAccent();
@@ -106,12 +107,18 @@ export default function ActiveEventsSection() {
                 <Stack gap={2} mt="auto">
                   {event.start_date && (
                     <Text size="xs" c="dimmed">
-                      Started: {event.start_date}
+                      Started:{' '}
+                      <time dateTime={event.start_date}>
+                        {formatIsoDate(event.start_date)}
+                      </time>
                     </Text>
                   )}
                   {event.end_date && (
                     <Text size="xs" c="dimmed">
-                      Ends: {event.end_date}
+                      Ends:{' '}
+                      <time dateTime={event.end_date}>
+                        {formatIsoDate(event.end_date)}
+                      </time>
                     </Text>
                   )}
                 </Stack>
