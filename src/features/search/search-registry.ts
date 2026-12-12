@@ -42,6 +42,7 @@ import { getTeamRoutePath } from '@/features/teams/utils/team-route';
 import { getDisplayAuthor } from '@/features/community/display-author';
 import { getTierListRoutePath } from '@/features/tier-list/utils/tier-list-route';
 import { isGameEventActive } from '@/utils/event-utils';
+import { isTwOnly, type RegionScoped } from '@/utils/region';
 import Fuse, { type IFuseOptions } from 'fuse.js';
 import type { IconType } from 'react-icons';
 import {
@@ -95,6 +96,10 @@ export interface SearchResult {
   path: string;
   icon: IconType | string;
   color: string;
+  /** False for entries that are not on the global server yet. */
+  isGlobal?: boolean | null;
+  /** Announced global release date of a TW/CN-only entry. */
+  globalReleaseDate?: string | null;
 }
 
 interface SearchAdapter {
@@ -150,7 +155,12 @@ function createSearchAdapter<T>(
       index
         .search(query)
         .slice(0, limit)
-        .map(({ item }) => toResult(item)),
+        .map(({ item }) => {
+          const result = toResult(item);
+          return isTwOnly(item as RegionScoped)
+            ? { isGlobal: false, ...result }
+            : result;
+        }),
   };
 }
 
@@ -229,6 +239,7 @@ export function buildSearchRegistry(
         path: getCharacterRoutePath(character),
         icon: IoPersonOutline,
         color: 'blue',
+        globalReleaseDate: character.release_date,
       }),
     ),
     createSearchAdapter(

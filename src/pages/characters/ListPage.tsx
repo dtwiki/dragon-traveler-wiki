@@ -105,7 +105,11 @@ export default function Characters() {
             <CharacterListLoading viewMode={listData.viewMode} />
           }
         >
-          <RegionNote items={characters} noun="characters" />
+          <RegionNote
+            items={characters}
+            getGlobalReleaseDate={(character) => character.release_date}
+            noun="characters"
+          />
           <CharacterList
             data={listData}
             newCharacterKeys={newCharacterKeys}
