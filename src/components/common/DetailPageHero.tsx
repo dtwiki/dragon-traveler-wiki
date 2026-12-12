@@ -1,9 +1,10 @@
 import Breadcrumbs from '@/components/layout/Breadcrumbs';
+import DataCorrectionButton from '@/components/tools/DataCorrectionButton';
 import {
   DETAIL_HERO_WRAPPER_STYLES,
   getDetailHeroGradient,
 } from '@/constants/detail-styles';
-import { Box, Container, Stack } from '@mantine/core';
+import { Box, Container, Group, Stack } from '@mantine/core';
 import type { ReactNode } from 'react';
 import { PAGE_WIDTH } from '@/constants/ui';
 
@@ -21,6 +22,8 @@ interface DetailPageHeroProps {
   /** Opacity overrides for gradient in dark/light mode */
   gradientOpacity?: { dark: number; light: number };
   breadcrumbItems: BreadcrumbItem[];
+  /** Entity noun for the Report issue button, e.g. "boss"; the last breadcrumb names the entry. */
+  reportEntityType: string;
   children: ReactNode;
 }
 
@@ -30,6 +33,7 @@ export default function DetailPageHero({
   secondaryColor,
   gradientOpacity,
   breadcrumbItems,
+  reportEntityType,
   children,
 }: DetailPageHeroProps) {
   return (
@@ -48,7 +52,18 @@ export default function DetailPageHero({
         py={{ base: 'lg', sm: 'xl' }}
       >
         <Stack gap="lg">
-          <Breadcrumbs items={breadcrumbItems} />
+          <Group
+            justify="space-between"
+            align="flex-start"
+            wrap="nowrap"
+            gap="sm"
+          >
+            <Breadcrumbs items={breadcrumbItems} />
+            <DataCorrectionButton
+              entityType={reportEntityType}
+              entityName={breadcrumbItems.at(-1)?.label}
+            />
+          </Group>
           {children}
         </Stack>
       </Container>

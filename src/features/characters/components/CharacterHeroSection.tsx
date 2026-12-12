@@ -2,6 +2,7 @@
 import RegionBadges from '@/components/ui/RegionBadges';
 import LastUpdated from '@/components/common/LastUpdated';
 import Breadcrumbs from '@/components/layout/Breadcrumbs';
+import DataCorrectionButton from '@/components/tools/DataCorrectionButton';
 import ClassTag from '@/components/ui/ClassTag';
 import FactionTag from '@/components/ui/FactionTag';
 import QualityIcon from '@/components/ui/QualityIcon';
@@ -158,12 +159,23 @@ export default function CharacterPageHeroSection({
           <Grid.Col span={{ base: 12, sm: 'auto' }}>
             <Stack gap="md">
               <Stack gap={4}>
-                <Breadcrumbs
-                  items={[
-                    { label: 'Characters', path: '/characters' },
-                    { label: character.name },
-                  ]}
-                />
+                <Group
+                  justify="space-between"
+                  align="flex-start"
+                  wrap="nowrap"
+                  gap="sm"
+                >
+                  <Breadcrumbs
+                    items={[
+                      { label: 'Characters', path: '/characters' },
+                      { label: character.name },
+                    ]}
+                  />
+                  <DataCorrectionButton
+                    entityType="character"
+                    entityName={character.name}
+                  />
+                </Group>
 
                 <Group gap="md" align="center" wrap="wrap">
                   <Title

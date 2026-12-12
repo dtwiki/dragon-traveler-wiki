@@ -147,6 +147,7 @@ export default function ArtifactPage() {
       <DetailPageHero
         isDark={isDark}
         qualityColor={qualityColor}
+        reportEntityType="artifact"
         breadcrumbItems={[
           { label: 'Artifacts', path: '/artifacts' },
           { label: artifact.name },
