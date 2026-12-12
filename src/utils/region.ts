@@ -1,3 +1,5 @@
+import { formatIsoDate } from './timestamps.ts';
+
 /**
  * Which server's content the wiki lists. `all` shows global and TW/CN-only
  * entries side by side; `global` hides entries that only exist on TW/CN.
@@ -12,6 +14,35 @@ export const REGION_MODE_OPTIONS: { value: RegionMode; label: string }[] = [
 ];
 
 export const TW_ONLY_EXPLANATION = 'Only released on the TW/CN server so far.';
+
+/**
+ * `global` entries are on the global server; `coming-to-global` entries are
+ * TW/CN-only today but have an announced global release date; `tw-only`
+ * entries have no announced date.
+ */
+export type RegionStatus = 'global' | 'coming-to-global' | 'tw-only';
+
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * Classifies an entry from its `is_global` flag and its announced global
+ * release date (characters' `release_date`). The data repo flips `is_global`
+ * to true once that date arrives, so a scheduled date only matters while the
+ * entry is still flagged TW/CN-only.
+ */
+export function getRegionStatus(
+  isGlobal: boolean | null | undefined,
+  globalReleaseDate?: string | null,
+): RegionStatus {
+  if (isGlobal !== false) return 'global';
+  return globalReleaseDate && ISO_DATE.test(globalReleaseDate)
+    ? 'coming-to-global'
+    : 'tw-only';
+}
+
+export function comingToGlobalExplanation(globalReleaseDate: string): string {
+  return `Coming to the global server on ${formatIsoDate(globalReleaseDate)}.`;
+}
 
 /** Data entries carry `is_global: false` when only the TW/CN client has them. */
 export interface RegionScoped {
@@ -53,4 +84,19 @@ export function filterRelatedByRegion<T extends RegionScoped>(
 
 export function countTwOnly(items: readonly RegionScoped[]): number {
   return items.reduce((count, item) => count + (isTwOnly(item) ? 1 : 0), 0);
+}
+
+export function countComingToGlobal<T extends RegionScoped>(
+  items: readonly T[],
+  getGlobalReleaseDate: (item: T) => string | null | undefined,
+): number {
+  return items.reduce(
+    (count, item) =>
+      count +
+      (getRegionStatus(item.is_global, getGlobalReleaseDate(item)) ===
+      'coming-to-global'
+        ? 1
+        : 0),
+    0,
+  );
 }

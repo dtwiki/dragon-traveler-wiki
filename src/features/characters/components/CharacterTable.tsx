@@ -134,6 +134,7 @@ export default function CharacterTable({
                 <Group gap={4} wrap="wrap">
                   <RegionBadges
                     isGlobal={char.is_global}
+                    globalReleaseDate={char.release_date}
                     machineTranslated={char.machine_translated}
                   />
                 </Group>

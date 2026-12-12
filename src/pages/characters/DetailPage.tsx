@@ -239,7 +239,11 @@ export default function CharacterPage() {
 
       {/* Main Content */}
       <Container size={PAGE_WIDTH.WIDE} py={{ base: 'lg', sm: 'xl' }}>
-        <TwOnlyNotice isGlobal={character.is_global} subject="This character" />
+        <TwOnlyNotice
+          isGlobal={character.is_global}
+          globalReleaseDate={character.release_date}
+          subject="This character"
+        />
         <SectionJumpNav sections={CHARACTER_SECTIONS} hiddenFrom="md" />
         <Grid gap="xl">
           {/* Left Column - Illustration */}

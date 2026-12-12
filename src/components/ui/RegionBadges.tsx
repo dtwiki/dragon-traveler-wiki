@@ -5,6 +5,8 @@ const SIZE_BY_CONTEXT = { list: 'sm', detail: 'lg' } as const;
 
 interface RegionBadgesProps {
   isGlobal?: boolean | null;
+  /** Announced global release date of a TW/CN-only entry, if any. */
+  globalReleaseDate?: string | null;
   machineTranslated?: boolean | null;
   /** `list` for cards and table rows, `detail` for page heroes. */
   context?: keyof typeof SIZE_BY_CONTEXT;
@@ -16,6 +18,7 @@ interface RegionBadgesProps {
  */
 export default function RegionBadges({
   isGlobal,
+  globalReleaseDate,
   machineTranslated,
   context = 'list',
 }: RegionBadgesProps) {
@@ -24,7 +27,11 @@ export default function RegionBadges({
   return (
     <>
       {isGlobal === false && (
-        <TwOnlyBadge size={size} interactive={interactive} />
+        <TwOnlyBadge
+          size={size}
+          interactive={interactive}
+          globalReleaseDate={globalReleaseDate}
+        />
       )}
       {machineTranslated && (
         <MachineTranslatedBadge size={size} interactive={interactive} />

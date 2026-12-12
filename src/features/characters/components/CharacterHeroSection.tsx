@@ -215,6 +215,7 @@ export default function CharacterPageHeroSection({
                   />
                   <RegionBadges
                     isGlobal={character.is_global}
+                    globalReleaseDate={character.release_date}
                     machineTranslated={character.machine_translated}
                     context="detail"
                   />
@@ -248,7 +249,10 @@ export default function CharacterPageHeroSection({
                     )}
                     {character.release_date && (
                       <Text size="sm" c="dimmed">
-                        Released: {formatReleaseDate(character.release_date)}
+                        {character.is_global === false
+                          ? 'Global release'
+                          : 'Released'}
+                        : {formatReleaseDate(character.release_date)}
                       </Text>
                     )}
                     {character.tw_release_date && (

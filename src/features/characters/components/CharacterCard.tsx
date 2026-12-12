@@ -24,6 +24,8 @@ interface CharacterCardProps {
   isUpdated?: boolean;
   /** Shows the TW / CN badge when false. */
   isGlobal?: boolean;
+  /** Announced global release date; shows "Coming to Global" instead. */
+  globalReleaseDate?: string | null;
 }
 
 export default function CharacterCard({
@@ -39,6 +41,7 @@ export default function CharacterCard({
   isNew = false,
   isUpdated = false,
   isGlobal,
+  globalReleaseDate,
 }: CharacterCardProps) {
   const portrait = (
     <div style={{ position: 'relative', display: 'inline-block' }}>
@@ -93,7 +96,9 @@ export default function CharacterCard({
           <TierBadge tier={tierLabel} size="xs" style={{ flexShrink: 0 }} />
         )}
       </Group>
-      {isGlobal === false && <TwOnlyBadge size="xs" />}
+      {isGlobal === false && (
+        <TwOnlyBadge size="xs" globalReleaseDate={globalReleaseDate} />
+      )}
     </Stack>
   );
 
