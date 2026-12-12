@@ -168,7 +168,7 @@ Checklist for adding a new dataset (e.g. "Mounts"):
 2. **Data hook** — add `useMounts()` to `features/wiki/hooks/use-wiki-data.ts`
 3. **Components** — create `features/wiki/mounts/components/` with list card and detail components
 4. **Pages** — create `pages/mounts/ListPage.tsx` (and `DetailPage.tsx` if needed), keeping reusable domain logic in the feature folder
-5. **Route catalog** — add a stable route ID, path, metadata, optional search keywords, and optional fallback kind to `ROUTE_CATALOG` in `constants/route-meta.ts`; mount the lazy page through `ROUTE_PATH` in `routes/AppRoutes.tsx`
+5. **Route catalog** — add a stable route ID, path, metadata, optional search keywords, optional header `summary`, and optional fallback kind to `ROUTE_CATALOG` in `constants/route-meta.ts`; mount the lazy page through `ROUTE_PATH` in `routes/AppRoutes.tsx`
 6. **Navigation** — add the catalog route ID through `routeLeaf()` to the fitting topic group under Database in `constants/nav-items.ts` (Characters, Wyrms, Gear & Items, Game Modes, Reference, Collection). Groups and pages are ordered by how often players use them, not alphabetically; the sidebar opens the group holding the current page
 7. **Search** — add to `SearchDataContextValue`, load it in `SearchDataProvider`, and add its typed adapter to `features/search/search-registry.ts`
 
@@ -238,7 +238,7 @@ Container widths come from `PAGE_WIDTH` in `constants/ui.ts`, chosen by page typ
 
 Loading skeletons and heroes use the same widths so a page doesn't shift when it loads. Grids use the shared column constants: `CARD_GRID_COLS` for entity summary cards, `CHARACTER_GRID_COLS` for portrait grids, `BUILDER_GRID_COLS` for builder pools and tier rows, and `CODE_GRID_COLS` / `EVENT_GRID_COLS` for those trackers. Code that derives page sizes from the column count mirrors those breakpoints with `BREAKPOINTS` media queries, so keep them in sync.
 
-Page titles use `ListPageHeader` (title, optional `description`, timestamp, and actions as children). Long pages can add `SectionJumpNav`, a sticky row of links to section ids that highlights the current section.
+Page titles use `ListPageHeader` (title, optional `description`, timestamp, and actions as children). Without a `description` it shows the route's `summary` from `ROUTE_CATALOG`: one plain sentence for players, separate from the longer `meta.description` used for search engines and link previews. Actions stay on the title row at every width; on phones the updated stamp moves under the title instead. Long pages can add `SectionJumpNav`, a sticky row of links to section ids that highlights the current section.
 
 ### Page shells
 

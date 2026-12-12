@@ -1,5 +1,6 @@
 import ListPageHeader from '@/components/layout/ListPageHeader';
 import DataCorrectionButton from '@/components/tools/DataCorrectionButton';
+import ExportButton from '@/components/tools/ExportButton';
 import { PAGE_WIDTH } from '@/constants/ui';
 import {
   useLoreChapters,
@@ -11,12 +12,13 @@ import DatesTab from '@/features/wiki/lore/components/DatesTab';
 import GlossaryTab from '@/features/wiki/lore/components/GlossaryTab';
 import LettersTab from '@/features/wiki/lore/components/LettersTab';
 import StoryTab from '@/features/wiki/lore/components/StoryTab';
+import type { LoreTabId } from '@/features/wiki/lore/types';
 import { LORE_TABS } from '@/features/wiki/lore/utils';
 import RegionNote from '@/components/common/RegionNote';
 import { useRegionFiltered, useTabParam } from '@/hooks';
 import { useSearchParamText } from '@/hooks/use-search-param-filter';
 import { getLatestTimestamp } from '@/utils';
-import { Container, Stack, Tabs } from '@mantine/core';
+import { Container, Group, Stack, Tabs } from '@mantine/core';
 import { useMemo, useState } from 'react';
 
 const TAB_IDS = LORE_TABS.map((tab) => tab.id);
@@ -55,6 +57,15 @@ export default function LorePage() {
     [chapters.data, glossary.data, dates.data, letters.data],
   );
 
+  const exports = {
+    story: { data: chapters.data, filename: 'lore-chapters.json' },
+    glossary: { data: glossary.data, filename: 'lore-glossary.json' },
+    dates: { data: dates.data, filename: 'lore-dates.json' },
+    letters: { data: letters.data, filename: 'lore-letters.json' },
+  } satisfies Record<LoreTabId, unknown>;
+  // useTabParam only returns ids from TAB_IDS.
+  const activeExport = exports[activeTab as LoreTabId];
+
   return (
     <Container size={PAGE_WIDTH.WIDE} py={{ base: 'lg', sm: 'xl' }}>
       <Stack gap="md">
@@ -63,7 +74,13 @@ export default function LorePage() {
           timestamp={mostRecentUpdate}
           description="The story chapter by chapter with every stage's script, the glossary, character dates and letters."
         >
-          <DataCorrectionButton entityType="lore" />
+          <Group gap="xs">
+            <ExportButton
+              data={activeExport.data}
+              filename={activeExport.filename}
+            />
+            <DataCorrectionButton entityType="lore" />
+          </Group>
         </ListPageHeader>
 
         <Tabs value={activeTab} onChange={handleTabChange} keepMounted={false}>
