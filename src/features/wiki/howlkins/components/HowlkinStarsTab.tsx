@@ -1,4 +1,5 @@
 import ListPageShell from '@/components/layout/ListPageShell';
+import DataTable from '@/components/ui/DataTable';
 import { ListPageLoading } from '@/components/layout/PageLoadingSkeleton';
 import ResourceBadge from '@/components/ui/ResourceBadge';
 import { StaticSurface } from '@/components/ui/Surface';
@@ -73,69 +74,65 @@ function StarTable({ table }: { table: HowlkinStarTable }) {
   );
 
   return (
-    <Table.ScrollContainer minWidth={hasDragonNest ? 640 : 560}>
-      <Table striped verticalSpacing="xs">
-        <Table.Thead>
-          <Table.Tr>
-            <Table.Th>Star</Table.Th>
-            <Table.Th>Passive effects</Table.Th>
-            {hasDragonNest && <Table.Th>Dragon Nest</Table.Th>}
-            <Table.Th>Shards to next star</Table.Th>
-            <Table.Th>Resources to next star</Table.Th>
-          </Table.Tr>
-        </Table.Thead>
-        <Table.Tbody>
-          {table.stars.map((star) => (
-            <Table.Tr key={star.star}>
-              <Table.Td>
-                <Text size="sm" fw={600} style={NO_WRAP}>
-                  {star.star}★
-                </Text>
-              </Table.Td>
-              <Table.Td>
-                <Text size="sm">{formatPercentBonus(star.passive_bonus)}</Text>
-              </Table.Td>
-              {hasDragonNest && (
-                <Table.Td>
-                  <Text size="sm" style={NO_WRAP}>
-                    {star.dragon_nest_area
-                      ? `Opens area ${star.dragon_nest_area}`
-                      : '—'}
-                  </Text>
-                </Table.Td>
-              )}
-              <Table.Td>
-                <Text size="sm">
-                  {star.upgrade
-                    ? star.upgrade.shards
-                      ? star.upgrade.shards.toLocaleString()
-                      : 'None'
-                    : 'Max'}
-                </Text>
-              </Table.Td>
-              <Table.Td>
-                <ResourceList resources={star.upgrade?.resources} />
-              </Table.Td>
-            </Table.Tr>
-          ))}
-        </Table.Tbody>
-        <Table.Tfoot>
-          <Table.Tr>
-            <Table.Th colSpan={hasDragonNest ? 3 : 2}>
-              Total to max star
-            </Table.Th>
+    <DataTable minWidth={hasDragonNest ? 640 : 560} pinFirstColumn>
+      <Table.Thead>
+        <Table.Tr>
+          <Table.Th>Star</Table.Th>
+          <Table.Th>Passive effects</Table.Th>
+          {hasDragonNest && <Table.Th>Dragon Nest</Table.Th>}
+          <Table.Th>Shards to next star</Table.Th>
+          <Table.Th>Resources to next star</Table.Th>
+        </Table.Tr>
+      </Table.Thead>
+      <Table.Tbody>
+        {table.stars.map((star) => (
+          <Table.Tr key={star.star}>
             <Table.Td>
-              <Text size="sm" fw={600}>
-                {totalShards ? totalShards.toLocaleString() : 'None'}
+              <Text size="sm" fw={600} style={NO_WRAP}>
+                {star.star}★
               </Text>
             </Table.Td>
             <Table.Td>
-              <ResourceList resources={totalResources} />
+              <Text size="sm">{formatPercentBonus(star.passive_bonus)}</Text>
+            </Table.Td>
+            {hasDragonNest && (
+              <Table.Td>
+                <Text size="sm" style={NO_WRAP}>
+                  {star.dragon_nest_area
+                    ? `Opens area ${star.dragon_nest_area}`
+                    : '—'}
+                </Text>
+              </Table.Td>
+            )}
+            <Table.Td>
+              <Text size="sm">
+                {star.upgrade
+                  ? star.upgrade.shards
+                    ? star.upgrade.shards.toLocaleString()
+                    : 'None'
+                  : 'Max'}
+              </Text>
+            </Table.Td>
+            <Table.Td>
+              <ResourceList resources={star.upgrade?.resources} />
             </Table.Td>
           </Table.Tr>
-        </Table.Tfoot>
-      </Table>
-    </Table.ScrollContainer>
+        ))}
+      </Table.Tbody>
+      <Table.Tfoot>
+        <Table.Tr>
+          <Table.Th colSpan={hasDragonNest ? 3 : 2}>Total to max star</Table.Th>
+          <Table.Td>
+            <Text size="sm" fw={600}>
+              {totalShards ? totalShards.toLocaleString() : 'None'}
+            </Text>
+          </Table.Td>
+          <Table.Td>
+            <ResourceList resources={totalResources} />
+          </Table.Td>
+        </Table.Tr>
+      </Table.Tfoot>
+    </DataTable>
   );
 }
 
@@ -145,42 +142,40 @@ function LevelTable({ levels }: { levels: HowlkinLevel[] }) {
   );
 
   return (
-    <Table.ScrollContainer minWidth={480}>
-      <Table striped verticalSpacing="xs">
-        <Table.Thead>
-          <Table.Tr>
-            <Table.Th>Level</Table.Th>
-            <Table.Th>Resources to next level</Table.Th>
-          </Table.Tr>
-        </Table.Thead>
-        <Table.Tbody>
-          {levels.map((level) => (
-            <Table.Tr key={level.level}>
-              <Table.Td>
-                <Text size="sm" fw={600} style={NO_WRAP}>
-                  Lv {level.level}
-                </Text>
-              </Table.Td>
-              <Table.Td>
-                {level.upgrade ? (
-                  <ResourceList resources={level.upgrade.resources} />
-                ) : (
-                  <Text size="sm">Max</Text>
-                )}
-              </Table.Td>
-            </Table.Tr>
-          ))}
-        </Table.Tbody>
-        <Table.Tfoot>
-          <Table.Tr>
-            <Table.Th>Total to max level</Table.Th>
+    <DataTable minWidth={480}>
+      <Table.Thead>
+        <Table.Tr>
+          <Table.Th>Level</Table.Th>
+          <Table.Th>Resources to next level</Table.Th>
+        </Table.Tr>
+      </Table.Thead>
+      <Table.Tbody>
+        {levels.map((level) => (
+          <Table.Tr key={level.level}>
             <Table.Td>
-              <ResourceList resources={totalResources} />
+              <Text size="sm" fw={600} style={NO_WRAP}>
+                Lv {level.level}
+              </Text>
+            </Table.Td>
+            <Table.Td>
+              {level.upgrade ? (
+                <ResourceList resources={level.upgrade.resources} />
+              ) : (
+                <Text size="sm">Max</Text>
+              )}
             </Table.Td>
           </Table.Tr>
-        </Table.Tfoot>
-      </Table>
-    </Table.ScrollContainer>
+        ))}
+      </Table.Tbody>
+      <Table.Tfoot>
+        <Table.Tr>
+          <Table.Th>Total to max level</Table.Th>
+          <Table.Td>
+            <ResourceList resources={totalResources} />
+          </Table.Td>
+        </Table.Tr>
+      </Table.Tfoot>
+    </DataTable>
   );
 }
 

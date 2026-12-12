@@ -1,4 +1,5 @@
 import { getGearResonanceIcon } from '@/assets';
+import DataTable from '@/components/ui/DataTable';
 import ListPageShell from '@/components/layout/ListPageShell';
 import { ListPageLoading } from '@/components/layout/PageLoadingSkeleton';
 import SafeImage from '@/components/ui/SafeImage';
@@ -44,58 +45,56 @@ export default function GearResonanceTab({
             Gear Resonance grants flat stats once all gear reaches the tier a
             level asks for.
           </Text>
-          <Table.ScrollContainer minWidth={560}>
-            <Table striped verticalSpacing="xs">
-              <Table.Thead>
-                <Table.Tr>
-                  <Table.Th>Level</Table.Th>
-                  <Table.Th>Requirement</Table.Th>
+          <DataTable minWidth={560} stickyHeader stackOnMobile>
+            <Table.Thead>
+              <Table.Tr>
+                <Table.Th>Level</Table.Th>
+                <Table.Th miw={200}>Requirement</Table.Th>
+                {statNames.map((stat) => (
+                  <Table.Th key={stat} ta="right">
+                    {stat}
+                  </Table.Th>
+                ))}
+              </Table.Tr>
+            </Table.Thead>
+            <Table.Tbody>
+              {levels.map((level) => (
+                <Table.Tr key={level.slug}>
+                  <Table.Td>
+                    <Group gap="xs" wrap="nowrap">
+                      <SafeImage
+                        src={
+                          level.icon
+                            ? getGearResonanceIcon(level.icon)
+                            : undefined
+                        }
+                        alt=""
+                        w={ICON_SIZE}
+                        h={ICON_SIZE}
+                        fit="contain"
+                        loading="lazy"
+                      />
+                      <Text size="sm" fw={600} style={NO_WRAP}>
+                        {level.name}
+                      </Text>
+                    </Group>
+                  </Table.Td>
+                  <Table.Td data-label="Requirement">
+                    <Text size="sm">{level.requirement}</Text>
+                  </Table.Td>
                   {statNames.map((stat) => (
-                    <Table.Th key={stat} ta="right">
-                      {stat}
-                    </Table.Th>
+                    <Table.Td key={stat} ta="right" data-label={stat}>
+                      <Text size="sm" style={NO_WRAP}>
+                        {level.stats[stat] != null
+                          ? `+${level.stats[stat].toLocaleString()}`
+                          : '—'}
+                      </Text>
+                    </Table.Td>
                   ))}
                 </Table.Tr>
-              </Table.Thead>
-              <Table.Tbody>
-                {levels.map((level) => (
-                  <Table.Tr key={level.slug}>
-                    <Table.Td>
-                      <Group gap="xs" wrap="nowrap">
-                        <SafeImage
-                          src={
-                            level.icon
-                              ? getGearResonanceIcon(level.icon)
-                              : undefined
-                          }
-                          alt=""
-                          w={ICON_SIZE}
-                          h={ICON_SIZE}
-                          fit="contain"
-                          loading="lazy"
-                        />
-                        <Text size="sm" fw={600} style={NO_WRAP}>
-                          {level.name}
-                        </Text>
-                      </Group>
-                    </Table.Td>
-                    <Table.Td>
-                      <Text size="sm">{level.requirement}</Text>
-                    </Table.Td>
-                    {statNames.map((stat) => (
-                      <Table.Td key={stat} ta="right">
-                        <Text size="sm" style={NO_WRAP}>
-                          {level.stats[stat] != null
-                            ? `+${level.stats[stat].toLocaleString()}`
-                            : '—'}
-                        </Text>
-                      </Table.Td>
-                    ))}
-                  </Table.Tr>
-                ))}
-              </Table.Tbody>
-            </Table>
-          </Table.ScrollContainer>
+              ))}
+            </Table.Tbody>
+          </DataTable>
         </Stack>
       </StaticSurface>
     </ListPageShell>

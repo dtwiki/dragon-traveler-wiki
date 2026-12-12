@@ -1,4 +1,5 @@
 import type { MonsterIconFolder } from '@/assets';
+import DataTable from '@/components/ui/DataTable';
 import { NO_WRAP } from '@/constants/styles';
 import { useCharacters } from '@/features/characters/hooks/use-characters-data';
 import { buildCharacterByIdentityMap } from '@/features/characters/utils/character-route';
@@ -40,44 +41,42 @@ export default function BattleLineupTable({
   );
 
   return (
-    <Table.ScrollContainer minWidth={withWyrm ? 560 : 480}>
-      <Table striped verticalSpacing="xs">
-        {labelHeader && (
-          <Table.Thead>
-            <Table.Tr>
-              <Table.Th>{labelHeader}</Table.Th>
-              <Table.Th>Enemies</Table.Th>
-              {withWyrm && <Table.Th>Wyrm</Table.Th>}
-            </Table.Tr>
-          </Table.Thead>
-        )}
-        <Table.Tbody>
-          {rows.map((row) => (
-            <Table.Tr key={row.key}>
-              <Table.Td w={labelWidth}>
-                <Stack gap={0} style={NO_WRAP}>
-                  {row.label}
-                  <Text size="xs" c="dimmed">
-                    Power {row.power.toLocaleString()}
-                  </Text>
-                </Stack>
-              </Table.Td>
+    <DataTable minWidth={withWyrm ? 560 : 480} pinFirstColumn>
+      {labelHeader && (
+        <Table.Thead>
+          <Table.Tr>
+            <Table.Th>{labelHeader}</Table.Th>
+            <Table.Th>Enemies</Table.Th>
+            {withWyrm && <Table.Th>Wyrm</Table.Th>}
+          </Table.Tr>
+        </Table.Thead>
+      )}
+      <Table.Tbody>
+        {rows.map((row) => (
+          <Table.Tr key={row.key}>
+            <Table.Td w={labelWidth}>
+              <Stack gap={0} style={NO_WRAP}>
+                {row.label}
+                <Text size="xs" c="dimmed">
+                  Power {row.power.toLocaleString()}
+                </Text>
+              </Stack>
+            </Table.Td>
+            <Table.Td>
+              <EnemyLineup
+                enemies={row.enemies}
+                characterByIdentity={characterByIdentity}
+                monsterIconFolder={monsterIconFolder}
+              />
+            </Table.Td>
+            {withWyrm && (
               <Table.Td>
-                <EnemyLineup
-                  enemies={row.enemies}
-                  characterByIdentity={characterByIdentity}
-                  monsterIconFolder={monsterIconFolder}
-                />
+                <WyrmCell wyrm={row.wyrm} />
               </Table.Td>
-              {withWyrm && (
-                <Table.Td>
-                  <WyrmCell wyrm={row.wyrm} />
-                </Table.Td>
-              )}
-            </Table.Tr>
-          ))}
-        </Table.Tbody>
-      </Table>
-    </Table.ScrollContainer>
+            )}
+          </Table.Tr>
+        ))}
+      </Table.Tbody>
+    </DataTable>
   );
 }

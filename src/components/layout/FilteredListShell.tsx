@@ -1,11 +1,13 @@
 import { Stack } from '@mantine/core';
-import type { ReactNode } from 'react';
+import { useElementSize } from '@mantine/hooks';
+import type { CSSProperties, ReactNode } from 'react';
+import { useIsMobile } from '@/hooks';
 import type { ViewMode } from '@/hooks/use-filters';
 import NoResultsSuggestions from '@/components/ui/NoResultsSuggestions';
 import PaginationControl from '@/components/ui/PaginationControl';
 import { StaticSurface } from '@/components/ui/Surface';
 import { pluralize } from '@/utils/string';
-import FilterToolbar from './FilterToolbar';
+import FilterToolbar, { FILTER_TOOLBAR_STICKY_TOP } from './FilterToolbar';
 
 interface FilteredListShellProps {
   count: number;
@@ -55,11 +57,20 @@ export default function FilteredListShell({
   onPageSizeChange,
 }: FilteredListShellProps) {
   const defaultEmpty = `No ${pluralize(noun)} match the current filters.`;
+  const isMobile = useIsMobile();
+  const { ref: toolbarRef, height: toolbarHeight } = useElementSize();
+  // On phones the toolbar sticks too, so sticky table headers go below it.
+  const stickyTop = isMobile
+    ? ({
+        '--dt-data-table-sticky-top': `calc(${FILTER_TOOLBAR_STICKY_TOP} + ${toolbarHeight}px)`,
+      } as CSSProperties)
+    : undefined;
 
   return (
     <StaticSurface p={{ base: 'xs', sm: 'md' }} data-no-hover>
-      <Stack gap="md">
+      <Stack gap="md" style={stickyTop}>
         <FilterToolbar
+          ref={toolbarRef}
           count={count}
           noun={noun}
           viewMode={viewMode}

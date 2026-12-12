@@ -1,4 +1,5 @@
 import TabbedDataPage from '@/components/layout/TabbedDataPage';
+import DataTable from '@/components/ui/DataTable';
 import FactionTag from '@/components/ui/FactionTag';
 import QualityIcon from '@/components/ui/QualityIcon';
 import ResourceBadge from '@/components/ui/ResourceBadge';
@@ -27,39 +28,39 @@ function GiftsTab({ gifts }: { gifts: AffectionGift[] }) {
           The affection points each gift gives. A faction tag marks that
           faction's favourite gifts.
         </Text>
-        <Table.ScrollContainer minWidth={480}>
-          <Table striped verticalSpacing="xs">
-            <Table.Thead>
-              <Table.Tr>
-                <Table.Th>Gift</Table.Th>
-                <Table.Th>Points</Table.Th>
-                <Table.Th>Favoured by</Table.Th>
+        <DataTable stackOnMobile>
+          <Table.Thead>
+            <Table.Tr>
+              <Table.Th>Gift</Table.Th>
+              <Table.Th>Points</Table.Th>
+              <Table.Th>Favoured by</Table.Th>
+            </Table.Tr>
+          </Table.Thead>
+          <Table.Tbody>
+            {gifts.map((gift) => (
+              <Table.Tr key={gift.slug}>
+                <Table.Td>
+                  <ResourceBadge
+                    slug={gift.resource_slug}
+                    displayName={gift.name}
+                  />
+                </Table.Td>
+                <Table.Td data-label="Points">
+                  {gift.points.toLocaleString()}
+                </Table.Td>
+                <Table.Td data-label="Favoured by">
+                  {gift.faction_slug ? (
+                    <FactionTag faction={gift.faction_slug} size="xs" />
+                  ) : (
+                    <Text size="sm" c="dimmed">
+                      —
+                    </Text>
+                  )}
+                </Table.Td>
               </Table.Tr>
-            </Table.Thead>
-            <Table.Tbody>
-              {gifts.map((gift) => (
-                <Table.Tr key={gift.slug}>
-                  <Table.Td>
-                    <ResourceBadge
-                      slug={gift.resource_slug}
-                      displayName={gift.name}
-                    />
-                  </Table.Td>
-                  <Table.Td>{gift.points.toLocaleString()}</Table.Td>
-                  <Table.Td>
-                    {gift.faction_slug ? (
-                      <FactionTag faction={gift.faction_slug} size="xs" />
-                    ) : (
-                      <Text size="sm" c="dimmed">
-                        —
-                      </Text>
-                    )}
-                  </Table.Td>
-                </Table.Tr>
-              ))}
-            </Table.Tbody>
-          </Table>
-        </Table.ScrollContainer>
+            ))}
+          </Table.Tbody>
+        </DataTable>
       </Stack>
     </StaticSurface>
   );
@@ -72,24 +73,22 @@ function LevelsTab({ levels }: { levels: AffectionLevel[] }) {
         <Text size="sm" c="dimmed">
           The total affection points a character needs to reach each level.
         </Text>
-        <Table.ScrollContainer minWidth={320}>
-          <Table striped verticalSpacing="xs">
-            <Table.Thead>
-              <Table.Tr>
-                <Table.Th>Level</Table.Th>
-                <Table.Th>Total points</Table.Th>
+        <DataTable minWidth={320}>
+          <Table.Thead>
+            <Table.Tr>
+              <Table.Th>Level</Table.Th>
+              <Table.Th>Total points</Table.Th>
+            </Table.Tr>
+          </Table.Thead>
+          <Table.Tbody>
+            {levels.map((level) => (
+              <Table.Tr key={level.slug}>
+                <Table.Td>{level.level}</Table.Td>
+                <Table.Td>{level.points.toLocaleString()}</Table.Td>
               </Table.Tr>
-            </Table.Thead>
-            <Table.Tbody>
-              {levels.map((level) => (
-                <Table.Tr key={level.slug}>
-                  <Table.Td>{level.level}</Table.Td>
-                  <Table.Td>{level.points.toLocaleString()}</Table.Td>
-                </Table.Tr>
-              ))}
-            </Table.Tbody>
-          </Table>
-        </Table.ScrollContainer>
+            ))}
+          </Table.Tbody>
+        </DataTable>
       </Stack>
     </StaticSurface>
   );
@@ -103,26 +102,24 @@ function BonusesTab({ bonuses }: { bonuses: AffectionBonus[] }) {
           Total affection levels, the total affection each needs, and the stats
           each level grants.
         </Text>
-        <Table.ScrollContainer minWidth={420}>
-          <Table striped verticalSpacing="xs">
-            <Table.Thead>
-              <Table.Tr>
-                <Table.Th>Level</Table.Th>
-                <Table.Th>Total affection</Table.Th>
-                <Table.Th>Bonus</Table.Th>
+        <DataTable minWidth={420}>
+          <Table.Thead>
+            <Table.Tr>
+              <Table.Th>Level</Table.Th>
+              <Table.Th>Total affection</Table.Th>
+              <Table.Th>Bonus</Table.Th>
+            </Table.Tr>
+          </Table.Thead>
+          <Table.Tbody>
+            {bonuses.map((bonus) => (
+              <Table.Tr key={bonus.slug}>
+                <Table.Td>{bonus.level}</Table.Td>
+                <Table.Td>{bonus.points.toLocaleString()}</Table.Td>
+                <Table.Td>{formatStats(bonus.stats)}</Table.Td>
               </Table.Tr>
-            </Table.Thead>
-            <Table.Tbody>
-              {bonuses.map((bonus) => (
-                <Table.Tr key={bonus.slug}>
-                  <Table.Td>{bonus.level}</Table.Td>
-                  <Table.Td>{bonus.points.toLocaleString()}</Table.Td>
-                  <Table.Td>{formatStats(bonus.stats)}</Table.Td>
-                </Table.Tr>
-              ))}
-            </Table.Tbody>
-          </Table>
-        </Table.ScrollContainer>
+            ))}
+          </Table.Tbody>
+        </DataTable>
       </Stack>
     </StaticSurface>
   );

@@ -1,11 +1,11 @@
 ﻿import SafeImage from '@/components/ui/SafeImage';
+import DataTable from '@/components/ui/DataTable';
 import ItemSourceBadges from '@/features/wiki/item-sources/components/ItemSourceBadges';
 import RegionBadges from '@/components/ui/RegionBadges';
 import {
   Badge,
   Container,
   Group,
-  ScrollArea,
   SimpleGrid,
   Stack,
   Table,
@@ -31,7 +31,6 @@ import {
   RESOURCE_CATEGORY_COLOR,
   RESOURCE_CATEGORY_ORDER,
 } from '@/constants/resource-colors';
-import { getMinWidthStyle } from '@/constants/styles';
 import {
   STORAGE_KEY,
   PAGE_WIDTH,
@@ -215,100 +214,98 @@ export default function Resources() {
               </SimpleGrid>
             }
             tableContent={
-              <ScrollArea type="auto" scrollbarSize={6} offsetScrollbars>
-                <Table striped highlightOnHover style={getMinWidthStyle(600)}>
-                  <Table.Thead>
-                    <Table.Tr>
-                      <Table.Th>Icon</Table.Th>
-                      <SortableTh
-                        sortKey="name"
-                        sortCol={sortCol}
-                        sortDir={sortDir}
-                        onSort={handleSort}
-                      >
-                        Name
-                      </SortableTh>
-                      <SortableTh
-                        sortKey="quality"
-                        sortCol={sortCol}
-                        sortDir={sortDir}
-                        onSort={handleSort}
-                      >
-                        Quality
-                      </SortableTh>
-                      <SortableTh
-                        sortKey="category"
-                        sortCol={sortCol}
-                        sortDir={sortDir}
-                        onSort={handleSort}
-                      >
-                        Category
-                      </SortableTh>
-                      <Table.Th>Description</Table.Th>
-                      <Table.Th>Sources</Table.Th>
-                    </Table.Tr>
-                  </Table.Thead>
-                  <Table.Tbody>
-                    {pageItems.map((resource) => {
-                      const iconSrc = getResourceIcon(
-                        resource.slug,
-                        resource.category,
-                      );
-                      return (
-                        <Table.Tr key={resource.slug}>
-                          <Table.Td>
-                            {iconSrc && (
-                              <SafeImage
-                                src={iconSrc}
-                                alt={resource.name}
-                                w={IMAGE_SIZE.PORTRAIT_SM}
-                                h={IMAGE_SIZE.PORTRAIT_SM}
-                                fit="contain"
-                              />
-                            )}
-                          </Table.Td>
-                          <Table.Td>
-                            <Group gap="xs" wrap="nowrap">
-                              <Text fw={600} size="sm">
-                                {resource.name}
-                              </Text>
-                              <RegionBadges
-                                isGlobal={resource.is_global}
-                                machineTranslated={resource.machine_translated}
-                              />
-                            </Group>
-                          </Table.Td>
-                          <Table.Td>
-                            {resource.quality && (
-                              <QualityIcon quality={resource.quality} />
-                            )}
-                          </Table.Td>
-                          <Table.Td>
-                            <Badge
-                              variant="light"
-                              color={
-                                RESOURCE_CATEGORY_COLOR[resource.category] ??
-                                'gray'
-                              }
-                              size="sm"
-                            >
-                              {resource.category}
-                            </Badge>
-                          </Table.Td>
-                          <Table.Td>
-                            <Text size="sm" c="dimmed" lineClamp={3}>
-                              <InlineMarkup text={resource.description} />
+              <DataTable minWidth={600} highlightOnHover stickyHeader>
+                <Table.Thead>
+                  <Table.Tr>
+                    <Table.Th>Icon</Table.Th>
+                    <SortableTh
+                      sortKey="name"
+                      sortCol={sortCol}
+                      sortDir={sortDir}
+                      onSort={handleSort}
+                    >
+                      Name
+                    </SortableTh>
+                    <SortableTh
+                      sortKey="quality"
+                      sortCol={sortCol}
+                      sortDir={sortDir}
+                      onSort={handleSort}
+                    >
+                      Quality
+                    </SortableTh>
+                    <SortableTh
+                      sortKey="category"
+                      sortCol={sortCol}
+                      sortDir={sortDir}
+                      onSort={handleSort}
+                    >
+                      Category
+                    </SortableTh>
+                    <Table.Th>Description</Table.Th>
+                    <Table.Th>Sources</Table.Th>
+                  </Table.Tr>
+                </Table.Thead>
+                <Table.Tbody>
+                  {pageItems.map((resource) => {
+                    const iconSrc = getResourceIcon(
+                      resource.slug,
+                      resource.category,
+                    );
+                    return (
+                      <Table.Tr key={resource.slug}>
+                        <Table.Td>
+                          {iconSrc && (
+                            <SafeImage
+                              src={iconSrc}
+                              alt={resource.name}
+                              w={IMAGE_SIZE.PORTRAIT_SM}
+                              h={IMAGE_SIZE.PORTRAIT_SM}
+                              fit="contain"
+                            />
+                          )}
+                        </Table.Td>
+                        <Table.Td>
+                          <Group gap="xs" wrap="nowrap">
+                            <Text fw={600} size="sm">
+                              {resource.name}
                             </Text>
-                          </Table.Td>
-                          <Table.Td>
-                            <ItemSourceBadges slugs={resource.sources} />
-                          </Table.Td>
-                        </Table.Tr>
-                      );
-                    })}
-                  </Table.Tbody>
-                </Table>
-              </ScrollArea>
+                            <RegionBadges
+                              isGlobal={resource.is_global}
+                              machineTranslated={resource.machine_translated}
+                            />
+                          </Group>
+                        </Table.Td>
+                        <Table.Td>
+                          {resource.quality && (
+                            <QualityIcon quality={resource.quality} />
+                          )}
+                        </Table.Td>
+                        <Table.Td>
+                          <Badge
+                            variant="light"
+                            color={
+                              RESOURCE_CATEGORY_COLOR[resource.category] ??
+                              'gray'
+                            }
+                            size="sm"
+                          >
+                            {resource.category}
+                          </Badge>
+                        </Table.Td>
+                        <Table.Td>
+                          <Text size="sm" c="dimmed" lineClamp={3}>
+                            <InlineMarkup text={resource.description} />
+                          </Text>
+                        </Table.Td>
+                        <Table.Td>
+                          <ItemSourceBadges slugs={resource.sources} />
+                        </Table.Td>
+                      </Table.Tr>
+                    );
+                  })}
+                </Table.Tbody>
+              </DataTable>
             }
           />
         </ListPageShell>
