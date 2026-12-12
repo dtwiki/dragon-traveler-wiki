@@ -63,6 +63,7 @@ export default function CharacterList({
           quality={char.quality}
           tierLabel={getTierLabel(char)}
           isGlobal={char.is_global}
+          globalReleaseDate={char.release_date}
           routePath={getCharacterRoutePath(char)}
           isNew={newCharacterKeys?.has(getCharacterIdentityKey(char))}
           isUpdated={updatedCharacterKeys?.has(getCharacterIdentityKey(char))}
