@@ -1,11 +1,12 @@
 import DataFetchError from '@/components/ui/DataFetchError';
 import ResourceBadge from '@/components/ui/ResourceBadge';
-import { StaticSurface } from '@/components/ui/Surface';
+import CollapsibleSectionCard from '@/components/ui/CollapsibleSectionCard';
 import type { AwakeningQuest } from '@/features/wiki/awakening/types';
 import { formatWait } from '@/features/wiki/awakening/utils';
 import { useAwakeningQuests } from '@/features/wiki/hooks/use-wiki-data';
+import { useGradientAccent } from '@/hooks';
 import { Badge, Group, Stack, Table, Text, Title } from '@mantine/core';
-import { useMemo } from 'react';
+import { useMemo, type ReactNode } from 'react';
 
 function QuestRow({ label, quest }: { label: string; quest: AwakeningQuest }) {
   return (
@@ -30,6 +31,28 @@ function QuestRow({ label, quest }: { label: string; quest: AwakeningQuest }) {
   );
 }
 
+function SectionShell({ children }: { children: ReactNode }) {
+  const { accent } = useGradientAccent();
+  return (
+    <CollapsibleSectionCard
+      id="awakening-section"
+      color={accent.primary}
+      header={
+        <Stack gap={2}>
+          <Title order={2} size="h3">
+            Divine Awakening
+          </Title>
+          <Text size="sm" c="dimmed">
+            Awakening quests, revival countdown, and rewards.
+          </Text>
+        </Stack>
+      }
+    >
+      {children}
+    </CollapsibleSectionCard>
+  );
+}
+
 export default function CharacterAwakeningSection({
   characterSlug,
 }: {
@@ -41,81 +64,69 @@ export default function CharacterAwakeningSection({
     [awakenings, characterSlug],
   );
 
-  const title = (
-    <Title order={2} size="h3">
-      Divine Awakening
-    </Title>
-  );
   if (error) {
     return (
-      <Stack gap="md" id="awakening-section">
-        {title}
+      <SectionShell>
         <DataFetchError
           title="Could not load awakening quests"
           message={error.message}
           onRetry={retry}
         />
-      </Stack>
+      </SectionShell>
     );
   }
   if (!awakening) return null;
   return (
-    <Stack gap="md" id="awakening-section">
-      {title}
-      <StaticSurface p={{ base: 'md', sm: 'lg' }}>
-        <Stack gap="md">
-          <Table.ScrollContainer minWidth={420}>
-            <Table verticalSpacing="xs">
-              <Table.Thead>
-                <Table.Tr>
-                  <Table.Th w={120}>Step</Table.Th>
-                  <Table.Th>Quest</Table.Th>
-                  <Table.Th w={100}>Target</Table.Th>
-                </Table.Tr>
-              </Table.Thead>
-              <Table.Tbody>
-                {awakening.prerequisite && (
-                  <QuestRow
-                    label="Prerequisite"
-                    quest={awakening.prerequisite}
-                  />
-                )}
-                {awakening.quests.map((quest, index) => (
-                  <QuestRow
-                    key={`${quest.name}-${index}`}
-                    label={`Quest ${index + 1}`}
-                    quest={quest}
-                  />
-                ))}
-              </Table.Tbody>
-            </Table>
-          </Table.ScrollContainer>
-          <Group gap="xl" align="flex-start">
+    <SectionShell>
+      <Stack gap="md">
+        <Table.ScrollContainer minWidth={420}>
+          <Table verticalSpacing="xs">
+            <Table.Thead>
+              <Table.Tr>
+                <Table.Th w={120}>Step</Table.Th>
+                <Table.Th>Quest</Table.Th>
+                <Table.Th w={100}>Target</Table.Th>
+              </Table.Tr>
+            </Table.Thead>
+            <Table.Tbody>
+              {awakening.prerequisite && (
+                <QuestRow label="Prerequisite" quest={awakening.prerequisite} />
+              )}
+              {awakening.quests.map((quest, index) => (
+                <QuestRow
+                  key={`${quest.name}-${index}`}
+                  label={`Quest ${index + 1}`}
+                  quest={quest}
+                />
+              ))}
+            </Table.Tbody>
+          </Table>
+        </Table.ScrollContainer>
+        <Group gap="xl" align="flex-start">
+          <Stack gap={4}>
+            <Text size="sm" fw={600}>
+              Revival countdown
+            </Text>
+            <Text size="sm">{formatWait(awakening.wait_minutes)}</Text>
+          </Stack>
+          {awakening.rewards.length > 0 && (
             <Stack gap={4}>
               <Text size="sm" fw={600}>
-                Revival countdown
+                Rewards
               </Text>
-              <Text size="sm">{formatWait(awakening.wait_minutes)}</Text>
+              <Group gap="xs">
+                {awakening.rewards.map((reward) => (
+                  <ResourceBadge
+                    key={reward.resource_slug}
+                    slug={reward.resource_slug}
+                    quantity={reward.quantity}
+                  />
+                ))}
+              </Group>
             </Stack>
-            {awakening.rewards.length > 0 && (
-              <Stack gap={4}>
-                <Text size="sm" fw={600}>
-                  Rewards
-                </Text>
-                <Group gap="xs">
-                  {awakening.rewards.map((reward) => (
-                    <ResourceBadge
-                      key={reward.resource_slug}
-                      slug={reward.resource_slug}
-                      quantity={reward.quantity}
-                    />
-                  ))}
-                </Group>
-              </Stack>
-            )}
-          </Group>
-        </Stack>
-      </StaticSurface>
-    </Stack>
+          )}
+        </Group>
+      </Stack>
+    </SectionShell>
   );
 }

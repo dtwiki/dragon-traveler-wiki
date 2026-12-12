@@ -3,7 +3,7 @@ import { LoadingRegion } from '@/components/layout/PageLoadingSkeleton';
 import DataFetchError from '@/components/ui/DataFetchError';
 import ResourceBadge from '@/components/ui/ResourceBadge';
 import SafeImage from '@/components/ui/SafeImage';
-import { StaticSurface } from '@/components/ui/Surface';
+import CollapsibleSectionCard from '@/components/ui/CollapsibleSectionCard';
 import { IMAGE_SIZE } from '@/constants/ui';
 import type {
   AffectionReward,
@@ -25,13 +25,14 @@ import {
   useLoreDates,
 } from '@/features/wiki/hooks/use-wiki-data';
 import type { LoreDate } from '@/features/wiki/lore/types';
-import { useNearViewport } from '@/hooks';
+import { useGradientAccent, useNearViewport } from '@/hooks';
 import type { FactionSlug } from '@/types/faction';
 import type { Quality } from '@/types/quality';
 import { retryFailedDataSources } from '@/utils/retry-failed-data-sources';
 import {
   Anchor,
   Badge,
+  Box,
   Button,
   Group,
   Skeleton,
@@ -225,18 +226,31 @@ function HeartTrialEnemies({
 }
 
 function SectionShell({ children }: { children: ReactNode }) {
+  const { accent } = useGradientAccent();
   return (
-    <Stack gap="md" id="affection-section">
-      <Group gap="sm" justify="space-between">
-        <Title order={2} size="h3">
-          Affection
-        </Title>
+    <CollapsibleSectionCard
+      id="affection-section"
+      color={accent.primary}
+      header={
+        <Stack gap={2}>
+          <Title order={2} size="h3">
+            Affection
+          </Title>
+          <Text size="sm" c="dimmed">
+            Affection level rewards, favourite gifts, and Heart Trial
+            difficulties.
+          </Text>
+        </Stack>
+      }
+    >
+      <Stack gap="md">
+        {/* Kept out of the header, which is the collapse toggle button. */}
         <Anchor component={Link} to="/affection" size="sm">
-          Gifts and levels
+          All gifts and affection levels
         </Anchor>
-      </Group>
-      {children}
-    </Stack>
+        {children}
+      </Stack>
+    </CollapsibleSectionCard>
   );
 }
 
@@ -305,7 +319,7 @@ export default function CharacterAffectionSection({
   }
   return (
     <SectionShell>
-      <StaticSurface ref={ref} p={{ base: 'md', sm: 'lg' }}>
+      <Box ref={ref}>
         <Stack gap="md">
           {levels.length > 0 &&
             (near ? (
@@ -381,7 +395,7 @@ export default function CharacterAffectionSection({
             </Stack>
           )}
         </Stack>
-      </StaticSurface>
+      </Box>
     </SectionShell>
   );
 }

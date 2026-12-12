@@ -84,10 +84,12 @@ export default function EvolutionSection({
   wyrm,
   allWyrms,
   isDark,
+  id,
 }: {
   wyrm: Wyrm;
   allWyrms: Wyrm[];
   isDark: boolean;
+  id?: string;
 }) {
   const bySlug = useMemo(
     () => new Map(allWyrms.map((w) => [w.slug, w])),
@@ -99,7 +101,7 @@ export default function EvolutionSection({
   if (!prev && !next) return null;
 
   return (
-    <Stack gap="md">
+    <Stack gap="md" id={id}>
       <Title order={2} size="h3">
         Evolution
       </Title>

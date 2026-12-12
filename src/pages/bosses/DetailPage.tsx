@@ -4,12 +4,15 @@ import {
   getBossSkillIcon,
   getCharacterSkinAsset,
 } from '@/assets';
+import ChangeHistory from '@/components/common/ChangeHistory';
 import DetailPageHero from '@/components/common/DetailPageHero';
 import DetailPageNavigation from '@/components/common/DetailPageNavigation';
 import DetailPageTitle from '@/components/common/DetailPageTitle';
+import LastUpdated from '@/components/common/LastUpdated';
 import RichText from '@/components/common/RichText';
 import SkillTagBadges from '@/components/common/SkillTagBadges';
 import { DetailPageLoading } from '@/components/layout/PageLoadingSkeleton';
+import SectionJumpNav from '@/components/layout/SectionJumpNav';
 import EntityNotFound from '@/components/ui/EntityNotFound';
 import FactionTag from '@/components/ui/FactionTag';
 import PageFetchError from '@/components/ui/PageFetchError';
@@ -28,6 +31,7 @@ import {
 } from '@/features/wiki/bosses/utils';
 import type { StatusEffect } from '@/features/wiki/status-effects/types';
 import {
+  useBossChanges,
   useBosses,
   useStatusEffects,
 } from '@/features/wiki/hooks/use-wiki-data';
@@ -49,10 +53,29 @@ import { formatDateRange } from '@/utils/timestamps';
 
 const SKILL_ICON_SIZE = 48;
 const PORTRAIT_SIZE = 96;
+const KEY_ART_MAX_HEIGHT = 420;
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
+const BOSS_SECTIONS = [
+  { id: 'boss-overview', label: 'Overview' },
+  { id: 'boss-strategy', label: 'Strategy' },
+  { id: 'boss-skills', label: 'Skills' },
+  { id: 'boss-rules', label: 'Event rules' },
+  { id: 'boss-runs', label: 'Event runs' },
+  { id: 'boss-levels', label: 'Levels' },
+  { id: 'boss-history', label: 'History' },
+];
+
+function Section({
+  id,
+  title,
+  children,
+}: {
+  id: string;
+  title: string;
+  children: ReactNode;
+}) {
   return (
-    <StaticSurface p={{ base: 'md', sm: 'lg' }}>
+    <StaticSurface id={id} p={{ base: 'md', sm: 'lg' }}>
       <Stack gap="sm">
         <Title order={2} size="h3">
           {title}
@@ -144,6 +167,7 @@ export default function BossDetailPage() {
   const { accent } = useGradientAccent();
   const bosses = useBosses();
   const { data: statusEffects } = useStatusEffects();
+  const { data: changesData } = useBossChanges();
 
   const boss = useMemo(
     () => bosses.data.find((entry) => entry.slug === slug),
@@ -188,6 +212,7 @@ export default function BossDetailPage() {
         isDark={isDark}
         qualityColor={accent.primary}
         secondaryColor={accent.secondary}
+        reportEntityType="boss"
         breadcrumbItems={[
           { label: 'Bosses', path: '/bosses' },
           { label: boss.name },
@@ -204,6 +229,7 @@ export default function BossDetailPage() {
           />
           <Stack gap={6}>
             <DetailPageTitle>{boss.name}</DetailPageTitle>
+            <LastUpdated timestamp={boss.last_updated} />
             <Group gap="xs">
               <Badge variant="light" color={accent.primary}>
                 {BOSS_MODE_LABEL[boss.mode]}
@@ -226,8 +252,9 @@ export default function BossDetailPage() {
         </Group>
       </DetailPageHero>
 
-      <Container size={PAGE_WIDTH.READING} py={{ base: 'lg', sm: 'xl' }}>
+      <Container size={PAGE_WIDTH.WIDE} py={{ base: 'lg', sm: 'xl' }}>
         <TwOnlyNotice isGlobal={boss.is_global} subject="This boss" />
+        <SectionJumpNav sections={BOSS_SECTIONS} hiddenFrom="md" />
         <Stack gap="lg">
           {hasArt && (
             <SafeImage
@@ -235,12 +262,13 @@ export default function BossDetailPage() {
               alt={`${boss.name} key art`}
               radius="md"
               fit="cover"
+              mah={KEY_ART_MAX_HEIGHT}
             />
           )}
           {(boss.description ||
             boss.faction_slug ||
             boss.bonus_factions?.length) && (
-            <Section title="Overview">
+            <Section id="boss-overview" title="Overview">
               {boss.description && (
                 <RichText
                   text={boss.description}
@@ -273,17 +301,17 @@ export default function BossDetailPage() {
             />
           )}
           {boss.strategy && (
-            <Section title="Strategy">
+            <Section id="boss-strategy" title="Strategy">
               <RichText text={boss.strategy} statusEffects={statusEffects} />
             </Section>
           )}
           {boss.skills.length > 0 && (
-            <Section title="Skills">
+            <Section id="boss-skills" title="Skills">
               <SkillList boss={boss} statusEffects={statusEffects} />
             </Section>
           )}
           {boss.rules?.length ? (
-            <Section title="Event rules">
+            <Section id="boss-rules" title="Event rules">
               {boss.rules.map((rule) => (
                 <RichText
                   key={rule}
@@ -294,7 +322,7 @@ export default function BossDetailPage() {
             </Section>
           ) : null}
           {boss.events?.length ? (
-            <Section title="Event runs">
+            <Section id="boss-runs" title="Event runs">
               {boss.events.map((event, index) => (
                 <Group key={`${event.name}-${index}`} gap="xs">
                   <Text fw={600}>{event.name}</Text>
@@ -308,7 +336,7 @@ export default function BossDetailPage() {
             </Section>
           ) : null}
           {boss.levels?.length ? (
-            <Section title="Levels">
+            <Section id="boss-levels" title="Levels">
               <LevelTable boss={boss} />
               {boss.endless_stage && (
                 <Text size="sm" c="dimmed">
@@ -318,6 +346,11 @@ export default function BossDetailPage() {
             </Section>
           ) : null}
         </Stack>
+        {changesData[boss.slug] && (
+          <Box id="boss-history">
+            <ChangeHistory history={changesData[boss.slug]} />
+          </Box>
+        )}
         <DetailPageNavigation previousItem={previousItem} nextItem={nextItem} />
       </Container>
     </Box>

@@ -1,6 +1,8 @@
 import DetailPageHero from '@/components/common/DetailPageHero';
 import DetailPageNavigation from '@/components/common/DetailPageNavigation';
+import ChangeHistory from '@/components/common/ChangeHistory';
 import DetailPageTitle from '@/components/common/DetailPageTitle';
+import LastUpdated from '@/components/common/LastUpdated';
 import { DetailPageLoading } from '@/components/layout/PageLoadingSkeleton';
 import TwOnlyNotice from '@/components/common/TwOnlyNotice';
 import EntityNotFound from '@/components/ui/EntityNotFound';
@@ -12,6 +14,7 @@ import CharacterTag from '@/features/characters/components/CharacterTag';
 import {
   useLoreChapters,
   useLoreDates,
+  useLoreScriptChanges,
   useLoreScripts,
 } from '@/features/wiki/hooks/use-wiki-data';
 import ScriptView from '@/features/wiki/lore/components/ScriptView';
@@ -34,6 +37,7 @@ export default function LoreScriptPage() {
   const scripts = useLoreScripts();
   const chapters = useLoreChapters();
   const dates = useLoreDates();
+  const { data: changesData } = useLoreScriptChanges();
 
   const script = useMemo(
     () => scripts.data.find((entry) => entry.slug === slug),
@@ -107,10 +111,12 @@ export default function LoreScriptPage() {
         isDark={isDark}
         qualityColor={accent.primary}
         secondaryColor={accent.secondary}
+        reportEntityType="lore script"
         breadcrumbItems={breadcrumbItems}
       >
         <Stack gap={6}>
           <DetailPageTitle>{script.name}</DetailPageTitle>
+          <LastUpdated timestamp={script.last_updated} />
           <Group gap="sm">
             <Badge variant="light" color={accent.primary}>
               {isDate ? 'Date story' : 'Story stage'}
@@ -135,6 +141,7 @@ export default function LoreScriptPage() {
         <StaticSurface p={{ base: 'md', sm: 'lg' }}>
           <ScriptView key={script.slug} lines={script.lines} />
         </StaticSurface>
+        <ChangeHistory history={changesData[script.slug]} />
         <DetailPageNavigation previousItem={previousItem} nextItem={nextItem} />
       </Container>
     </Box>

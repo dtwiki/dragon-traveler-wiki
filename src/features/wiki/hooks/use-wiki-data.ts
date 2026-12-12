@@ -611,3 +611,18 @@ export function useGearSetChanges() {
   const path = useLocaleChangesPath('gear-sets.json');
   return useChangesFile(path);
 }
+
+export function useBossChanges() {
+  const path = useLocaleChangesPath('bosses.json');
+  return useChangesFile(path);
+}
+
+export function useMainStoryChanges() {
+  const path = useLocaleChangesPath('main-story.json');
+  return useChangesFile(path);
+}
+
+export function useLoreScriptChanges() {
+  const path = useLocaleChangesPath('lore-scripts.json');
+  return useChangesFile(path);
+}
