@@ -1,6 +1,6 @@
 import { Badge, Box, Group } from '@mantine/core';
-import { useElementSize } from '@mantine/hooks';
-import type { ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { getOverflowRowLimit } from '@/utils/overflow-row';
 
 interface OverflowChipProps {
   count: number;
@@ -54,14 +54,29 @@ export default function OverflowRow({
   gap = 4,
   maxVisible,
 }: OverflowRowProps) {
-  const { ref, width } = useElementSize();
+  const ref = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(0);
 
-  let limit = maxVisible ?? items.length;
-  if (width > 0) {
-    const fits = Math.max(1, Math.floor((width + gap) / (size + gap)));
-    limit = Math.min(limit, items.length > fits ? fits - 1 : fits);
-  }
-  const visible = items.slice(0, Math.max(0, limit));
+  // Measured before paint and on every resize, without waiting for an
+  // animation frame: until the width is known the row is hidden, so a
+  // deferred measurement shows empty rows while frames are delayed (a busy
+  // main thread during fast scrolling, a background tab, a page capture).
+  useLayoutEffect(() => {
+    const element = ref.current;
+    if (!element) return;
+    setWidth(element.offsetWidth);
+    const observer = new ResizeObserver(([entry]) => {
+      setWidth(entry.borderBoxSize?.[0]?.inlineSize ?? entry.contentRect.width);
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+
+  const limit =
+    width > 0
+      ? getOverflowRowLimit(width, items.length, size, gap, maxVisible)
+      : (maxVisible ?? items.length);
+  const visible = items.slice(0, limit);
   const hidden = items.length - visible.length;
 
   return (

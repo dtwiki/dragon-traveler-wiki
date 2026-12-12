@@ -479,10 +479,132 @@ export function getOracleScrollReference(value) {
   };
 }
 
-export function writeRoutePages() {
+const COMMUNITY_PAGE_SIZE = 50;
+const COMMUNITY_MAX_PAGES = 100;
+const COMMUNITY_REQUEST_TIMEOUT_MS = 15_000;
+// Ids and slugs become file paths, so anything outside the API's own
+// alphabets (UUIDs, `slugify`) is skipped rather than written.
+const COMMUNITY_PATH_SEGMENT = /^[a-z0-9_-]+$/i;
+
+/**
+ * Every published item of a community collection, or null when the API can't
+ * be read. A build must not fail because the community API is down: those
+ * pages then fall back to 404.html until the next build.
+ */
+export async function fetchCommunityItems(
+  apiBase,
+  collection,
+  { fetchImpl = fetch, warn = console.warn } = {},
+) {
+  const items = [];
+  let cursor = null;
+  try {
+    for (let page = 0; page < COMMUNITY_MAX_PAGES; page += 1) {
+      const params = new URLSearchParams({
+        limit: String(COMMUNITY_PAGE_SIZE),
+        sort: 'new',
+      });
+      if (cursor) params.set('cursor', cursor);
+      const url = `${apiBase.replace(/\/$/, '')}/v1/${collection}?${params}`;
+      const response = await fetchImpl(url, {
+        signal: AbortSignal.timeout(COMMUNITY_REQUEST_TIMEOUT_MS),
+      });
+      if (!response.ok) throw new Error(`HTTP ${response.status} from ${url}`);
+      const body = await response.json();
+      if (!Array.isArray(body?.items)) {
+        throw new Error(`Unexpected response shape from ${url}`);
+      }
+      items.push(...body.items);
+      cursor = body.nextCursor;
+      if (!cursor) return items;
+    }
+    warn(
+      `Community ${collection}: stopped after ${COMMUNITY_MAX_PAGES} pages; later items are not prerendered.`,
+    );
+    return items;
+  } catch (error) {
+    warn(
+      `Community ${collection}: could not fetch published items, so their pages are not prerendered (${error instanceof Error ? error.message : error}).`,
+    );
+    return null;
+  }
+}
+
+function getTierListLeadCharacter(payload) {
+  if (payload.entity_type && payload.entity_type !== 'character') return null;
+  const entries = payload.entries ?? [];
+  for (const tier of payload.tiers ?? []) {
+    const entry = entries.find((candidate) => candidate.tier === tier.name);
+    if (entry?.character_slug) return entry.character_slug;
+  }
+  return entries[0]?.character_slug ?? null;
+}
+
+const COMMUNITY_PAGE_CONFIG = {
+  team: {
+    noun: 'Team',
+    leadCharacter: (payload) => payload.members?.[0]?.character_slug ?? null,
+  },
+  tier_list: {
+    noun: 'Tier list',
+    leadCharacter: getTierListLeadCharacter,
+  },
+};
+
+/**
+ * Route path, metadata and lead character slug for each published community
+ * item that can be written as a page.
+ */
+export function getCommunityPages(kind, basePath, items, fallbackMeta) {
+  const config = COMMUNITY_PAGE_CONFIG[kind];
+  return items.flatMap((item) => {
+    if (
+      typeof item?.id !== 'string' ||
+      typeof item.slug !== 'string' ||
+      !COMMUNITY_PATH_SEGMENT.test(item.id) ||
+      !COMMUNITY_PATH_SEGMENT.test(item.slug)
+    ) {
+      return [];
+    }
+    const payload = item.payload ?? {};
+    const author = item.author?.displayName;
+    const contentType =
+      payload.content_type && payload.content_type !== 'All'
+        ? ` for ${payload.content_type}`
+        : '';
+    const intro = `${config.noun}${contentType}${author ? ` by ${author}` : ''}.`;
+    return [
+      {
+        routePath: `${basePath}/${item.id}/${item.slug}`,
+        meta: {
+          title: String(payload.name || fallbackMeta.title),
+          description: truncateText(
+            `${intro} ${payload.description || fallbackMeta.description}`,
+          ),
+        },
+        characterSlug: config.leadCharacter(payload),
+      },
+    ];
+  });
+}
+
+export async function writeRoutePages() {
   if (!existsSync(indexHtmlPath)) {
     throw new Error(
       'dist/index.html not found. Run vite build before generating route pages.',
+    );
+  }
+
+  const communityApiBase = env.VITE_API_BASE_URL;
+  const communityCollections = communityApiBase
+    ? await Promise.all([
+        fetchCommunityItems(communityApiBase, 'teams'),
+        fetchCommunityItems(communityApiBase, 'tier-lists'),
+      ])
+    : [null, null];
+  if (!communityApiBase) {
+    console.warn(
+      'VITE_API_BASE_URL is not set, so published teams and tier lists are not prerendered.',
     );
   }
 
@@ -730,6 +852,43 @@ export function writeRoutePages() {
     }
   }
 
+  const charactersBySlug = new Map();
+  for (const character of characterItems) {
+    for (const slug of [character.slug, character.legacy_slug]) {
+      if (slug) charactersBySlug.set(slug, character);
+    }
+  }
+  const [teamItems, tierListItems] = communityCollections;
+  for (const [kind, items, basePath, pattern] of [
+    ['team', teamItems, ROUTE_PATH.teams, ROUTE_PATH.teamDetail],
+    [
+      'tier_list',
+      tierListItems,
+      ROUTE_PATH.tierList,
+      ROUTE_PATH.tierListDetail,
+    ],
+  ]) {
+    const communityMeta = routeMetaByPattern.get(pattern);
+    if (!items || !communityMeta) continue;
+    const pages = getCommunityPages(kind, basePath, items, communityMeta);
+    if (pages.length < items.length) {
+      console.warn(
+        `Community ${kind}: skipped ${items.length - pages.length} item(s) without a usable id and slug.`,
+      );
+    }
+    for (const { routePath, meta, characterSlug } of pages) {
+      const character = charactersBySlug.get(characterSlug);
+      writePage(
+        routePath,
+        meta,
+        character ? makeCharacterImage(character) : null,
+        {
+          pattern,
+        },
+      );
+    }
+  }
+
   const fallbackMeta = routeMetaByPattern.get('*') ?? {
     title: 'Page Not Found',
     description: 'The requested page could not be found.',
@@ -780,5 +939,5 @@ export function writeRoutePages() {
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === __filename) {
-  writeRoutePages();
+  await writeRoutePages();
 }
