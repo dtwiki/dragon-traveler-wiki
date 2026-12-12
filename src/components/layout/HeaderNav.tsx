@@ -1,8 +1,10 @@
 import {
+  balanceNavColumns,
   childIsActive,
   isNavGroup,
   isNavPathActive,
   NAV_ITEMS,
+  type NavGroup,
   type NavItem,
   type NavLeaf,
 } from '@/constants/nav-items';
@@ -13,7 +15,6 @@ import {
   Box,
   Group,
   Menu,
-  SimpleGrid,
   Stack,
   Text,
   UnstyledButton,
@@ -74,33 +75,49 @@ function LeafMenuItem({ leaf }: { leaf: NavLeaf }) {
 }
 
 const MEGA_MENU_MAX_COLUMNS = 3;
+const MEGA_MENU_ROWS_PER_COLUMN = 10;
 
-/** Dropdown body for a nav group: a grid of subgroups, each with its own
- * heading + leaf list. */
-function MegaMenu({ group }: { group: NavItem }) {
-  const children = group.children ?? [];
+function MegaMenuChild({ child }: { child: NavLeaf | NavGroup }) {
+  if (!isNavGroup(child)) return <LeafMenuItem leaf={child} />;
   return (
-    <SimpleGrid
-      cols={Math.min(children.length, MEGA_MENU_MAX_COLUMNS)}
-      spacing="lg"
-      verticalSpacing="md"
-      style={{ width: 540 }}
+    <Stack gap={2}>
+      <Text size="xs" fw={700} c="dimmed" tt="uppercase" px={8}>
+        {child.label}
+      </Text>
+      {child.children.map((leaf) => (
+        <LeafMenuItem key={leaf.path} leaf={leaf} />
+      ))}
+    </Stack>
+  );
+}
+
+/** Dropdown body for a nav item: its subgroups, each a heading + leaf list,
+ * stacked into balanced columns that size to their labels so short groups
+ * don't leave empty grid cells. */
+function MegaMenu({ group }: { group: NavItem }) {
+  const columns = balanceNavColumns(
+    group.children ?? [],
+    MEGA_MENU_MAX_COLUMNS,
+    MEGA_MENU_ROWS_PER_COLUMN,
+  );
+  return (
+    <Group
+      align="flex-start"
+      gap="lg"
+      wrap="nowrap"
+      style={{ maxWidth: 'calc(100vw - 2 * var(--mantine-spacing-md))' }}
     >
-      {children.map((child) =>
-        isNavGroup(child) ? (
-          <Stack key={child.label} gap={2}>
-            <Text size="xs" fw={700} c="dimmed" tt="uppercase" px={8}>
-              {child.label}
-            </Text>
-            {child.children.map((leaf) => (
-              <LeafMenuItem key={leaf.path} leaf={leaf} />
-            ))}
-          </Stack>
-        ) : (
-          <LeafMenuItem key={child.path} leaf={child} />
-        ),
-      )}
-    </SimpleGrid>
+      {columns.map((column) => (
+        <Stack key={column[0].label} gap="md" style={{ whiteSpace: 'nowrap' }}>
+          {column.map((child) => (
+            <MegaMenuChild
+              key={isNavGroup(child) ? child.label : child.path}
+              child={child}
+            />
+          ))}
+        </Stack>
+      ))}
+    </Group>
   );
 }
 
@@ -121,7 +138,7 @@ export default function HeaderNav() {
           return (
             <Menu
               key={item.label}
-              trigger="hover"
+              trigger="click-hover"
               openDelay={80}
               closeDelay={150}
               position="bottom-start"
