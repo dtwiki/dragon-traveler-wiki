@@ -1,21 +1,14 @@
 import { getLoreGlossaryImage } from '@/assets';
+import EntityFilter from '@/components/common/EntityFilter';
+import FilteredListShell from '@/components/layout/FilteredListShell';
 import ListPageShell from '@/components/layout/ListPageShell';
 import { CardGridLoading } from '@/components/layout/PageLoadingSkeleton';
 import ExpandableText from '@/components/ui/ExpandableText';
 import SafeImage from '@/components/ui/SafeImage';
 import { StaticSurface } from '@/components/ui/Surface';
-import { useGradientAccent } from '@/hooks';
-import {
-  Badge,
-  Group,
-  SegmentedControl,
-  SimpleGrid,
-  Stack,
-  Text,
-  TextInput,
-} from '@mantine/core';
-import { useState } from 'react';
-import { IoSearch } from 'react-icons/io5';
+import { useChipFilters, useGradientAccent } from '@/hooks';
+import { matchesChips } from '@/utils/chip-filters';
+import { Badge, Group, SimpleGrid, Stack, Text } from '@mantine/core';
 import type { LoreGlossaryCategory, LoreGlossaryEntry } from '../types';
 import {
   GLOSSARY_CATEGORY_LABEL,
@@ -23,7 +16,16 @@ import {
   matchesLoreSearch,
 } from '../utils';
 
-const ALL = 'all';
+const FILTER_KEYS = ['categories'] as const;
+const FILTER_GROUPS = [
+  {
+    key: 'categories',
+    label: 'Category',
+    options: [...GLOSSARY_CATEGORY_ORDER],
+    labelFn: (category: string) =>
+      GLOSSARY_CATEGORY_LABEL[category as LoreGlossaryCategory],
+  },
+];
 
 interface GlossaryTabProps {
   entries: LoreGlossaryEntry[];
@@ -47,12 +49,10 @@ export default function GlossaryTab({
   onSearchChange,
 }: GlossaryTabProps) {
   const { accent } = useGradientAccent();
-  const [category, setCategory] = useState<LoreGlossaryCategory | typeof ALL>(
-    ALL,
-  );
+  const filters = useChipFilters(FILTER_KEYS);
   const visible = entries.filter(
     (entry) =>
-      (category === ALL || entry.category === category) &&
+      matchesChips(filters.selected.categories, entry.category) &&
       matchesLoreSearch(search, entry.name, entry.description, entry.effect),
   );
 
@@ -66,34 +66,29 @@ export default function GlossaryTab({
       hasData={entries.length > 0}
       emptyMessage="No glossary data available yet."
     >
-      <Stack gap="md">
-        <Group gap="sm" wrap="wrap">
-          <TextInput
-            placeholder="Search the glossary..."
-            leftSection={<IoSearch />}
-            value={search}
-            onChange={(event) => onSearchChange(event.currentTarget.value)}
-            style={{ flex: 1, minWidth: 220 }}
+      <FilteredListShell
+        count={visible.length}
+        noun="entry"
+        pluralNoun="entries"
+        search={search}
+        onSearchChange={onSearchChange}
+        searchPlaceholder="Search the glossary..."
+        filterContent={
+          <EntityFilter
+            groups={FILTER_GROUPS}
+            selected={filters.selected}
+            onChange={filters.setGroup}
+            onClear={filters.reset}
           />
-          <SegmentedControl
-            value={category}
-            onChange={(value) =>
-              setCategory(value as LoreGlossaryCategory | typeof ALL)
-            }
-            data={[
-              { value: ALL, label: 'All' },
-              ...GLOSSARY_CATEGORY_ORDER.map((value) => ({
-                value,
-                label: GLOSSARY_CATEGORY_LABEL[value],
-              })),
-            ]}
-          />
-        </Group>
-        {visible.length === 0 && (
-          <Text c="dimmed" ta="center" py="xl">
-            No glossary entries match.
-          </Text>
-        )}
+        }
+        filterCount={filters.filterCount}
+        filterOpen={filters.filterOpen}
+        onFilterToggle={filters.toggleFilter}
+        onResetFilters={() => {
+          filters.reset();
+          onSearchChange('');
+        }}
+      >
         <SimpleGrid cols={{ base: 1, sm: 2, lg: 3 }} spacing="sm">
           {visible.map((entry) => (
             <StaticSurface key={entry.slug} p="sm">
@@ -128,7 +123,7 @@ export default function GlossaryTab({
             </StaticSurface>
           ))}
         </SimpleGrid>
-      </Stack>
+      </FilteredListShell>
     </ListPageShell>
   );
 }

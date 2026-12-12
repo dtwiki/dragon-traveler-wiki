@@ -1,5 +1,7 @@
 import { getBossPortrait } from '@/assets';
 import EntitySummaryCard from '@/components/common/EntitySummaryCard';
+import EntityFilter from '@/components/common/EntityFilter';
+import FilteredListShell from '@/components/layout/FilteredListShell';
 import ListPageHeader from '@/components/layout/ListPageHeader';
 import ListPageShell from '@/components/layout/ListPageShell';
 import { CardGridLoading } from '@/components/layout/PageLoadingSkeleton';
@@ -18,25 +20,32 @@ import {
   matchesBossSearch,
 } from '@/features/wiki/bosses/utils';
 import { useBosses } from '@/features/wiki/hooks/use-wiki-data';
+import { useChipFilters } from '@/hooks';
 import { useSearchParamText } from '@/hooks/use-search-param-filter';
 import { useRegionFiltered } from '@/hooks/use-region-filter';
 import RegionNote from '@/components/common/RegionNote';
 import { getLatestTimestamp } from '@/utils';
+import { matchesChips } from '@/utils/chip-filters';
 import {
   Badge,
   Container,
   Group,
-  SegmentedControl,
   SimpleGrid,
   Stack,
   Text,
-  TextInput,
   Title,
 } from '@mantine/core';
 import { useMemo, useState } from 'react';
-import { IoSearch } from 'react-icons/io5';
 
-const ALL = 'all';
+const FILTER_KEYS = ['modes'] as const;
+const FILTER_GROUPS = [
+  {
+    key: 'modes',
+    label: 'Mode',
+    options: BOSS_MODE_ORDER,
+    labelFn: (mode: string) => BOSS_MODE_LABEL[mode as BossMode],
+  },
+];
 
 function BossCard({ boss }: { boss: Boss }) {
   const runs = datedRuns(boss);
@@ -82,20 +91,23 @@ function BossCard({ boss }: { boss: Boss }) {
 export default function BossesPage() {
   const { data: bosses, loading, error, retry } = useBosses();
   const [search, setSearch] = useState('');
-  const [mode, setMode] = useState<BossMode | typeof ALL>(ALL);
+  const filters = useChipFilters(FILTER_KEYS);
+  const { modes } = filters.selected;
   useSearchParamText(setSearch);
   const listedBosses = useRegionFiltered(bosses);
 
-  const groups = useMemo(() => {
-    const matches = listedBosses.filter(
-      (boss) =>
-        (mode === ALL || boss.mode === mode) && matchesBossSearch(boss, search),
-    );
-    return BOSS_MODE_ORDER.map((value) => ({
-      mode: value,
-      bosses: matches.filter((boss) => boss.mode === value),
-    })).filter((group) => group.bosses.length > 0);
-  }, [listedBosses, mode, search]);
+  const matches = useMemo(
+    () =>
+      listedBosses.filter(
+        (boss) =>
+          matchesChips(modes, boss.mode) && matchesBossSearch(boss, search),
+      ),
+    [listedBosses, modes, search],
+  );
+  const groups = BOSS_MODE_ORDER.map((value) => ({
+    mode: value,
+    bosses: matches.filter((boss) => boss.mode === value),
+  })).filter((group) => group.bosses.length > 0);
   const mostRecentUpdate = useMemo(() => getLatestTimestamp(bosses), [bosses]);
 
   return (
@@ -121,45 +133,43 @@ export default function BossesPage() {
           emptyMessage="No boss data available yet."
           loadingFallback={<CardGridLoading cardHeight={110} />}
         >
-          <Stack gap="lg">
+          <Stack gap="md">
             <RegionNote items={bosses} noun="bosses" />
-            <Group gap="sm" wrap="wrap">
-              <TextInput
-                placeholder="Search bosses, skills and events..."
-                leftSection={<IoSearch />}
-                value={search}
-                onChange={(event) => setSearch(event.currentTarget.value)}
-                style={{ flex: 1, minWidth: 220 }}
-              />
-              <SegmentedControl
-                value={mode}
-                onChange={(value) => setMode(value as BossMode | typeof ALL)}
-                data={[
-                  { value: ALL, label: 'All' },
-                  ...BOSS_MODE_ORDER.map((value) => ({
-                    value,
-                    label: BOSS_MODE_LABEL[value],
-                  })),
-                ]}
-              />
-            </Group>
-            {groups.length === 0 && (
-              <Text c="dimmed" ta="center" py="xl">
-                No bosses match.
-              </Text>
-            )}
-            {groups.map((group) => (
-              <Stack key={group.mode} gap="sm">
-                <Title order={2} size="h3">
-                  {BOSS_MODE_LABEL[group.mode]}
-                </Title>
-                <SimpleGrid cols={{ base: 1, sm: 2, lg: 3 }} spacing="sm">
-                  {group.bosses.map((boss) => (
-                    <BossCard key={boss.slug} boss={boss} />
-                  ))}
-                </SimpleGrid>
-              </Stack>
-            ))}
+            <FilteredListShell
+              count={matches.length}
+              noun="boss"
+              search={search}
+              onSearchChange={setSearch}
+              searchPlaceholder="Search bosses, skills and events..."
+              filterContent={
+                <EntityFilter
+                  groups={FILTER_GROUPS}
+                  selected={filters.selected}
+                  onChange={filters.setGroup}
+                  onClear={filters.reset}
+                />
+              }
+              filterCount={filters.filterCount}
+              filterOpen={filters.filterOpen}
+              onFilterToggle={filters.toggleFilter}
+              onResetFilters={() => {
+                filters.reset();
+                setSearch('');
+              }}
+            >
+              {groups.map((group) => (
+                <Stack key={group.mode} gap="sm">
+                  <Title order={2} size="h3">
+                    {BOSS_MODE_LABEL[group.mode]}
+                  </Title>
+                  <SimpleGrid cols={{ base: 1, sm: 2, lg: 3 }} spacing="sm">
+                    {group.bosses.map((boss) => (
+                      <BossCard key={boss.slug} boss={boss} />
+                    ))}
+                  </SimpleGrid>
+                </Stack>
+              ))}
+            </FilteredListShell>
           </Stack>
         </ListPageShell>
       </Stack>

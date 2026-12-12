@@ -109,25 +109,32 @@ test('isUpcoming compares the release date with today', () => {
   assert.ok(!isUpcoming(makeCosmetic(), '2026-12-06'));
 });
 
-test('filterChatStickers matches the name within the chosen kind', () => {
+test('filterChatStickers matches the name within the chosen kinds', () => {
   const stickers = [
     { slug: 'thumbs_up', name: 'Thumbs Up', kind: 'sticker', last_updated: 0 },
     { slug: 'sorrow', name: 'Sorrow', kind: 'sticker', last_updated: 0 },
     { slug: 'emoji_01', name: 'Emoji 1', kind: 'emoji', last_updated: 0 },
   ];
   const slugs = (items) => items.map((item) => item.slug);
-  assert.deepEqual(slugs(filterChatStickers(stickers, '', null)), [
+  assert.deepEqual(slugs(filterChatStickers(stickers, '', [])), [
     'thumbs_up',
     'sorrow',
     'emoji_01',
   ]);
-  assert.deepEqual(slugs(filterChatStickers(stickers, ' thumbs ', null)), [
+  assert.deepEqual(slugs(filterChatStickers(stickers, ' thumbs ', [])), [
     'thumbs_up',
   ]);
-  assert.deepEqual(slugs(filterChatStickers(stickers, '', 'emoji')), [
+  assert.deepEqual(slugs(filterChatStickers(stickers, '', ['emoji'])), [
     'emoji_01',
   ]);
-  assert.deepEqual(slugs(filterChatStickers(stickers, 'sorrow', 'emoji')), []);
+  assert.deepEqual(
+    slugs(filterChatStickers(stickers, 'sorrow', ['emoji'])),
+    [],
+  );
+  assert.deepEqual(
+    slugs(filterChatStickers(stickers, '', ['sticker', 'emoji'])),
+    ['thumbs_up', 'sorrow', 'emoji_01'],
+  );
 });
 
 test('matchesCosmeticFilters handles collectibles without description or hidden', () => {

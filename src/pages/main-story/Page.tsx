@@ -1,4 +1,5 @@
 import EntitySummaryCard from '@/components/common/EntitySummaryCard';
+import FilteredListShell from '@/components/layout/FilteredListShell';
 import ListPageHeader from '@/components/layout/ListPageHeader';
 import ListPageShell from '@/components/layout/ListPageShell';
 import { CardGridLoading } from '@/components/layout/PageLoadingSkeleton';
@@ -22,10 +23,8 @@ import {
   SimpleGrid,
   Stack,
   Text,
-  TextInput,
 } from '@mantine/core';
 import { useMemo, useState } from 'react';
-import { IoSearch } from 'react-icons/io5';
 import { useRegionFiltered } from '@/hooks/use-region-filter';
 
 function ChapterCard({ chapter }: { chapter: MainStoryChapter }) {
@@ -98,25 +97,22 @@ export default function MainStoryPage() {
           emptyMessage="No main story data available yet."
           loadingFallback={<CardGridLoading cardHeight={90} />}
         >
-          <Stack gap="lg">
-            <TextInput
-              placeholder="Search chapters by name or number..."
-              leftSection={<IoSearch />}
-              value={search}
-              onChange={(event) => setSearch(event.currentTarget.value)}
-            />
-            {matches.length === 0 ? (
-              <Text c="dimmed" ta="center" py="xl">
-                No chapters match.
-              </Text>
-            ) : (
-              <SimpleGrid cols={{ base: 1, sm: 2, lg: 3 }} spacing="sm">
-                {matches.map((chapter) => (
-                  <ChapterCard key={chapter.slug} chapter={chapter} />
-                ))}
-              </SimpleGrid>
-            )}
-          </Stack>
+          <FilteredListShell
+            count={matches.length}
+            noun="chapter"
+            search={search}
+            onSearchChange={setSearch}
+            searchPlaceholder="Search chapters by name or number..."
+            emptyMessage="No chapters match the search."
+            onResetFilters={() => setSearch('')}
+            resetLabel="Clear search"
+          >
+            <SimpleGrid cols={{ base: 1, sm: 2, lg: 3 }} spacing="sm">
+              {matches.map((chapter) => (
+                <ChapterCard key={chapter.slug} chapter={chapter} />
+              ))}
+            </SimpleGrid>
+          </FilteredListShell>
         </ListPageShell>
       </Stack>
     </Container>

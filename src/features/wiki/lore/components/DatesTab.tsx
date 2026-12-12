@@ -1,4 +1,6 @@
 import { getLoreDateCover } from '@/assets';
+import EntityFilter from '@/components/common/EntityFilter';
+import FilteredListShell from '@/components/layout/FilteredListShell';
 import ListPageShell from '@/components/layout/ListPageShell';
 import { CardGridLoading } from '@/components/layout/PageLoadingSkeleton';
 import RegionBadges from '@/components/ui/RegionBadges';
@@ -7,25 +9,24 @@ import { StaticSurface } from '@/components/ui/Surface';
 import CharacterTag from '@/features/characters/components/CharacterTag';
 import { useCharacters } from '@/features/characters/hooks/use-characters-data';
 import { buildCharacterByIdentityMap } from '@/features/characters/utils/character-route';
-import { useGradientAccent } from '@/hooks';
-import {
-  Badge,
-  Button,
-  Group,
-  SegmentedControl,
-  SimpleGrid,
-  Stack,
-  Text,
-  TextInput,
-} from '@mantine/core';
-import { useMemo, useState } from 'react';
-import { IoBookOutline, IoSearch } from 'react-icons/io5';
+import { useChipFilters, useGradientAccent } from '@/hooks';
+import { matchesChips } from '@/utils/chip-filters';
+import { Badge, Button, Group, SimpleGrid, Stack, Text } from '@mantine/core';
+import { useMemo } from 'react';
+import { IoBookOutline } from 'react-icons/io5';
 import { Link } from 'react-router';
 import type { LoreDate } from '../types';
 import { DATE_TIER_LABEL, matchesLoreSearch } from '../utils';
 
-const ALL = 'all';
-const TIERS = [1, 2, 3];
+const FILTER_KEYS = ['tiers'] as const;
+const FILTER_GROUPS = [
+  {
+    key: 'tiers',
+    label: 'Date',
+    options: ['1', '2', '3'],
+    labelFn: (tier: string) => DATE_TIER_LABEL[Number(tier)],
+  },
+];
 
 interface DatesTabProps {
   dates: LoreDate[];
@@ -47,31 +48,35 @@ export default function DatesTab({
 }: DatesTabProps) {
   const { accent } = useGradientAccent();
   const { data: characters } = useCharacters();
-  const [tier, setTier] = useState<string>(ALL);
+  const filters = useChipFilters(FILTER_KEYS);
+  const { tiers } = filters.selected;
   const characterNames = useMemo(() => {
     const byIdentity = buildCharacterByIdentityMap(characters);
     return (slug?: string) => (slug ? byIdentity.get(slug)?.name : undefined);
   }, [characters]);
 
+  const matches = useMemo(
+    () =>
+      dates.filter(
+        (date) =>
+          matchesChips(tiers, date.tier) &&
+          matchesLoreSearch(
+            search,
+            date.name,
+            date.location,
+            characterNames(date.character_slug),
+          ),
+      ),
+    [dates, tiers, search, characterNames],
+  );
   const groups = useMemo(() => {
     const byCharacter = new Map<string, LoreDate[]>();
-    for (const date of dates) {
-      if (tier !== ALL && date.tier !== Number(tier)) continue;
-      if (
-        !matchesLoreSearch(
-          search,
-          date.name,
-          date.location,
-          characterNames(date.character_slug),
-        )
-      ) {
-        continue;
-      }
+    for (const date of matches) {
       const key = date.character_slug ?? '';
       byCharacter.set(key, [...(byCharacter.get(key) ?? []), date]);
     }
     return [...byCharacter.entries()];
-  }, [dates, tier, search, characterNames]);
+  }, [matches]);
 
   return (
     <ListPageShell
@@ -83,32 +88,29 @@ export default function DatesTab({
       hasData={dates.length > 0}
       emptyMessage="No date stories available yet."
     >
-      <Stack gap="md">
-        <Group gap="sm" wrap="wrap">
-          <TextInput
-            placeholder="Search dates, places and characters..."
-            leftSection={<IoSearch />}
-            value={search}
-            onChange={(event) => onSearchChange(event.currentTarget.value)}
-            style={{ flex: 1, minWidth: 220 }}
+      <FilteredListShell
+        count={matches.length}
+        noun="date story"
+        pluralNoun="date stories"
+        search={search}
+        onSearchChange={onSearchChange}
+        searchPlaceholder="Search dates, places and characters..."
+        filterContent={
+          <EntityFilter
+            groups={FILTER_GROUPS}
+            selected={filters.selected}
+            onChange={filters.setGroup}
+            onClear={filters.reset}
           />
-          <SegmentedControl
-            value={tier}
-            onChange={setTier}
-            data={[
-              { value: ALL, label: 'All' },
-              ...TIERS.map((value) => ({
-                value: String(value),
-                label: DATE_TIER_LABEL[value],
-              })),
-            ]}
-          />
-        </Group>
-        {groups.length === 0 && (
-          <Text c="dimmed" ta="center" py="xl">
-            No date stories match.
-          </Text>
-        )}
+        }
+        filterCount={filters.filterCount}
+        filterOpen={filters.filterOpen}
+        onFilterToggle={filters.toggleFilter}
+        onResetFilters={() => {
+          filters.reset();
+          onSearchChange('');
+        }}
+      >
         <SimpleGrid cols={{ base: 1, md: 2 }} spacing="sm">
           {groups.map(([character, characterDates]) => (
             <StaticSurface key={character} p="sm">
@@ -183,7 +185,7 @@ export default function DatesTab({
             </StaticSurface>
           ))}
         </SimpleGrid>
-      </Stack>
+      </FilteredListShell>
     </ListPageShell>
   );
 }

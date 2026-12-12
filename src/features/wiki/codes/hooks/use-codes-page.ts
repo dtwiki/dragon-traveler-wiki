@@ -4,6 +4,7 @@ import { useSearchParams } from 'react-router';
 import { PAGE_SIZES, STORAGE_KEY } from '@/constants/ui';
 import {
   aggregateCodeRewards,
+  DEFAULT_CODE_VIEW,
   filterCodes,
   getCodeEmptyState,
   getTabCodes,
@@ -43,7 +44,7 @@ export function useCodesPage(codes: Code[]) {
   const [redeemed, setRedeemed] = useState(() =>
     readStoredStringSet(STORAGE_KEY.REDEEMED_CODES),
   );
-  const [view, setView] = useState<CodeView>('unredeemed');
+  const [view, setView] = useState<CodeView>(DEFAULT_CODE_VIEW);
   const [tabValue, setTab] = useTabParam('tab', 'active', [
     'active',
     'expired',
