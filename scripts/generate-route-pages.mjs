@@ -588,6 +588,46 @@ export function getCommunityPages(kind, basePath, items, fallbackMeta) {
   });
 }
 
+function pluralize(count, noun) {
+  return `${count} ${noun}${count === 1 ? '' : 's'}`;
+}
+
+/**
+ * Route path, metadata and picked avatar slug for each public profile. The
+ * API only lists people with something published who aren't suspended, and
+ * these pages show nothing the profile page doesn't already show publicly.
+ */
+export function getProfilePages(basePath, users, fallbackMeta) {
+  return users.flatMap((user) => {
+    if (typeof user?.id !== 'string' || !COMMUNITY_PATH_SEGMENT.test(user.id)) {
+      return [];
+    }
+    const name =
+      typeof user.displayName === 'string'
+        ? user.displayName.replace(/\s+/g, ' ').trim()
+        : '';
+    const teams = Number(user.stats?.teams) || 0;
+    const tierLists = Number(user.stats?.tierLists) || 0;
+    const avatarSlug = user.cosmetics?.avatar;
+    return [
+      {
+        routePath: `${basePath}/${user.id}`,
+        meta: {
+          title: name || fallbackMeta.title,
+          description: name
+            ? `${name}'s teams and tier lists on the ${SITE_NAME}: ${pluralize(teams, 'team')} and ${pluralize(tierLists, 'tier list')}.`
+            : fallbackMeta.description,
+        },
+        avatarSlug:
+          typeof avatarSlug === 'string' &&
+          COMMUNITY_PATH_SEGMENT.test(avatarSlug)
+            ? avatarSlug
+            : null,
+      },
+    ];
+  });
+}
+
 export async function writeRoutePages() {
   if (!existsSync(indexHtmlPath)) {
     throw new Error(
@@ -600,11 +640,12 @@ export async function writeRoutePages() {
     ? await Promise.all([
         fetchCommunityItems(communityApiBase, 'teams'),
         fetchCommunityItems(communityApiBase, 'tier-lists'),
+        fetchCommunityItems(communityApiBase, 'users'),
       ])
-    : [null, null];
+    : [null, null, null];
   if (!communityApiBase) {
     console.warn(
-      'VITE_API_BASE_URL is not set, so published teams and tier lists are not prerendered.',
+      'VITE_API_BASE_URL is not set, so published teams, tier lists and profiles are not prerendered.',
     );
   }
 
@@ -858,7 +899,7 @@ export async function writeRoutePages() {
       if (slug) charactersBySlug.set(slug, character);
     }
   }
-  const [teamItems, tierListItems] = communityCollections;
+  const [teamItems, tierListItems, profileUsers] = communityCollections;
   for (const [kind, items, basePath, pattern] of [
     ['team', teamItems, ROUTE_PATH.teams, ROUTE_PATH.teamDetail],
     [
@@ -886,6 +927,31 @@ export async function writeRoutePages() {
           pattern,
         },
       );
+    }
+  }
+
+  const profileMeta = routeMetaByPattern.get(ROUTE_PATH.profile);
+  if (profileUsers && profileMeta) {
+    const pages = getProfilePages(
+      ROUTE_PATH.profile.replace(/\/:[^/]+$/, ''),
+      profileUsers,
+      profileMeta,
+    );
+    if (pages.length < profileUsers.length) {
+      console.warn(
+        `Community profiles: skipped ${profileUsers.length - pages.length} user(s) without a usable id.`,
+      );
+    }
+    for (const { routePath, meta, avatarSlug } of pages) {
+      const avatar = avatarSlug
+        ? makeSquareImage(
+            `cosmetic/avatar/${avatarSlug}.png`,
+            `${meta.title}'s avatar`,
+          )
+        : null;
+      writePage(routePath, meta, avatar ?? DEFAULT_SOCIAL_IMAGE, {
+        pattern: ROUTE_PATH.profile,
+      });
     }
   }
 

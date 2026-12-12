@@ -19,7 +19,65 @@ const COSMETIC_COLUMNS = {
   title: 'title_slug',
 } as const;
 
+const PUBLIC_PROFILE_PAGE_SIZE = 50;
+
 export function registerProfileRoutes(app: App) {
+  // Everyone whose profile is worth a page: people with something published
+  // who aren't deleted or suspended. The site build prerenders one page each.
+  // A suspension can leave a person's items published, so the item lists alone
+  // would include suspended people.
+  app.get('/v1/users', (c) =>
+    withEdgeCache(c, 60, async () => {
+      const limit = Math.min(
+        PUBLIC_PROFILE_PAGE_SIZE,
+        Math.max(
+          1,
+          Number.parseInt(c.req.query('limit') ?? '', 10) ||
+            PUBLIC_PROFILE_PAGE_SIZE,
+        ),
+      );
+      const cursor = c.req.query('cursor');
+      const result = await c.env.DB.prepare(
+        `SELECT u.id, u.display_name, u.avatar_slug, u.frame_slug, u.title_slug,
+            SUM(i.kind = 'team') AS teams,
+            SUM(i.kind = 'tier_list') AS tier_lists,
+            SUM(i.score) AS upvotes
+           FROM users u
+           JOIN community_items i ON i.owner_user_id = u.id AND i.status = 'published'
+          WHERE u.deleted_at IS NULL
+            AND u.suspension_permanent = 0
+            AND (u.suspended_until IS NULL OR u.suspended_until <= ?)
+            ${cursor ? 'AND u.id > ?' : ''}
+          GROUP BY u.id ORDER BY u.id LIMIT ?`,
+      )
+        .bind(nowSeconds(), ...(cursor ? [cursor] : []), limit + 1)
+        .all<
+          CosmeticColumns & {
+            id: string;
+            display_name: string;
+            teams: number;
+            tier_lists: number;
+            upvotes: number;
+          }
+        >();
+      const rows = result.results;
+      const visible = rows.slice(0, limit);
+      return c.json({
+        items: visible.map((row) => ({
+          id: row.id,
+          displayName: row.display_name,
+          cosmetics: cosmeticsFromRow(row),
+          stats: {
+            teams: row.teams,
+            tierLists: row.tier_lists,
+            upvotes: row.upvotes,
+          },
+        })),
+        nextCursor: rows.length > limit ? (visible.at(-1)?.id ?? null) : null,
+      });
+    }),
+  );
+
   app.get('/v1/users/:id', (c) =>
     withEdgeCache(c, 60, async () => {
       const row = await c.env.DB.prepare(

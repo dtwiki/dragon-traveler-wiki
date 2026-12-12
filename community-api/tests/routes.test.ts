@@ -577,6 +577,115 @@ describe('profile cosmetics', () => {
   });
 });
 
+describe('public profile list', () => {
+  type ProfileList = {
+    items: Array<{
+      id: string;
+      displayName: string;
+      cosmetics: Record<string, string | null>;
+      stats: { teams: number; tierLists: number; upvotes: number };
+    }>;
+    nextCursor: string | null;
+  };
+
+  async function listAllProfiles(limit: number) {
+    const profiles: ProfileList['items'] = [];
+    let cursor: string | null = null;
+    do {
+      const query: string = cursor
+        ? `?limit=${limit}&cursor=${encodeURIComponent(cursor)}`
+        : `?limit=${limit}`;
+      const res = await h.request(`/v1/users${query}`);
+      expect(res.status).toBe(200);
+      const page = await json<ProfileList>(res);
+      expect(page.items.length).toBeLessThanOrEqual(limit);
+      profiles.push(...page.items);
+      cursor = page.nextCursor;
+    } while (cursor);
+    return profiles;
+  }
+
+  it('lists only active people with something published, with public fields only', async () => {
+    const author = await h.createUser({
+      id: 'profiles-author',
+      name: 'Author',
+    });
+    await h.request('/v1/me/profile', {
+      method: 'PATCH',
+      body: { avatar: 'athena', title: 'dragon_slayer' },
+      user: author,
+    });
+    await h.createItem({ id: 'profiles-team', ownerId: author.id, score: 3 });
+    await h.createItem({
+      id: 'profiles-tier',
+      kind: 'tier_list',
+      ownerId: author.id,
+      score: 2,
+    });
+    await h.createItem({
+      id: 'profiles-hidden',
+      ownerId: author.id,
+      status: 'hidden',
+      score: 10,
+    });
+
+    const unpublished = await h.createUser({ id: 'profiles-unpublished' });
+    await h.createItem({
+      id: 'profiles-unpublished-item',
+      ownerId: unpublished.id,
+      status: 'hidden',
+    });
+
+    // Suspended without hiding their content, so their items stay published.
+    const suspended = await h.createUser({ id: 'profiles-suspended' });
+    await h.createItem({
+      id: 'profiles-suspended-item',
+      ownerId: suspended.id,
+    });
+    await h.request(`/v1/admin/users/${suspended.id}/suspend`, {
+      method: 'POST',
+      body: { duration: '7d', reason: 'abuse', hideContent: false },
+      user: mod,
+    });
+    const banned = await h.createUser({ id: 'profiles-banned' });
+    await h.createItem({ id: 'profiles-banned-item', ownerId: banned.id });
+    await h.request(`/v1/admin/users/${banned.id}/suspend`, {
+      method: 'POST',
+      body: { duration: 'permanent', reason: 'abuse', hideContent: false },
+      user: mod,
+    });
+
+    const expired = await h.createUser({ id: 'profiles-expired' });
+    await h.createItem({ id: 'profiles-expired-item', ownerId: expired.id });
+    await h.db
+      .prepare(
+        "UPDATE users SET suspended_until = 1, suspension_reason = 'old' WHERE id = ?",
+      )
+      .bind(expired.id)
+      .run();
+
+    const deleted = await h.createUser({ id: 'profiles-deleted' });
+    await h.createItem({ id: 'profiles-deleted-item', ownerId: deleted.id });
+    await h.db
+      .prepare('UPDATE users SET deleted_at = 1 WHERE id = ?')
+      .bind(deleted.id)
+      .run();
+
+    const profiles = await listAllProfiles(2);
+    const ids = profiles.map(({ id }) => id);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(ids).toEqual([...ids].sort());
+    const listed = ids.filter((id) => id.startsWith('profiles-'));
+    expect(listed).toEqual(['profiles-author', 'profiles-expired']);
+    expect(profiles.find(({ id }) => id === author.id)).toEqual({
+      id: author.id,
+      displayName: 'Author',
+      cosmetics: { avatar: 'athena', frame: null, title: 'dragon_slayer' },
+      stats: { teams: 1, tierLists: 1, upvotes: 5 },
+    });
+  });
+});
+
 describe('moderator roles', () => {
   it('lets moderators promote and demote others, with an audit trail', async () => {
     const person = await h.createUser();

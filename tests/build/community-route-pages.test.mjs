@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  buildRouteHtml,
   fetchCommunityItems,
   getCommunityPages,
+  getProfilePages,
 } from '../../scripts/generate-route-pages.mjs';
 
 const FALLBACK_META = {
@@ -133,4 +135,92 @@ test('community items whose id or slug is not a safe path segment are skipped', 
   );
 
   assert.deepEqual(pages, []);
+});
+
+const PROFILE_FALLBACK_META = {
+  title: 'Community Profile',
+  description: "A community member's published teams and tier lists.",
+};
+
+test('public profiles become pages with their name, counts and picked avatar', () => {
+  const pages = getProfilePages(
+    '/profile',
+    [
+      {
+        id: '5f0c1a2e-8d3b-4c1e-9a7f-2b6d4e8f0a1c',
+        displayName: '  Dragon\n Rider ',
+        cosmetics: { avatar: 'athena', frame: 'gold_frame', title: null },
+        stats: { teams: 1, tierLists: 2, upvotes: 7 },
+      },
+      {
+        id: 'nameless',
+        displayName: '',
+        cosmetics: { avatar: '../../secret', frame: null, title: null },
+        stats: { teams: 0, tierLists: 1, upvotes: 0 },
+      },
+    ],
+    PROFILE_FALLBACK_META,
+  );
+
+  assert.deepEqual(pages, [
+    {
+      routePath: '/profile/5f0c1a2e-8d3b-4c1e-9a7f-2b6d4e8f0a1c',
+      meta: {
+        title: 'Dragon Rider',
+        description:
+          "Dragon Rider's teams and tier lists on the Dragon Traveler Wiki: 1 team and 2 tier lists.",
+      },
+      avatarSlug: 'athena',
+    },
+    {
+      routePath: '/profile/nameless',
+      meta: PROFILE_FALLBACK_META,
+      avatarSlug: null,
+    },
+  ]);
+});
+
+test('profiles whose id is not a safe path segment are skipped', () => {
+  const pages = getProfilePages(
+    '/profile',
+    [{ id: '../escape' }, { id: 'a/b' }, { id: 42 }, null],
+    PROFILE_FALLBACK_META,
+  );
+
+  assert.deepEqual(pages, []);
+});
+
+test('display names are escaped in the prerendered profile page', () => {
+  const [page] = getProfilePages(
+    '/profile',
+    [
+      {
+        id: 'user-1',
+        displayName: '<script>alert("x")</script> & \'co\'',
+        stats: { teams: 1, tierLists: 0 },
+      },
+    ],
+    PROFILE_FALLBACK_META,
+  );
+  const html = buildRouteHtml(
+    '<html><head><title>Site</title></head><body><div id="root"></div></body></html>',
+    page.routePath,
+    page.meta,
+    'Dragon Traveler Wiki',
+    'https://example.test',
+  );
+
+  assert.doesNotMatch(html, /<script>alert/);
+  assert.match(
+    html,
+    /<title>&lt;script&gt;alert\(&quot;x&quot;\)&lt;\/script&gt; &amp; &#39;co&#39; \| Dragon Traveler Wiki<\/title>/,
+  );
+  assert.match(
+    html,
+    /<meta property="og:description" content="&lt;script&gt;alert\(&quot;x&quot;\)&lt;\/script&gt; &amp; &#39;co&#39;&#39;s teams and tier lists on the Dragon Traveler Wiki: 1 team and 0 tier lists\." \/>/,
+  );
+  assert.match(
+    html,
+    /<link rel="canonical" href="https:\/\/example\.test\/profile\/user-1" \/>/,
+  );
 });
