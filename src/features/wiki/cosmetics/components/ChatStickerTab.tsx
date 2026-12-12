@@ -1,14 +1,14 @@
 import { getChatStickerImage } from '@/assets';
+import EntitySummaryCard from '@/components/common/EntitySummaryCard';
 import EntityFilter from '@/components/common/EntityFilter';
 import FilteredListShell from '@/components/layout/FilteredListShell';
 import ListPageShell from '@/components/layout/ListPageShell';
 import { CardGridLoading } from '@/components/layout/PageLoadingSkeleton';
 import RegionBadges from '@/components/ui/RegionBadges';
 import SafeImage from '@/components/ui/SafeImage';
-import { StaticSurface } from '@/components/ui/Surface';
 import { useChipFilters } from '@/hooks';
 import { useSearchParamText } from '@/hooks/use-search-param-filter';
-import { SimpleGrid, Stack, Text, Title } from '@mantine/core';
+import { SimpleGrid, Stack, Title } from '@mantine/core';
 import { useMemo, useState } from 'react';
 import type { ChatSticker, ChatStickerKind } from '../types';
 import {
@@ -104,8 +104,11 @@ export default function ChatStickerTab({
               </Title>
               <SimpleGrid cols={cols} spacing="sm">
                 {group.items.map((item) => (
-                  <StaticSurface key={item.slug} p="sm">
-                    <Stack gap={6} align="center">
+                  <EntitySummaryCard
+                    key={item.slug}
+                    title={item.name}
+                    mediaHeight={size}
+                    media={
                       <SafeImage
                         src={getChatStickerImage(item.slug)}
                         alt={item.name}
@@ -114,15 +117,14 @@ export default function ChatStickerTab({
                         fit="contain"
                         loading="lazy"
                       />
-                      <Text size="sm" fw={600} ta="center" lineClamp={2}>
-                        {item.name}
-                      </Text>
+                    }
+                    titleAccessory={
                       <RegionBadges
                         isGlobal={item.is_global}
                         machineTranslated={item.machine_translated}
                       />
-                    </Stack>
-                  </StaticSurface>
+                    }
+                  />
                 ))}
               </SimpleGrid>
             </Stack>

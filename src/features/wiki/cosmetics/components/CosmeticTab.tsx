@@ -1,4 +1,5 @@
 import type { ChipFilterGroup } from '@/components/common/EntityFilter';
+import EntitySummaryCard from '@/components/common/EntitySummaryCard';
 import EntityFilter from '@/components/common/EntityFilter';
 import FilteredListShell from '@/components/layout/FilteredListShell';
 import ListPageShell from '@/components/layout/ListPageShell';
@@ -7,13 +8,11 @@ import InlineMarkup from '@/components/ui/InlineMarkup';
 import QualityIcon from '@/components/ui/QualityIcon';
 import RegionBadges from '@/components/ui/RegionBadges';
 import SortableTh from '@/components/ui/SortableTh';
-import { StaticSurface } from '@/components/ui/Surface';
 import { getMinWidthStyle } from '@/constants/styles';
 import { STORAGE_KEY } from '@/constants/ui';
 import { useFilteredPageData, useSearchParamFilter } from '@/hooks';
 import {
   Badge,
-  Center,
   Group,
   ScrollArea,
   SimpleGrid,
@@ -179,41 +178,51 @@ export default function CosmeticTab<T extends CollectibleBase>({
         onPageSizeChange={setPageSize}
         gridContent={
           <SimpleGrid cols={gridCols} spacing="sm">
-            {pageItems.map((item) => (
-              <StaticSurface key={item.slug} p="sm">
-                <Stack gap={6} align="center">
-                  <Center h={previewHeight}>
-                    {renderPreview(item, 'grid')}
-                  </Center>
-                  <Group gap={6} justify="center" wrap="nowrap">
-                    {item.quality && (
-                      <QualityIcon quality={item.quality} size={16} />
-                    )}
-                    <Text fw={700} ta="center" lineClamp={2}>
-                      {item.name}
-                    </Text>
-                  </Group>
-                  <Group gap={4} justify="center">
-                    {renderMetadata?.(item)}
-                    <RegionBadges
-                      isGlobal={item.is_global}
-                      machineTranslated={item.machine_translated}
-                    />
-                    <CosmeticStatusBadges item={item} />
-                  </Group>
-                  {item.description && (
-                    <Text size="xs" c="dimmed" ta="center" lineClamp={3}>
-                      <InlineMarkup text={item.description} />
-                    </Text>
-                  )}
-                  {item.unlock && item.unlock !== item.description && (
-                    <Text size="xs" ta="center" lineClamp={2}>
-                      {item.unlock}
-                    </Text>
-                  )}
-                </Stack>
-              </StaticSurface>
-            ))}
+            {pageItems.map((item) => {
+              const extraUnlock =
+                item.unlock && item.unlock !== item.description
+                  ? item.unlock
+                  : undefined;
+              return (
+                <EntitySummaryCard
+                  key={item.slug}
+                  title={item.name}
+                  media={renderPreview(item, 'grid')}
+                  mediaHeight={previewHeight}
+                  titleAccessory={
+                    <Group gap={6} wrap="wrap">
+                      {item.quality && <QualityIcon quality={item.quality} />}
+                      <RegionBadges
+                        isGlobal={item.is_global}
+                        machineTranslated={item.machine_translated}
+                      />
+                    </Group>
+                  }
+                  metadata={
+                    <Group gap={4} wrap="wrap">
+                      {renderMetadata?.(item)}
+                      <CosmeticStatusBadges item={item} />
+                    </Group>
+                  }
+                  description={
+                    (item.description || extraUnlock) && (
+                      <Stack gap={4}>
+                        {item.description && (
+                          <Text size="xs" c="dimmed" lineClamp={3}>
+                            <InlineMarkup text={item.description} />
+                          </Text>
+                        )}
+                        {extraUnlock && (
+                          <Text size="xs" lineClamp={2}>
+                            {extraUnlock}
+                          </Text>
+                        )}
+                      </Stack>
+                    )
+                  }
+                />
+              );
+            })}
           </SimpleGrid>
         }
         tableContent={

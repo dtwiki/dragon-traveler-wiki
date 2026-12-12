@@ -371,7 +371,7 @@ export default function CharacterPage() {
               >
                 <CharacterAwakeningSection characterSlug={character.slug} />
               </ErrorBoundary>
-              <ItemSourcesSection slugs={character.sources} />
+              <ItemSourcesSection slugs={character.sources} collapsible />
             </Stack>
           </Grid.Col>
         </Grid>
