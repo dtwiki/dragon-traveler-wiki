@@ -1,4 +1,9 @@
+import { getAssetManifestPath } from '@/assets';
 import type { AssetManifest } from '@/types/asset-manifest';
+import {
+  assetAvailability,
+  type AssetAvailability,
+} from '@/utils/asset-manifest';
 import { useDataFetch } from './use-data-fetch';
 
 const EMPTY_MANIFEST: AssetManifest = { version: 1, revision: '', assets: {} };
@@ -26,4 +31,16 @@ export function useAssetManifest() {
     EMPTY_MANIFEST,
     parseAssetManifest,
   );
+}
+
+/** Whether an image URL is published, so a missing file is never requested. */
+export function useAssetAvailability(
+  src: string | undefined,
+): AssetAvailability {
+  const { data, loading, error } = useAssetManifest();
+  return assetAvailability(src ? getAssetManifestPath(src) : undefined, {
+    assets: data.assets,
+    loading,
+    error,
+  });
 }

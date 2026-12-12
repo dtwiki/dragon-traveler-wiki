@@ -40,6 +40,7 @@ export default function CosmeticTitle({
       <SafeImage
         src={layers.base}
         alt=""
+        placeholder={false}
         w={px(T.plate.width)}
         h={px(T.plate.height)}
         fit="fill"
@@ -53,6 +54,7 @@ export default function CosmeticTitle({
       <SafeImage
         src={layers.icon}
         alt=""
+        placeholder={false}
         w={px(T.icon.size)}
         h={px(T.icon.size)}
         fit="contain"

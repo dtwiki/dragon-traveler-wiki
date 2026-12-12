@@ -58,6 +58,7 @@ export default function CosmeticAvatar({
         <SafeImage
           src={frame.back}
           alt=""
+          placeholder={false}
           w={size}
           h={size}
           fit="contain"
@@ -81,6 +82,7 @@ export default function CosmeticAvatar({
         <SafeImage
           src={frame.front}
           alt=""
+          placeholder={false}
           w={size}
           h={size}
           fit="contain"

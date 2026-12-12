@@ -10,6 +10,7 @@ import {
 } from '@/constants/styles';
 import { POPOVER_BADGE_WIDTH } from '@/constants/ui';
 import SafeImage from '@/components/ui/SafeImage';
+import { useAssetAvailability } from '@/hooks/use-asset-manifest';
 
 export interface IconBadgeProps {
   label: ReactNode;
@@ -40,15 +41,18 @@ export default function IconBadge({
   // self-resets whenever `iconSrc` changes to something new.
   const [failedSrc, setFailedSrc] = useState<string | undefined>(undefined);
   const iconFailed = iconSrc !== undefined && iconSrc === failedSrc;
+  // An unpublished icon leaves a plain text badge rather than an empty slot.
+  const iconMissing = useAssetAvailability(iconSrc) === 'missing';
 
   const iconElement =
-    iconSrc && !iconFailed ? (
+    iconSrc && !iconFailed && !iconMissing ? (
       <SafeImage
         src={iconSrc}
         alt=""
         w={iconSize}
         h={iconSize}
         fit="contain"
+        placeholder={false}
         style={{ display: 'block' }}
         onError={() => setFailedSrc(iconSrc)}
       />

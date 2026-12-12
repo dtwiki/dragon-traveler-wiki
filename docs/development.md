@@ -214,6 +214,10 @@ Button styles carry a fixed meaning, so pick by emphasis rather than looks:
 
 Icon-only buttons (`ActionIcon`) always need an `aria-label`.
 
+### Images
+
+Asset URLs from `src/assets/index.ts` are built from naming patterns, so a URL does not prove the file exists. Render them with `SafeImage` (or `IconBadge` for inline badges): it checks the URL against the published asset manifest (`useAssetAvailability`), never requests a file the manifest lacks, and shows the shared placeholder at the image's size instead. Pass `placeholder={false}` for overlaid layers and inline icons that should disappear instead; `IconBadge` falls back to a plain text badge. If the manifest cannot be loaded, images are requested as before.
+
 ### Loading skeletons
 
 All skeleton layouts live in `components/layout/PageLoadingSkeleton.tsx` and are wrapped in `LoadingRegion` (hidden from assistive tech, one announced status). Community-specific ones (`CommunityCardsLoading`, `CommunityBrowseLoading`, `ProfilePageLoading`, `AccountPageLoading`, `TierListPageLoading`) size their placeholders from `COMMUNITY_CARD_HEIGHT` so pages don't jump when content arrives; update those heights if a card's layout changes. Wrap any custom placeholder in `LoadingRegion` too.
