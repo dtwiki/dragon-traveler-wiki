@@ -163,7 +163,7 @@ Checklist for adding a new dataset (e.g. "Mounts"):
 3. **Components** — create `features/wiki/mounts/components/` with list card and detail components
 4. **Pages** — create `pages/mounts/ListPage.tsx` (and `DetailPage.tsx` if needed), keeping reusable domain logic in the feature folder
 5. **Route catalog** — add a stable route ID, path, metadata, optional search keywords, and optional fallback kind to `ROUTE_CATALOG` in `constants/route-meta.ts`; mount the lazy page through `ROUTE_PATH` in `routes/AppRoutes.tsx`
-6. **Navigation** — add the catalog route ID through `routeLeaf()` in `constants/nav-items.ts`
+6. **Navigation** — add the catalog route ID through `routeLeaf()` to the fitting topic group under Database in `constants/nav-items.ts` (Characters, Wyrms, Gear & Items, Game Modes, Reference, Collection). Groups and pages are ordered by how often players use them, not alphabetically; the sidebar opens the group holding the current page
 7. **Search** — add to `SearchDataContextValue`, load it in `SearchDataProvider`, and add its typed adapter to `features/search/search-registry.ts`
 
 ### Key shared hooks
