@@ -1,9 +1,10 @@
 import { getLoreLetterImage } from '@/assets';
 import ListPageShell from '@/components/layout/ListPageShell';
 import { CardGridLoading } from '@/components/layout/PageLoadingSkeleton';
+import ExpandableText from '@/components/ui/ExpandableText';
 import SafeImage from '@/components/ui/SafeImage';
 import { StaticSurface } from '@/components/ui/Surface';
-import { Badge, Group, SimpleGrid, Spoiler, Stack, Text } from '@mantine/core';
+import { Badge, Group, SimpleGrid, Stack, Text } from '@mantine/core';
 import type { LoreLetter } from '../types';
 import { withPlayerName } from '../utils';
 
@@ -54,15 +55,13 @@ export default function LettersTab({
                   </Badge>
                 )}
               </Group>
-              <Spoiler
-                maxHeight={140}
-                showLabel="Read more"
-                hideLabel="Show less"
+              <ExpandableText
+                lines={6}
+                dimmed={false}
+                style={{ whiteSpace: 'pre-line' }}
               >
-                <Text size="sm" style={{ whiteSpace: 'pre-line' }}>
-                  {withPlayerName(letter.text)}
-                </Text>
-              </Spoiler>
+                {withPlayerName(letter.text)}
+              </ExpandableText>
             </Stack>
           </StaticSurface>
         ))}

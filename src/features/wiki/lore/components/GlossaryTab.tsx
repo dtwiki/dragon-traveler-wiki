@@ -1,6 +1,7 @@
 import { getLoreGlossaryImage } from '@/assets';
 import ListPageShell from '@/components/layout/ListPageShell';
 import { CardGridLoading } from '@/components/layout/PageLoadingSkeleton';
+import ExpandableText from '@/components/ui/ExpandableText';
 import SafeImage from '@/components/ui/SafeImage';
 import { StaticSurface } from '@/components/ui/Surface';
 import { useGradientAccent } from '@/hooks';
@@ -9,7 +10,6 @@ import {
   Group,
   SegmentedControl,
   SimpleGrid,
-  Spoiler,
   Stack,
   Text,
   TextInput,
@@ -119,24 +119,10 @@ export default function GlossaryTab({
                       </Badge>
                     )}
                   </Group>
-                  <Spoiler
-                    maxHeight={96}
-                    showLabel="Show more"
-                    hideLabel="Show less"
-                  >
-                    <Text
-                      size="sm"
-                      c="dimmed"
-                      style={{ whiteSpace: 'pre-line' }}
-                    >
-                      {entry.description}
-                    </Text>
-                    {entry.effect && (
-                      <Text size="sm" mt={6}>
-                        {entry.effect}
-                      </Text>
-                    )}
-                  </Spoiler>
+                  <ExpandableText lines={4} style={{ whiteSpace: 'pre-line' }}>
+                    {entry.description}
+                  </ExpandableText>
+                  {entry.effect && <Text size="sm">{entry.effect}</Text>}
                 </Stack>
               </Group>
             </StaticSurface>
