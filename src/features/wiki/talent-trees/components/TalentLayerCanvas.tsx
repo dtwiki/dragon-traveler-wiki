@@ -6,6 +6,7 @@ import {
   TALENT_NODE_SIZE,
   isPathEdge,
   layerEdges,
+  keepShortLastWord,
   layoutLayer,
 } from '@/features/wiki/talent-trees/utils';
 import { useGradientAccent } from '@/hooks';
@@ -134,7 +135,7 @@ export default function TalentLayerCanvas({
                     : undefined
                 }
               >
-                {node.name}
+                {keepShortLastWord(node.name)}
               </Text>
               <Text size="10px" c="dimmed" lh={1}>
                 Lv {node.max_level}

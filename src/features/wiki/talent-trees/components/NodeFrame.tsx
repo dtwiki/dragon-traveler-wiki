@@ -48,9 +48,9 @@ export default function NodeFrame({
           borderRadius:
             kind === 'stat' ? '50%' : diamond ? 6 : 'var(--mantine-radius-md)',
           border: `${state === 'idle' ? 2 : 3}px solid ${borderColor}`,
-          background: isDark
-            ? 'var(--mantine-color-dark-6)'
-            : 'var(--mantine-color-gray-0)',
+          // The game's node icons are white glyphs, so the tile stays dark in
+          // both colour schemes.
+          background: 'var(--mantine-color-dark-6)',
           boxShadow:
             state === 'selected'
               ? `0 0 0 3px var(--mantine-color-${accent.primary}-light), 0 0 14px var(--mantine-color-${accent.primary}-5)`

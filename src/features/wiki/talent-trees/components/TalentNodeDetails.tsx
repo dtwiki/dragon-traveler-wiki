@@ -187,7 +187,8 @@ export default function TalentNodeDetails({
                   </Table.Td>
                 ))}
                 <Table.Td>
-                  <Group gap={4}>
+                  {/* At max-content a narrow table scrolls instead of cutting badges short. */}
+                  <Stack gap={4} align="flex-start" w="max-content">
                     {node.costs
                       ?.find((cost) => cost.level === level)
                       ?.resources.map((resource) => (
@@ -198,7 +199,7 @@ export default function TalentNodeDetails({
                           size="xs"
                         />
                       )) ?? '—'}
-                  </Group>
+                  </Stack>
                 </Table.Td>
               </Table.Tr>
             ))}

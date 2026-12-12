@@ -227,3 +227,11 @@ export function dependentNodes(
     node.requires?.some((requirement) => requirement.node === slug),
   );
 }
+
+/**
+ * Joins a short last word (a tier numeral such as "II") to the word before it
+ * with a no-break space, so a wrapped node name doesn't end on a lone "I".
+ */
+export function keepShortLastWord(name: string, maxLength = 3): string {
+  return name.replace(new RegExp(` (\\S{1,${maxLength}})$`, 'u'), '\u00a0$1');
+}

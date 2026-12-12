@@ -7,6 +7,7 @@ import {
   formatStatValue,
   groupNodesByLayer,
   isPathEdge,
+  keepShortLastWord,
   layerEdges,
   layoutLayer,
   prerequisiteSlugs,
@@ -183,4 +184,17 @@ test('prerequisiteSlugs follows multi-prerequisite chains', () => {
     dependentNodes(nodes, 'left').map((entry) => entry.slug),
     ['join', 'other'],
   );
+});
+
+test('keepShortLastWord keeps a trailing numeral with the previous word', () => {
+  assert.equal(
+    keepShortLastWord('Novice Strength I'),
+    'Novice Strength\u00a0I',
+  );
+  assert.equal(
+    keepShortLastWord('Advanced Fortitude II'),
+    'Advanced Fortitude\u00a0II',
+  );
+  assert.equal(keepShortLastWord('Shield Guard'), 'Shield Guard');
+  assert.equal(keepShortLastWord('Medic'), 'Medic');
 });

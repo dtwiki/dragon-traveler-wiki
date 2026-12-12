@@ -5,6 +5,7 @@ import { CardGridLoading } from '@/components/layout/PageLoadingSkeleton';
 import DataCorrectionButton from '@/components/tools/DataCorrectionButton';
 import ExportButton from '@/components/tools/ExportButton';
 import SafeImage from '@/components/ui/SafeImage';
+import { CLASS_COLOR } from '@/constants/class-colors';
 import { IMAGE_SIZE, PAGE_WIDTH } from '@/constants/ui';
 import { useTalentTrees } from '@/features/wiki/hooks/use-wiki-data';
 import TalentTreeView from '@/features/wiki/talent-trees/components/TalentTreeView';
@@ -13,7 +14,7 @@ import {
   resolveTabParam,
   setDefaultOmittingSearchParam,
 } from '@/utils/search-param-tabs';
-import { Container, Group, Stack, Tabs } from '@mantine/core';
+import { Box, Container, Group, Stack, Tabs } from '@mantine/core';
 import { useMemo } from 'react';
 import { useSearchParams } from 'react-router';
 
@@ -93,17 +94,34 @@ export default function TalentTreesPage() {
                   key={entry.slug}
                   value={entry.slug}
                   leftSection={
-                    <SafeImage
-                      src={
-                        (CLASS_ICON_MAP as Record<string, string | undefined>)[
+                    // Class icons are white, so they sit on the class colour
+                    // to stay visible in the light scheme.
+                    <Box
+                      w={24}
+                      h={24}
+                      bg={`var(--mantine-color-${
+                        (CLASS_COLOR as Record<string, string | undefined>)[
                           entry.slug
-                        ]
-                      }
-                      alt=""
-                      w={IMAGE_SIZE.ICON_LG}
-                      h={IMAGE_SIZE.ICON_LG}
-                      fit="contain"
-                    />
+                        ] ?? 'gray'
+                      }-filled)`}
+                      style={{
+                        display: 'grid',
+                        placeItems: 'center',
+                        borderRadius: '50%',
+                      }}
+                    >
+                      <SafeImage
+                        src={
+                          (
+                            CLASS_ICON_MAP as Record<string, string | undefined>
+                          )[entry.slug]
+                        }
+                        alt=""
+                        w={IMAGE_SIZE.ICON_MD}
+                        h={IMAGE_SIZE.ICON_MD}
+                        fit="contain"
+                      />
+                    </Box>
                   }
                 >
                   {entry.name}
