@@ -1,11 +1,11 @@
-import { Badge, Group, ScrollArea, Stack, Table, Text } from '@mantine/core';
+import { Badge, Group, Stack, Table, Text } from '@mantine/core';
+import DataTable from '@/components/ui/DataTable';
 import { getGearIcon } from '@/assets';
 import EntityTableLinkCell from '@/components/common/EntityTableLinkCell';
 import FilterPopoverButton from '@/components/layout/FilterPopoverButton';
 import ListPageShell from '@/components/layout/ListPageShell';
 import { ViewModeLoading } from '@/components/layout/PageLoadingSkeleton';
 import type { Character } from '@/features/characters/types';
-import { getMinWidthStyle } from '@/constants/styles';
 import { IMAGE_SIZE } from '@/constants/ui';
 import SafeImage from '@/components/ui/SafeImage';
 import SortableTh from '@/components/ui/SortableTh';
@@ -143,120 +143,118 @@ export default function GearUsageTab({
               onOpenFilters={onUsageFilterToggle}
             />
           ) : (
-            <ScrollArea type="auto" scrollbarSize={6} offsetScrollbars>
-              <Table striped highlightOnHover style={getMinWidthStyle(800)}>
-                <Table.Thead>
-                  <Table.Tr>
-                    <Table.Th>Icon</Table.Th>
-                    <SortableTh
-                      sortKey="name"
-                      sortCol={usageSortCol}
-                      sortDir={usageSortDir}
-                      onSort={onUsageSort}
-                    >
-                      Name
-                    </SortableTh>
-                    <SortableTh
-                      sortKey="type"
-                      sortCol={usageSortCol}
-                      sortDir={usageSortDir}
-                      onSort={onUsageSort}
-                    >
-                      Type
-                    </SortableTh>
-                    <SortableTh
-                      sortKey="set"
-                      sortCol={usageSortCol}
-                      sortDir={usageSortDir}
-                      onSort={onUsageSort}
-                    >
-                      Set
-                    </SortableTh>
-                    <SortableTh
-                      sortKey="count"
-                      sortCol={usageSortCol}
-                      sortDir={usageSortDir}
-                      onSort={onUsageSort}
-                    >
-                      Characters
-                    </SortableTh>
-                    <Table.Th>Used By</Table.Th>
-                  </Table.Tr>
-                </Table.Thead>
-                <Table.Tbody>
-                  {usagePageItems.map(
-                    ({
-                      item,
-                      characters: usingCharacters,
-                      count,
-                      percentage,
-                    }) => {
-                      const iconSrc = getGearIcon(item.type, item.slug);
-                      const setName = getGearSetName(item, gearSetBySlug);
-                      return (
-                        <Table.Tr key={item.slug}>
-                          <Table.Td>
-                            {iconSrc && (
-                              <SafeImage
-                                src={iconSrc}
-                                alt={item.name}
-                                w={IMAGE_SIZE.PORTRAIT_SM}
-                                h={IMAGE_SIZE.PORTRAIT_SM}
-                                fit="contain"
-                                loading="lazy"
-                              />
-                            )}
-                          </Table.Td>
-                          <EntityTableLinkCell to={getGearSetPath(item)}>
-                            {item.name}
-                          </EntityTableLinkCell>
-                          <Table.Td>
-                            <GearTypeTag type={item.type} />
-                          </Table.Td>
-                          <Table.Td>
-                            {setName && (
-                              <Badge
-                                variant="light"
-                                size="sm"
-                                color={accent.secondary}
-                              >
-                                {setName}
-                              </Badge>
-                            )}
-                          </Table.Td>
-                          <Table.Td>
+            <DataTable minWidth={800} highlightOnHover stickyHeader>
+              <Table.Thead>
+                <Table.Tr>
+                  <Table.Th>Icon</Table.Th>
+                  <SortableTh
+                    sortKey="name"
+                    sortCol={usageSortCol}
+                    sortDir={usageSortDir}
+                    onSort={onUsageSort}
+                  >
+                    Name
+                  </SortableTh>
+                  <SortableTh
+                    sortKey="type"
+                    sortCol={usageSortCol}
+                    sortDir={usageSortDir}
+                    onSort={onUsageSort}
+                  >
+                    Type
+                  </SortableTh>
+                  <SortableTh
+                    sortKey="set"
+                    sortCol={usageSortCol}
+                    sortDir={usageSortDir}
+                    onSort={onUsageSort}
+                  >
+                    Set
+                  </SortableTh>
+                  <SortableTh
+                    sortKey="count"
+                    sortCol={usageSortCol}
+                    sortDir={usageSortDir}
+                    onSort={onUsageSort}
+                  >
+                    Characters
+                  </SortableTh>
+                  <Table.Th>Used By</Table.Th>
+                </Table.Tr>
+              </Table.Thead>
+              <Table.Tbody>
+                {usagePageItems.map(
+                  ({
+                    item,
+                    characters: usingCharacters,
+                    count,
+                    percentage,
+                  }) => {
+                    const iconSrc = getGearIcon(item.type, item.slug);
+                    const setName = getGearSetName(item, gearSetBySlug);
+                    return (
+                      <Table.Tr key={item.slug}>
+                        <Table.Td>
+                          {iconSrc && (
+                            <SafeImage
+                              src={iconSrc}
+                              alt={item.name}
+                              w={IMAGE_SIZE.PORTRAIT_SM}
+                              h={IMAGE_SIZE.PORTRAIT_SM}
+                              fit="contain"
+                              loading="lazy"
+                            />
+                          )}
+                        </Table.Td>
+                        <EntityTableLinkCell to={getGearSetPath(item)}>
+                          {item.name}
+                        </EntityTableLinkCell>
+                        <Table.Td>
+                          <GearTypeTag type={item.type} />
+                        </Table.Td>
+                        <Table.Td>
+                          {setName && (
                             <Badge
                               variant="light"
                               size="sm"
-                              color={accent.tertiary}
+                              color={accent.secondary}
                             >
-                              {count} ({percentage}%)
+                              {setName}
                             </Badge>
-                          </Table.Td>
-                          <Table.Td>
-                            {usingCharacters.length > 0 ? (
-                              <UsageCharacterPortraits
-                                itemSlug={item.slug}
-                                characters={usingCharacters}
-                                expanded={expandedUsageItems.has(item.slug)}
-                                onToggleExpanded={() =>
-                                  onToggleExpandedUsageItem(item.slug)
-                                }
-                                tooltipProps={tooltipProps}
-                              />
-                            ) : (
-                              <Text size="sm" c="dimmed">
-                                —
-                              </Text>
-                            )}
-                          </Table.Td>
-                        </Table.Tr>
-                      );
-                    },
-                  )}
-                </Table.Tbody>
-              </Table>
-            </ScrollArea>
+                          )}
+                        </Table.Td>
+                        <Table.Td>
+                          <Badge
+                            variant="light"
+                            size="sm"
+                            color={accent.tertiary}
+                          >
+                            {count} ({percentage}%)
+                          </Badge>
+                        </Table.Td>
+                        <Table.Td>
+                          {usingCharacters.length > 0 ? (
+                            <UsageCharacterPortraits
+                              itemSlug={item.slug}
+                              characters={usingCharacters}
+                              expanded={expandedUsageItems.has(item.slug)}
+                              onToggleExpanded={() =>
+                                onToggleExpandedUsageItem(item.slug)
+                              }
+                              tooltipProps={tooltipProps}
+                            />
+                          ) : (
+                            <Text size="sm" c="dimmed">
+                              —
+                            </Text>
+                          )}
+                        </Table.Td>
+                      </Table.Tr>
+                    );
+                  },
+                )}
+              </Table.Tbody>
+            </DataTable>
           )}
 
           <PaginationControl

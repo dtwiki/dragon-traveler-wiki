@@ -1,4 +1,5 @@
 import { getWyrmspellIcon } from '@/assets';
+import DataTable from '@/components/ui/DataTable';
 import SafeImage from '@/components/ui/SafeImage';
 import { StaticSurface } from '@/components/ui/Surface';
 import { NO_WRAP } from '@/constants/styles';
@@ -14,7 +15,6 @@ import {
   Badge,
   Box,
   Group,
-  ScrollArea,
   SimpleGrid,
   Stack,
   Table,
@@ -28,7 +28,6 @@ import { IoHelp, IoLockClosed, IoStar } from 'react-icons/io5';
 import { Link } from 'react-router';
 
 const RING_SIZE = 280;
-const TABLE_HEIGHT = 360;
 
 function SpellIcon({
   slug,
@@ -144,69 +143,65 @@ function ChartRing({
 function FringeTable({ chart }: { chart: StarChart }) {
   const withMaster = Boolean(chart.master_wyrmspell);
   return (
-    <ScrollArea.Autosize mah={TABLE_HEIGHT} type="auto" offsetScrollbars>
-      <Table striped stickyHeader>
-        <Table.Thead>
-          <Table.Tr>
-            <Table.Th>Quest</Table.Th>
-            <Table.Th>Stats</Table.Th>
-            {withMaster && <Table.Th>Master Magic inlay effect</Table.Th>}
-          </Table.Tr>
-        </Table.Thead>
-        <Table.Tbody>
-          {chart.fringe_resonance.map((tier) => (
-            <Table.Tr key={tier.stars}>
-              <Table.Td>
-                <Text size="sm">{tier.requirement}</Text>
-              </Table.Td>
+    <DataTable stickyHeader>
+      <Table.Thead>
+        <Table.Tr>
+          <Table.Th>Quest</Table.Th>
+          <Table.Th>Stats</Table.Th>
+          {withMaster && <Table.Th>Master Magic inlay effect</Table.Th>}
+        </Table.Tr>
+      </Table.Thead>
+      <Table.Tbody>
+        {chart.fringe_resonance.map((tier) => (
+          <Table.Tr key={tier.stars}>
+            <Table.Td>
+              <Text size="sm">{tier.requirement}</Text>
+            </Table.Td>
+            <Table.Td>
+              <Text size="sm" style={NO_WRAP}>
+                {tier.stats.map((stat) => formatStat(stat)).join(', ')}
+              </Text>
+            </Table.Td>
+            {withMaster && (
               <Table.Td>
                 <Text size="sm" style={NO_WRAP}>
-                  {tier.stats.map((stat) => formatStat(stat)).join(', ')}
+                  {tier.master_inlay_bonus != null
+                    ? formatPercentBonus(tier.master_inlay_bonus)
+                    : '—'}
                 </Text>
               </Table.Td>
-              {withMaster && (
-                <Table.Td>
-                  <Text size="sm" style={NO_WRAP}>
-                    {tier.master_inlay_bonus != null
-                      ? formatPercentBonus(tier.master_inlay_bonus)
-                      : '—'}
-                  </Text>
-                </Table.Td>
-              )}
-            </Table.Tr>
-          ))}
-        </Table.Tbody>
-      </Table>
-    </ScrollArea.Autosize>
+            )}
+          </Table.Tr>
+        ))}
+      </Table.Tbody>
+    </DataTable>
   );
 }
 
 function MasterTable({ chart }: { chart: StarChart }) {
   return (
-    <ScrollArea.Autosize mah={TABLE_HEIGHT} type="auto" offsetScrollbars>
-      <Table striped stickyHeader>
-        <Table.Thead>
-          <Table.Tr>
-            <Table.Th>Quest</Table.Th>
-            <Table.Th>Fringe Magic resonance effects</Table.Th>
+    <DataTable>
+      <Table.Thead>
+        <Table.Tr>
+          <Table.Th>Quest</Table.Th>
+          <Table.Th>Fringe Magic resonance effects</Table.Th>
+        </Table.Tr>
+      </Table.Thead>
+      <Table.Tbody>
+        {chart.master_resonance?.map((tier) => (
+          <Table.Tr key={tier.stars}>
+            <Table.Td>
+              <Text size="sm">{tier.requirement}</Text>
+            </Table.Td>
+            <Table.Td>
+              <Text size="sm">
+                {formatPercentBonus(tier.fringe_resonance_bonus)}
+              </Text>
+            </Table.Td>
           </Table.Tr>
-        </Table.Thead>
-        <Table.Tbody>
-          {chart.master_resonance?.map((tier) => (
-            <Table.Tr key={tier.stars}>
-              <Table.Td>
-                <Text size="sm">{tier.requirement}</Text>
-              </Table.Td>
-              <Table.Td>
-                <Text size="sm">
-                  {formatPercentBonus(tier.fringe_resonance_bonus)}
-                </Text>
-              </Table.Td>
-            </Table.Tr>
-          ))}
-        </Table.Tbody>
-      </Table>
-    </ScrollArea.Autosize>
+        ))}
+      </Table.Tbody>
+    </DataTable>
   );
 }
 

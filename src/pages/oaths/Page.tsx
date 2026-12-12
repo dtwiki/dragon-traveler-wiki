@@ -1,4 +1,5 @@
 import { getOathIcon, getOathRatingIcon } from '@/assets';
+import DataTable from '@/components/ui/DataTable';
 import TabbedDataPage from '@/components/layout/TabbedDataPage';
 import ClassTag from '@/components/ui/ClassTag';
 import FactionTag from '@/components/ui/FactionTag';
@@ -67,62 +68,58 @@ function OathGroup({ title, oaths }: { title: string; oaths: Oath[] }) {
             </Text>
           )}
         </Group>
-        <Table.ScrollContainer minWidth={560}>
-          <Table striped verticalSpacing="xs">
-            <Table.Thead>
-              <Table.Tr>
-                <Table.Th>Oath</Table.Th>
-                <Table.Th>Boosts</Table.Th>
-                <Table.Th>
-                  Per {VALUE_SCALE.toLocaleString()} Oath Value
-                </Table.Th>
-                <Table.Th>Level-up rune</Table.Th>
-              </Table.Tr>
-            </Table.Thead>
-            <Table.Tbody>
-              {oaths.map((oath) => (
-                <Table.Tr key={oath.slug}>
-                  <Table.Td>
-                    <Group gap="sm" wrap="nowrap">
-                      <SafeImage
-                        src={oath.icon ? getOathIcon(oath.icon) : undefined}
-                        alt=""
-                        w={IMAGE_SIZE.PORTRAIT_SM}
-                        h={IMAGE_SIZE.PORTRAIT_SM}
-                        fit="contain"
-                      />
-                      <Text size="sm" fw={600}>
-                        {oath.name}
+        <DataTable minWidth={560} pinFirstColumn>
+          <Table.Thead>
+            <Table.Tr>
+              <Table.Th>Oath</Table.Th>
+              <Table.Th>Boosts</Table.Th>
+              <Table.Th>Per {VALUE_SCALE.toLocaleString()} Oath Value</Table.Th>
+              <Table.Th>Level-up rune</Table.Th>
+            </Table.Tr>
+          </Table.Thead>
+          <Table.Tbody>
+            {oaths.map((oath) => (
+              <Table.Tr key={oath.slug}>
+                <Table.Td>
+                  <Group gap="sm" wrap="nowrap">
+                    <SafeImage
+                      src={oath.icon ? getOathIcon(oath.icon) : undefined}
+                      alt=""
+                      w={IMAGE_SIZE.PORTRAIT_SM}
+                      h={IMAGE_SIZE.PORTRAIT_SM}
+                      fit="contain"
+                    />
+                    <Text size="sm" fw={600}>
+                      {oath.name}
+                    </Text>
+                  </Group>
+                </Table.Td>
+                <Table.Td>
+                  {oath.class_slug && (
+                    <ClassTag characterClass={oath.class_slug} size="xs" />
+                  )}
+                  {oath.faction_slug && (
+                    <FactionTag faction={oath.faction_slug} size="xs" />
+                  )}
+                </Table.Td>
+                <Table.Td>
+                  <Stack gap={2}>
+                    {oath.value_stats.map((stat) => (
+                      <Text key={stat.stat} size="sm" style={NO_WRAP}>
+                        {formatStat(stat, VALUE_SCALE)}
                       </Text>
-                    </Group>
-                  </Table.Td>
-                  <Table.Td>
-                    {oath.class_slug && (
-                      <ClassTag characterClass={oath.class_slug} size="xs" />
-                    )}
-                    {oath.faction_slug && (
-                      <FactionTag faction={oath.faction_slug} size="xs" />
-                    )}
-                  </Table.Td>
-                  <Table.Td>
-                    <Stack gap={2}>
-                      {oath.value_stats.map((stat) => (
-                        <Text key={stat.stat} size="sm" style={NO_WRAP}>
-                          {formatStat(stat, VALUE_SCALE)}
-                        </Text>
-                      ))}
-                    </Stack>
-                  </Table.Td>
-                  <Table.Td>
-                    {oath.rune_slug && (
-                      <ResourceBadge slug={oath.rune_slug} size="xs" />
-                    )}
-                  </Table.Td>
-                </Table.Tr>
-              ))}
-            </Table.Tbody>
-          </Table>
-        </Table.ScrollContainer>
+                    ))}
+                  </Stack>
+                </Table.Td>
+                <Table.Td>
+                  {oath.rune_slug && (
+                    <ResourceBadge slug={oath.rune_slug} size="xs" />
+                  )}
+                </Table.Td>
+              </Table.Tr>
+            ))}
+          </Table.Tbody>
+        </DataTable>
       </Stack>
     </StaticSurface>
   );
@@ -155,43 +152,41 @@ function OathsTab({ oaths }: { oaths: Oath[] }) {
 function RatingsTab({ ratings }: { ratings: OathRating[] }) {
   return (
     <Panel intro="The Oath Value each rating needs and the bonus it grants Luminaries of the Oath's class or faction.">
-      <Table.ScrollContainer minWidth={420}>
-        <Table striped verticalSpacing="xs">
-          <Table.Thead>
-            <Table.Tr>
-              <Table.Th>Rating</Table.Th>
-              <Table.Th>Oath Value</Table.Th>
-              <Table.Th>Bonus</Table.Th>
+      <DataTable minWidth={420}>
+        <Table.Thead>
+          <Table.Tr>
+            <Table.Th>Rating</Table.Th>
+            <Table.Th>Oath Value</Table.Th>
+            <Table.Th>Bonus</Table.Th>
+          </Table.Tr>
+        </Table.Thead>
+        <Table.Tbody>
+          {ratings.map((rating) => (
+            <Table.Tr key={rating.slug}>
+              <Table.Td>
+                <Group gap="sm" wrap="nowrap">
+                  <SafeImage
+                    src={
+                      rating.icon ? getOathRatingIcon(rating.icon) : undefined
+                    }
+                    alt=""
+                    w={IMAGE_SIZE.PORTRAIT_SM}
+                    h={IMAGE_SIZE.PORTRAIT_SM}
+                    fit="contain"
+                  />
+                  <Text size="sm" fw={600}>
+                    {rating.name}
+                  </Text>
+                </Group>
+              </Table.Td>
+              <Table.Td style={NO_WRAP}>
+                {formatValueRange(rating.min_value, rating.max_value)}
+              </Table.Td>
+              <Table.Td>{rating.description}</Table.Td>
             </Table.Tr>
-          </Table.Thead>
-          <Table.Tbody>
-            {ratings.map((rating) => (
-              <Table.Tr key={rating.slug}>
-                <Table.Td>
-                  <Group gap="sm" wrap="nowrap">
-                    <SafeImage
-                      src={
-                        rating.icon ? getOathRatingIcon(rating.icon) : undefined
-                      }
-                      alt=""
-                      w={IMAGE_SIZE.PORTRAIT_SM}
-                      h={IMAGE_SIZE.PORTRAIT_SM}
-                      fit="contain"
-                    />
-                    <Text size="sm" fw={600}>
-                      {rating.name}
-                    </Text>
-                  </Group>
-                </Table.Td>
-                <Table.Td style={NO_WRAP}>
-                  {formatValueRange(rating.min_value, rating.max_value)}
-                </Table.Td>
-                <Table.Td>{rating.description}</Table.Td>
-              </Table.Tr>
-            ))}
-          </Table.Tbody>
-        </Table>
-      </Table.ScrollContainer>
+          ))}
+        </Table.Tbody>
+      </DataTable>
     </Panel>
   );
 }
@@ -220,32 +215,30 @@ function ValuesTab({ tables }: { tables: OathValueTable[] }) {
   }, [tables]);
   return (
     <Panel intro="The Oath Value a deployed Luminary adds, by its quality and star level.">
-      <Table.ScrollContainer minWidth={480}>
-        <Table striped verticalSpacing="xs">
-          <Table.Thead>
-            <Table.Tr>
-              <Table.Th>Star level</Table.Th>
-              {columns.map(({ table }) => (
-                <Table.Th key={table.slug}>
-                  <QualityIcon quality={table.name as Quality} />
-                </Table.Th>
+      <DataTable minWidth={480} stickyHeader pinFirstColumn>
+        <Table.Thead>
+          <Table.Tr>
+            <Table.Th>Star level</Table.Th>
+            {columns.map(({ table }) => (
+              <Table.Th key={table.slug}>
+                <QualityIcon quality={table.name as Quality} />
+              </Table.Th>
+            ))}
+          </Table.Tr>
+        </Table.Thead>
+        <Table.Tbody>
+          {rows.map((row) => (
+            <Table.Tr key={starKey(row)}>
+              <Table.Td style={NO_WRAP}>{formatStarLevel(row)}</Table.Td>
+              {columns.map(({ table, values }) => (
+                <Table.Td key={table.slug}>
+                  {values.get(starKey(row))?.toLocaleString() ?? '—'}
+                </Table.Td>
               ))}
             </Table.Tr>
-          </Table.Thead>
-          <Table.Tbody>
-            {rows.map((row) => (
-              <Table.Tr key={starKey(row)}>
-                <Table.Td style={NO_WRAP}>{formatStarLevel(row)}</Table.Td>
-                {columns.map(({ table, values }) => (
-                  <Table.Td key={table.slug}>
-                    {values.get(starKey(row))?.toLocaleString() ?? '—'}
-                  </Table.Td>
-                ))}
-              </Table.Tr>
-            ))}
-          </Table.Tbody>
-        </Table>
-      </Table.ScrollContainer>
+          ))}
+        </Table.Tbody>
+      </DataTable>
     </Panel>
   );
 }
@@ -253,42 +246,36 @@ function ValuesTab({ tables }: { tables: OathValueTable[] }) {
 function LevelsTab({ levels }: { levels: OathLevel[] }) {
   return (
     <Panel intro="Every Oath shares these levels. Leveling up costs the Oath's own rune (see the Oaths tab) and gold; Rune Shards trade for any Oath Rune at 5 to 1.">
-      <Table.ScrollContainer minWidth={480}>
-        <Table striped verticalSpacing="xs">
-          <Table.Thead>
-            <Table.Tr>
-              <Table.Th>Level</Table.Th>
-              <Table.Th>Slots</Table.Th>
-              <Table.Th>Level bonus</Table.Th>
-              <Table.Th>Level-up cost</Table.Th>
+      <DataTable minWidth={480}>
+        <Table.Thead>
+          <Table.Tr>
+            <Table.Th>Level</Table.Th>
+            <Table.Th>Slots</Table.Th>
+            <Table.Th>Level bonus</Table.Th>
+            <Table.Th>Level-up cost</Table.Th>
+          </Table.Tr>
+        </Table.Thead>
+        <Table.Tbody>
+          {levels.map((level) => (
+            <Table.Tr key={level.slug}>
+              <Table.Td>{level.level}</Table.Td>
+              <Table.Td>{level.slots}</Table.Td>
+              <Table.Td>
+                +{Math.round(level.value_bonus * 100).toLocaleString()}%
+              </Table.Td>
+              <Table.Td>
+                <Group gap={6} wrap="nowrap">
+                  <Text size="sm" style={NO_WRAP}>
+                    {level.runes.toLocaleString()}{' '}
+                    {level.runes === 1 ? 'rune' : 'runes'}
+                  </Text>
+                  <ResourceBadge slug="gold" quantity={level.gold} size="xs" />
+                </Group>
+              </Table.Td>
             </Table.Tr>
-          </Table.Thead>
-          <Table.Tbody>
-            {levels.map((level) => (
-              <Table.Tr key={level.slug}>
-                <Table.Td>{level.level}</Table.Td>
-                <Table.Td>{level.slots}</Table.Td>
-                <Table.Td>
-                  +{Math.round(level.value_bonus * 100).toLocaleString()}%
-                </Table.Td>
-                <Table.Td>
-                  <Group gap={6} wrap="nowrap">
-                    <Text size="sm" style={NO_WRAP}>
-                      {level.runes.toLocaleString()}{' '}
-                      {level.runes === 1 ? 'rune' : 'runes'}
-                    </Text>
-                    <ResourceBadge
-                      slug="gold"
-                      quantity={level.gold}
-                      size="xs"
-                    />
-                  </Group>
-                </Table.Td>
-              </Table.Tr>
-            ))}
-          </Table.Tbody>
-        </Table>
-      </Table.ScrollContainer>
+          ))}
+        </Table.Tbody>
+      </DataTable>
     </Panel>
   );
 }
@@ -302,39 +289,35 @@ function formatExp(exp: OathAdvancementExp): string {
 function AdvancedTab({ levels }: { levels: OathAdvancement[] }) {
   return (
     <Panel intro="Oath Advanced raises each stat of an Oath on its own level by consuming 5-star and 6-star Luminaries of its class or faction. Stats are totals at each level; EXP is what a flat stat / a percentage bonus needs to advance past it. A stat can only advance once the Oath's other stats reach the listed level.">
-      <Table.ScrollContainer minWidth={560}>
-        <Table striped verticalSpacing="xs">
-          <Table.Thead>
-            <Table.Tr>
-              <Table.Th>Level</Table.Th>
-              <Table.Th>Stats</Table.Th>
-              <Table.Th>Class EXP</Table.Th>
-              <Table.Th>Faction EXP</Table.Th>
-              <Table.Th>Other stats at</Table.Th>
+      <DataTable minWidth={560} stickyHeader pinFirstColumn>
+        <Table.Thead>
+          <Table.Tr>
+            <Table.Th>Level</Table.Th>
+            <Table.Th>Stats</Table.Th>
+            <Table.Th>Class EXP</Table.Th>
+            <Table.Th>Faction EXP</Table.Th>
+            <Table.Th>Other stats at</Table.Th>
+          </Table.Tr>
+        </Table.Thead>
+        <Table.Tbody>
+          {levels.map((level) => (
+            <Table.Tr key={level.slug}>
+              <Table.Td>{level.level}</Table.Td>
+              <Table.Td>
+                {level.stats
+                  .filter((stat) => stat.value)
+                  .map((stat) => formatStat(stat))
+                  .join(', ') || '—'}
+              </Table.Td>
+              <Table.Td style={NO_WRAP}>{formatExp(level.class_exp)}</Table.Td>
+              <Table.Td style={NO_WRAP}>
+                {formatExp(level.faction_exp)}
+              </Table.Td>
+              <Table.Td>Lv. {level.min_other_stat_level}</Table.Td>
             </Table.Tr>
-          </Table.Thead>
-          <Table.Tbody>
-            {levels.map((level) => (
-              <Table.Tr key={level.slug}>
-                <Table.Td>{level.level}</Table.Td>
-                <Table.Td>
-                  {level.stats
-                    .filter((stat) => stat.value)
-                    .map((stat) => formatStat(stat))
-                    .join(', ') || '—'}
-                </Table.Td>
-                <Table.Td style={NO_WRAP}>
-                  {formatExp(level.class_exp)}
-                </Table.Td>
-                <Table.Td style={NO_WRAP}>
-                  {formatExp(level.faction_exp)}
-                </Table.Td>
-                <Table.Td>Lv. {level.min_other_stat_level}</Table.Td>
-              </Table.Tr>
-            ))}
-          </Table.Tbody>
-        </Table>
-      </Table.ScrollContainer>
+          ))}
+        </Table.Tbody>
+      </DataTable>
     </Panel>
   );
 }

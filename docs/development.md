@@ -247,6 +247,17 @@ Enemy lineups from the battle files (Heart Trials, Trials, Main Story) render th
 
 Detail pages for static wiki content use `DetailPageHero` (with `DetailPageTitle`) and `DetailPageNavigation` for the top section, with `useAdjacentItems` resolving the previous/next entries. Community-published detail pages (`TeamPage`, `TierListPage`) don't — they use their own header (`TeamHeroSection`, or a plain title for tier lists) and skip prev/next navigation, since an open-ended, popularity-sorted public catalog doesn't have a stable "next item" the way a fixed wiki dataset does.
 
+### Tables
+
+Reference tables use **`DataTable`** (`components/ui/DataTable`), a Mantine `Table` (striped, `verticalSpacing="xs"`) that takes the usual `Table.Thead`/`Table.Tbody` children. Don't wrap it in `ScrollArea` or `Table.ScrollContainer`: it scrolls sideways inside its card on its own, with a shadow on any edge that hides columns. Props:
+
+- **`minWidth`** — the narrowest the table gets before it scrolls. For a column that shouldn't squeeze (long text, stat lists), set `miw` on its `Table.Th` as well.
+- **`stickyHeader`** — for long tables: the header row stays below the app header while the table is on screen. Pages can push it further down by setting `--dt-data-table-sticky-top` on an ancestor; `FilteredListShell` does this on phones so headers sit below its sticky toolbar.
+- **`pinFirstColumn`** — up to tablet width, the first column stays in place while the rest scrolls. Use it when the first column names the row.
+- **`stackOnMobile`** — on phones each row becomes a card: the first cell is its title and every other `Table.Td` needs a `data-label` with its column name. Keep each cell's content in one element so the label and value line up. Use it for the widest tables, or tables whose last columns matter on a phone.
+
+A table that fits its card has no scroll container, so its sticky header sticks to the page natively; once it overflows, the header is moved with a transform as the page scrolls (`getStickyHeaderShift` in `utils/data-table.ts`).
+
 ## Tests
 
 Run everything with `npm test` (or `npm run check` for the full suite). Test files are `tests/**/*.test.mjs` and use Node's built-in test runner.

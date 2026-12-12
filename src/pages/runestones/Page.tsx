@@ -1,4 +1,5 @@
 import { getRunestoneIcon } from '@/assets';
+import DataTable from '@/components/ui/DataTable';
 import ItemSourceBadges from '@/features/wiki/item-sources/components/ItemSourceBadges';
 import TabbedDataPage from '@/components/layout/TabbedDataPage';
 import QualityIcon from '@/components/ui/QualityIcon';
@@ -214,24 +215,22 @@ function RunestoneTable({ runestone }: { runestone: Runestone }) {
           grade.
         </Text>
         <ItemSourceBadges slugs={runestone.sources} />
-        <Table.ScrollContainer minWidth={580}>
-          <Table striped verticalSpacing="xs">
-            <Table.Thead>
-              <Table.Tr>
-                <Table.Th>Tier</Table.Th>
-                <Table.Th>Effect</Table.Th>
-                <Table.Th>"+" mutation</Table.Th>
-                <Table.Th>Affixes</Table.Th>
-                <Table.Th>Forge and dismantle</Table.Th>
-              </Table.Tr>
-            </Table.Thead>
-            <Table.Tbody>
-              {runestone.tiers.map((tier) => (
-                <TierRow key={tier.tier} tier={tier} runestone={runestone} />
-              ))}
-            </Table.Tbody>
-          </Table>
-        </Table.ScrollContainer>
+        <DataTable minWidth={580} pinFirstColumn>
+          <Table.Thead>
+            <Table.Tr>
+              <Table.Th>Tier</Table.Th>
+              <Table.Th>Effect</Table.Th>
+              <Table.Th>"+" mutation</Table.Th>
+              <Table.Th>Affixes</Table.Th>
+              <Table.Th>Forge and dismantle</Table.Th>
+            </Table.Tr>
+          </Table.Thead>
+          <Table.Tbody>
+            {runestone.tiers.map((tier) => (
+              <TierRow key={tier.tier} tier={tier} runestone={runestone} />
+            ))}
+          </Table.Tbody>
+        </DataTable>
       </Stack>
     </StaticSurface>
   );
@@ -336,39 +335,37 @@ function SummonTab({ levels }: { levels: RunestoneSummonLevel[] }) {
           <Title order={2} size="h3">
             Every level
           </Title>
-          <Table.ScrollContainer minWidth={900} maxHeight={600}>
-            <Table striped stickyHeader verticalSpacing={4}>
-              <Table.Thead>
-                <Table.Tr>
-                  <Table.Th>Level</Table.Th>
-                  <Table.Th>Draws</Table.Th>
-                  <Table.Th>Slots</Table.Th>
-                  {rewards.map((reward) => (
-                    <Table.Th key={reward}>{reward}</Table.Th>
-                  ))}
-                </Table.Tr>
-              </Table.Thead>
-              <Table.Tbody>
-                {levels.map((entry) => (
-                  <Table.Tr key={entry.slug}>
-                    <Table.Td>{entry.level}</Table.Td>
-                    <Table.Td>{entry.draws_required}</Table.Td>
-                    <Table.Td>{entry.slots_required}</Table.Td>
-                    {rewards.map((reward) => {
-                      const odds = entry.odds.find(
-                        (item) => item.reward === reward,
-                      );
-                      return (
-                        <Table.Td key={reward}>
-                          {odds ? `${odds.chance}%` : '—'}
-                        </Table.Td>
-                      );
-                    })}
-                  </Table.Tr>
+          <DataTable minWidth={900} stickyHeader pinFirstColumn>
+            <Table.Thead>
+              <Table.Tr>
+                <Table.Th>Level</Table.Th>
+                <Table.Th>Draws</Table.Th>
+                <Table.Th>Slots</Table.Th>
+                {rewards.map((reward) => (
+                  <Table.Th key={reward}>{reward}</Table.Th>
                 ))}
-              </Table.Tbody>
-            </Table>
-          </Table.ScrollContainer>
+              </Table.Tr>
+            </Table.Thead>
+            <Table.Tbody>
+              {levels.map((entry) => (
+                <Table.Tr key={entry.slug}>
+                  <Table.Td>{entry.level}</Table.Td>
+                  <Table.Td>{entry.draws_required}</Table.Td>
+                  <Table.Td>{entry.slots_required}</Table.Td>
+                  {rewards.map((reward) => {
+                    const odds = entry.odds.find(
+                      (item) => item.reward === reward,
+                    );
+                    return (
+                      <Table.Td key={reward}>
+                        {odds ? `${odds.chance}%` : '—'}
+                      </Table.Td>
+                    );
+                  })}
+                </Table.Tr>
+              ))}
+            </Table.Tbody>
+          </DataTable>
         </Stack>
       </StaticSurface>
     </Stack>
