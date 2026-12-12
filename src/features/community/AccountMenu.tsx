@@ -62,6 +62,7 @@ export default function AccountMenu() {
             color={accent.primary}
             size="compact-sm"
             leftSection={<IoLogInOutline />}
+            className="dt-accent-action"
             aria-label="Sign in"
           >
             Sign in

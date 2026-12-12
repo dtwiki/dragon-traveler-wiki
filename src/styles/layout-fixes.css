@@ -1,3 +1,8 @@
+/* Mantine's xs badge text is 9px, too small to read on phones; match sm. */
+.mantine-Badge-root {
+  --badge-fz-xs: calc(0.625rem * var(--mantine-scale));
+}
+
 /* In table/list views, keep text-only badges fully visible. */
 .mantine-Table-td .mantine-Badge-root:not([data-with-left-section]),
 .mantine-Table-th .mantine-Badge-root:not([data-with-left-section]) {
