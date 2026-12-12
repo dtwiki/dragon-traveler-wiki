@@ -7,12 +7,10 @@ import { PAGE_WIDTH } from '@/constants/ui';
 import { useCharacters } from '@/features/characters/hooks/use-characters-data';
 import { buildCharacterByIdentityMap } from '@/features/characters/utils/character-route';
 import BannerCard from '@/features/wiki/banners/components/BannerCard';
-import type { BannerKind, BannerStatus } from '@/features/wiki/banners/types';
+import type { BannerKind } from '@/features/wiki/banners/types';
 import {
   BANNER_KIND_LABEL,
   BANNER_KIND_ORDER,
-  BANNER_STATUS_LABEL,
-  BANNER_STATUS_ORDER,
   bannerStatus,
   formatBannerMonth,
   groupBannersByMonth,
@@ -22,6 +20,11 @@ import { useBanners, useWyrmspells } from '@/features/wiki/hooks/use-wiki-data';
 import { matchesLoreSearch } from '@/features/wiki/lore/utils';
 import { useSearchParamText } from '@/hooks/use-search-param-filter';
 import { getLatestTimestamp } from '@/utils';
+import {
+  SCHEDULE_STATUSES,
+  SCHEDULE_STATUS_LABEL,
+  type ScheduleStatus,
+} from '@/utils/schedule-status';
 import {
   Container,
   Group,
@@ -43,7 +46,7 @@ export default function BannersPage() {
   const { data: wyrmspells } = useWyrmspells();
   const [search, setSearch] = useState('');
   const [kind, setKind] = useState<BannerKind | typeof ALL>(ALL);
-  const [status, setStatus] = useState<BannerStatus | typeof ALL>(ALL);
+  const [status, setStatus] = useState<ScheduleStatus | typeof ALL>(ALL);
   useSearchParamText(setSearch);
   const today = todayIso();
 
@@ -120,13 +123,13 @@ export default function BannersPage() {
               <SegmentedControl
                 value={status}
                 onChange={(value) =>
-                  setStatus(value as BannerStatus | typeof ALL)
+                  setStatus(value as ScheduleStatus | typeof ALL)
                 }
                 data={[
                   { value: ALL, label: 'Any time' },
-                  ...BANNER_STATUS_ORDER.map((value) => ({
+                  ...SCHEDULE_STATUSES.map((value) => ({
                     value,
-                    label: BANNER_STATUS_LABEL[value],
+                    label: SCHEDULE_STATUS_LABEL[value],
                   })),
                 ]}
               />

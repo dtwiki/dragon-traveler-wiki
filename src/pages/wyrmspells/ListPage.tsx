@@ -1,6 +1,7 @@
 ﻿import ExpandableText from '@/components/ui/ExpandableText';
 import RegionBadges from '@/components/ui/RegionBadges';
 import SafeImage from '@/components/ui/SafeImage';
+import TabCount from '@/components/ui/TabCount';
 import { getWyrmspellIcon, WYRMSPELL_TYPE_ICON_MAP } from '@/assets';
 import type { ChipFilterGroup } from '@/components/common/EntityFilter';
 import EntityFilter from '@/components/common/EntityFilter';
@@ -47,7 +48,7 @@ import {
   useStatusEffects,
   useWyrmspells,
 } from '@/features/wiki/hooks/use-wiki-data';
-import { useFilteredPageData } from '@/hooks';
+import { useFilteredPageData, useRegionFiltered } from '@/hooks';
 import { useTabParam } from '@/hooks/use-tab-param';
 import { getLatestTimestamp } from '@/utils';
 import { retryFailedDataSources } from '@/utils/retry-failed-data-sources';
@@ -70,6 +71,7 @@ const TABS = ['wyrmspells', 'star-charts'];
 export default function Wyrmspells() {
   const { data: statusEffects } = useStatusEffects();
   const { data: wyrmspells, loading, error, retry } = useWyrmspells();
+  const listedWyrmspells = useRegionFiltered(wyrmspells);
   const starCharts = useStarCharts();
   const [tab, setTab] = useTabParam('tab', 'wyrmspells', TABS);
   const {
@@ -220,7 +222,16 @@ export default function Wyrmspells() {
 
         <Tabs value={tab} onChange={setTab} keepMounted={false}>
           <Tabs.List>
-            <Tabs.Tab value="wyrmspells">Wyrmspells</Tabs.Tab>
+            <Tabs.Tab
+              value="wyrmspells"
+              rightSection={
+                <TabCount
+                  count={loading ? undefined : listedWyrmspells.length}
+                />
+              }
+            >
+              Wyrmspells
+            </Tabs.Tab>
             <Tabs.Tab value="star-charts">Star Charts</Tabs.Tab>
           </Tabs.List>
           <Tabs.Panel value="star-charts" pt="md">

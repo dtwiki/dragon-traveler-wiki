@@ -1,3 +1,4 @@
+import type { ScheduleStatus } from '../../../utils/schedule-status.ts';
 import type {
   RiftSeason,
   TrialBattleArea,
@@ -75,11 +76,12 @@ export function formatOpenDays(days: Weekday[] | undefined): string {
   return days.map((day) => WEEKDAY_LABEL[day]).join(', ');
 }
 
-export type SeasonStatus = 'past' | 'current' | 'upcoming';
-
 /** Where a season falls relative to `today` (an ISO date, YYYY-MM-DD). */
-export function seasonStatus(season: RiftSeason, today: string): SeasonStatus {
+export function seasonStatus(
+  season: RiftSeason,
+  today: string,
+): ScheduleStatus {
   if (today < season.start_date) return 'upcoming';
-  if (today >= season.end_date) return 'past';
-  return 'current';
+  if (today >= season.end_date) return 'ended';
+  return 'live';
 }

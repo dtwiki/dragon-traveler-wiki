@@ -24,6 +24,7 @@ import { ViewModeLoading } from '@/components/layout/PageLoadingSkeleton';
 import SuggestModal from '@/components/tools/SuggestModal';
 import EmptyState from '@/components/ui/EmptyState';
 import PaginationControl from '@/components/ui/PaginationControl';
+import TabCount from '@/components/ui/TabCount';
 import ViewToggle from '@/components/ui/ViewToggle';
 import { CODE_GRID_COLS, IMAGE_SIZE, PAGE_WIDTH } from '@/constants/ui';
 import CodeBulkModals from '@/features/wiki/codes/components/CodeBulkModals';
@@ -112,8 +113,18 @@ export default function CodesPageContent({
         />
         <Tabs value={page.tab} onChange={page.setTab}>
           <Tabs.List>
-            <Tabs.Tab value="active">Active Codes</Tabs.Tab>
-            <Tabs.Tab value="expired">Expired Codes</Tabs.Tab>
+            <Tabs.Tab
+              value="active"
+              rightSection={<TabCount count={page.activeCount} />}
+            >
+              Active Codes
+            </Tabs.Tab>
+            <Tabs.Tab
+              value="expired"
+              rightSection={<TabCount count={page.expiredCount} />}
+            >
+              Expired Codes
+            </Tabs.Tab>
           </Tabs.List>
         </Tabs>
 

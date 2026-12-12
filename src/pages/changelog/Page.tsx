@@ -7,10 +7,7 @@ import { useState } from 'react';
 import SiteUpdatesTab from './SiteUpdatesTab';
 import DataHistoryTab from './DataHistoryTab';
 import { useToggleSet } from './use-toggle-set';
-import { PAGE_WIDTH } from '@/constants/ui';
-
-const CHANGELOG_PAGE_SIZE_OPTIONS = [10, 20, 30, 50] as const;
-const SITE_PAGE_SIZE = 10;
+import { PAGE_SIZES, PAGE_WIDTH } from '@/constants/ui';
 
 export default function Changelog() {
   const { accent } = useGradientAccent();
@@ -30,9 +27,9 @@ export default function Changelog() {
   } = useToggleSet<number>();
 
   const { pageSize, setPageSize, pageSizeOptions } = usePageSize(
-    CHANGELOG_PAGE_SIZE_OPTIONS,
+    PAGE_SIZES.FEED.OPTIONS,
     {
-      defaultSize: SITE_PAGE_SIZE,
+      defaultSize: PAGE_SIZES.FEED.DEFAULT,
       storageKey: getPageSizeStorageKey('changelog:site'),
     },
   );

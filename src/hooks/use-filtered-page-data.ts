@@ -1,4 +1,5 @@
 import { useContext, useMemo } from 'react';
+import { PAGE_SIZES } from '@/constants/ui';
 import { RegionContext } from '@/contexts/region';
 import { filterByRegion, type RegionScoped } from '@/utils/region';
 import type { ViewMode } from './use-filters';
@@ -16,8 +17,6 @@ import {
   type PageSizeOptionsByViewMode,
 } from './use-pagination';
 import { useSortState } from './use-sort';
-
-const DEFAULT_PAGE_SIZE = 50;
 
 export function useFilteredPageData<T, F extends object>(
   data: T[],
@@ -42,7 +41,7 @@ export function useFilteredPageData<T, F extends object>(
     sortFn,
     storageKeys = {},
     defaultViewMode = 'grid',
-    pageSize = DEFAULT_PAGE_SIZE,
+    pageSize,
     pageSizeOptions,
   } = options;
 
@@ -72,7 +71,11 @@ export function useFilteredPageData<T, F extends object>(
     setPageSize,
     pageSizeOptions: availablePageSizeOptions,
   } = usePageSize(resolvedPageSizeOptions, {
-    defaultSize: pageSize,
+    defaultSize:
+      pageSize ??
+      (viewMode === 'grid'
+        ? PAGE_SIZES.GRID.DEFAULT
+        : PAGE_SIZES.TABLE.DEFAULT),
     storageKey: pageSizeStorageKey,
   });
 

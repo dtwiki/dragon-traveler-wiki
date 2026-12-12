@@ -236,7 +236,11 @@ Container widths come from `PAGE_WIDTH` in `constants/ui.ts`, chosen by page typ
 - **`PAGE_WIDTH.READING`** — prose-heavy pages (FAQ, guides, changelog, policies), kept narrow for line length
 - **`PAGE_WIDTH.NARROW`** — single messages and small forms (not found, sign-in prompts)
 
-Loading skeletons and heroes use the same widths so a page doesn't shift when it loads. Grids use the shared column constants: `CARD_GRID_COLS` for entity summary cards, `CHARACTER_GRID_COLS` for portrait grids, `BUILDER_GRID_COLS` for builder pools and tier rows, and `CODE_GRID_COLS` / `EVENT_GRID_COLS` for those trackers. Code that derives page sizes from the column count mirrors those breakpoints with `BREAKPOINTS` media queries, so keep them in sync.
+Loading skeletons and heroes use the same widths so a page doesn't shift when it loads. Grids use the shared column constants: `CARD_GRID_COLS` for entity summary cards, `CHARACTER_GRID_COLS` for portrait grids, `BUILDER_GRID_COLS` for builder pools and tier rows, and `CODE_GRID_COLS` / `EVENT_GRID_COLS` for those trackers.
+
+Paginated lists take their page sizes from `PAGE_SIZES` in `constants/ui.ts`, by layout: `GRID` (compact entity cards and portraits, 48 a page, every option a multiple of 24 so pages end on a full row), `CARD` (large text-heavy cards such as codes, events, teams, tier lists, gear sets; 12), `TABLE` (one row per item; 50), `FEED` (the changelog; 10) and `SECTION` (histories inside a detail page; 5). `useFilteredPageData` picks `GRID` or `TABLE` from the view mode.
+
+Tabs that list entries show how many with `TabCount` as the tab's `rightSection`; usage views and reference tables don't. Dated entries (banners, events, Temporal Rift seasons) show `StatusBadge` (Upcoming / Live / Ended). Unknown routes and missing entities both render `NotFoundState`.
 
 Page titles use `ListPageHeader` (title, optional `description`, timestamp, and actions as children). Without a `description` it shows the route's `summary` from `ROUTE_CATALOG`: one plain sentence for players, separate from the longer `meta.description` used for search engines and link previews. Actions stay on the title row at every width; on phones the updated stamp moves under the title instead. Long pages can add `SectionJumpNav`, a sticky row of links to section ids that highlights the current section.
 

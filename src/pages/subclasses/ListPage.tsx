@@ -1,6 +1,7 @@
 import { Container, Group, Stack, Tabs } from '@mantine/core';
 import { useMemo } from 'react';
 import ListPageHeader from '@/components/layout/ListPageHeader';
+import TabCount from '@/components/ui/TabCount';
 import ExportButton from '@/components/tools/ExportButton';
 import DataCorrectionButton from '@/components/tools/DataCorrectionButton';
 import { useCharacters } from '@/features/characters/hooks/use-characters-data';
@@ -12,7 +13,12 @@ import {
   useStatusEffects,
   useSubclasses,
 } from '@/features/wiki/hooks/use-wiki-data';
-import { useGradientAccent, useMobileTooltip, useTabParam } from '@/hooks';
+import {
+  useGradientAccent,
+  useMobileTooltip,
+  useRegionFiltered,
+  useTabParam,
+} from '@/hooks';
 import { getLatestTimestamp } from '@/utils';
 import { retryFailedDataSources } from '@/utils/retry-failed-data-sources';
 import { PAGE_WIDTH } from '@/constants/ui';
@@ -25,6 +31,7 @@ export default function Subclasses() {
     'usage',
   ]);
   const { data: subclasses, loading, error, retry } = useSubclasses();
+  const listedSubclasses = useRegionFiltered(subclasses);
   const {
     data: characters,
     loading: charactersLoading,
@@ -53,7 +60,16 @@ export default function Subclasses() {
 
         <Tabs value={activeTab} onChange={handleTabChange}>
           <Tabs.List>
-            <Tabs.Tab value="subclasses">Subclasses</Tabs.Tab>
+            <Tabs.Tab
+              value="subclasses"
+              rightSection={
+                <TabCount
+                  count={loading ? undefined : listedSubclasses.length}
+                />
+              }
+            >
+              Subclasses
+            </Tabs.Tab>
             <Tabs.Tab value="usage">Usage</Tabs.Tab>
           </Tabs.List>
 

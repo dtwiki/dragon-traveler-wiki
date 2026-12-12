@@ -2,11 +2,17 @@
 import { RELIC_TYPE_ICON_MAP } from '@/assets';
 import { createQualityFilterGroup } from '@/components/common/EntityFilterGroups';
 import SafeImage from '@/components/ui/SafeImage';
+import TabCount from '@/components/ui/TabCount';
 import ListPageHeader from '@/components/layout/ListPageHeader';
 import ExportButton from '@/components/tools/ExportButton';
 import DataCorrectionButton from '@/components/tools/DataCorrectionButton';
 import { RELIC_TYPE_ORDER } from '@/constants/relic-colors';
-import { IMAGE_SIZE, PAGE_SIZE, STORAGE_KEY, PAGE_WIDTH } from '@/constants/ui';
+import {
+  IMAGE_SIZE,
+  PAGE_SIZES,
+  STORAGE_KEY,
+  PAGE_WIDTH,
+} from '@/constants/ui';
 import RelicsTab from '@/features/wiki/relics/components/RelicsTab';
 import OracleScrollsTab from '@/features/wiki/relics/components/OracleScrollsTab';
 import type {
@@ -162,7 +168,8 @@ export default function RelicPage() {
   } = useSecondaryTabList(oracleScrolls, {
     searchFn: oracleSearchFn,
     storageKeys: { search: STORAGE_KEY.RELIC_ORACLE_SCROLL_SEARCH },
-    pageSize: PAGE_SIZE,
+    pageSize: PAGE_SIZES.CARD.DEFAULT,
+    pageSizeOptions: PAGE_SIZES.CARD.OPTIONS,
   });
 
   const mostRecentUpdate = useMemo(() => getLatestTimestamp(relics), [relics]);
@@ -189,8 +196,22 @@ export default function RelicPage() {
 
         <Tabs value={activeTab} onChange={handleTabChange}>
           <Tabs.List>
-            <Tabs.Tab value="relics">Relics</Tabs.Tab>
-            <Tabs.Tab value="oracle-scrolls">Oracle Scrolls</Tabs.Tab>
+            <Tabs.Tab
+              value="relics"
+              rightSection={
+                <TabCount count={loading ? undefined : listedRelics.length} />
+              }
+            >
+              Relics
+            </Tabs.Tab>
+            <Tabs.Tab
+              value="oracle-scrolls"
+              rightSection={
+                <TabCount count={loading ? undefined : oracleScrolls.length} />
+              }
+            >
+              Oracle Scrolls
+            </Tabs.Tab>
           </Tabs.List>
 
           <Tabs.Panel value="relics" pt="md">

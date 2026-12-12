@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { IoCalendarOutline, IoTimeOutline } from 'react-icons/io5';
 import CollapsibleSectionCard from '@/components/ui/CollapsibleSectionCard';
 import PaginationControl from '@/components/ui/PaginationControl';
+import { PAGE_SIZES } from '@/constants/ui';
 import {
   getPageSizeStorageKey,
   usePageSize,
@@ -11,9 +12,6 @@ import {
 import { formatExactDate, formatShortDate } from '@/utils/timestamps';
 import { getRevisions } from './api';
 import type { CommunityKind, CommunityRevision } from './types';
-
-const PAGE_SIZE = 5;
-const PAGE_SIZE_OPTIONS = [5, 10, 20, 30] as const;
 
 interface RevisionHistoryProps {
   kind: CommunityKind;
@@ -54,9 +52,9 @@ export default function RevisionHistory({
   );
 
   const { pageSize, setPageSize, pageSizeOptions } = usePageSize(
-    PAGE_SIZE_OPTIONS,
+    PAGE_SIZES.SECTION.OPTIONS,
     {
-      defaultSize: PAGE_SIZE,
+      defaultSize: PAGE_SIZES.SECTION.DEFAULT,
       storageKey: getPageSizeStorageKey('edit-history'),
     },
   );

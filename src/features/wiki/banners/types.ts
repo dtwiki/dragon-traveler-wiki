@@ -19,5 +19,3 @@ export interface Banner {
   poster?: string;
   last_updated: number;
 }
-
-export type BannerStatus = 'upcoming' | 'live' | 'ended';

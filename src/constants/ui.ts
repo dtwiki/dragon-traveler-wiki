@@ -138,8 +138,27 @@ export const HEADER_HEIGHT = {
   DESKTOP: 72,
 } as const;
 
-// Storage keys
-export const PAGE_SIZE = 50;
+/**
+ * Page sizes by list layout, so lists of the same kind page alike:
+ * - GRID: compact entity cards and portraits. Every option is a multiple of
+ *   24, so pages end on a full row at 1, 2, 3, 4, 6 and 8 columns.
+ * - CARD: large cards (codes, events, teams, tier lists) that hold a lot of
+ *   text each, so a page holds fewer.
+ * - TABLE: one row per item, quick to scan, so a page holds the most.
+ * - FEED: tall dated entries read top to bottom (changelog).
+ * - SECTION: a history embedded in a detail page, kept short so the page
+ *   below it stays in reach.
+ */
+export const PAGE_SIZES = {
+  GRID: { DEFAULT: 48, OPTIONS: [24, 48, 96] },
+  CARD: { DEFAULT: 12, OPTIONS: [6, 12, 24, 48] },
+  TABLE: { DEFAULT: 50, OPTIONS: [10, 25, 50, 100] },
+  FEED: { DEFAULT: 10, OPTIONS: [5, 10, 20, 50] },
+  SECTION: { DEFAULT: 5, OPTIONS: [5, 10, 20, 50] },
+} as const satisfies Record<
+  string,
+  { DEFAULT: number; OPTIONS: readonly number[] }
+>;
 
 export const BREAKPOINTS = {
   COMPACT: '(max-width: 380px)',

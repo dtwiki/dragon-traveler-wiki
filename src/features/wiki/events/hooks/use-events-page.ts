@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { STORAGE_KEY } from '@/constants/ui';
+import { PAGE_SIZES, STORAGE_KEY } from '@/constants/ui';
 import {
   buildEventEntries,
   EMPTY_EVENT_FILTERS,
@@ -8,7 +8,6 @@ import {
   type EventTab,
 } from '@/features/wiki/events/filters';
 import type { GameEvent } from '@/features/wiki/events/types';
-import type { ViewMode } from '@/hooks';
 import {
   countActiveFilters,
   getPageSizeStorageKey,
@@ -21,12 +20,6 @@ import {
   useViewMode,
 } from '@/hooks';
 import { getLatestTimestamp } from '@/utils';
-
-const EVENTS_PER_PAGE = 12;
-const EVENT_PAGE_SIZE_OPTIONS: Record<ViewMode, readonly number[]> = {
-  grid: [12, 18, 24, 36],
-  list: [6, 12, 18, 24],
-};
 
 export function useEventsPage(events: GameEvent[]) {
   const [tabValue, setTab] = useTabParam('tab', 'active', ['active', 'past']);
@@ -71,9 +64,9 @@ export function useEventsPage(events: GameEvent[]) {
     [allEvents],
   );
   const { pageSize, setPageSize, pageSizeOptions } = usePageSize(
-    EVENT_PAGE_SIZE_OPTIONS[viewMode],
+    PAGE_SIZES.CARD.OPTIONS,
     {
-      defaultSize: EVENTS_PER_PAGE,
+      defaultSize: PAGE_SIZES.CARD.DEFAULT,
       storageKey: getPageSizeStorageKey(STORAGE_KEY.EVENT_VIEW_MODE),
     },
   );

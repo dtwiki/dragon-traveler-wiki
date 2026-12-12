@@ -1,6 +1,7 @@
 import { Badge, Card, Group, SimpleGrid, Stack, Text } from '@mantine/core';
 import ExpandableText from '@/components/ui/ExpandableText';
 import GlobalBadge from '@/components/ui/GlobalBadge';
+import StatusBadge from '@/components/ui/StatusBadge';
 import {
   STATIC_SURFACE_CLASS_NAME,
   StaticSurface,
@@ -37,14 +38,7 @@ function EventBadges({
           {event.type}
         </Badge>
       ) : null}
-      <Badge
-        size="xs"
-        variant="light"
-        color={active ? 'green' : 'gray'}
-        radius="sm"
-      >
-        {active ? 'Active' : 'Ended'}
-      </Badge>
+      <StatusBadge status={active ? 'live' : 'ended'} size="xs" />
     </Group>
   );
 }

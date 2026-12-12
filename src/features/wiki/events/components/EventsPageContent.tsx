@@ -1,6 +1,5 @@
 import {
   Alert,
-  Badge,
   Button,
   Container,
   Group,
@@ -18,6 +17,7 @@ import PageFilterHeaderControls from '@/components/layout/PageFilterHeaderContro
 import { EventCardsLoading } from '@/components/layout/PageLoadingSkeleton';
 import EmptyState from '@/components/ui/EmptyState';
 import PaginationControl from '@/components/ui/PaginationControl';
+import TabCount from '@/components/ui/TabCount';
 import { IMAGE_SIZE, PAGE_WIDTH } from '@/constants/ui';
 import type { Character } from '@/features/characters/types';
 import EventCollection from '@/features/wiki/events/components/EventCollection';
@@ -122,25 +122,13 @@ export default function EventsPageContent({
             <Tabs.List style={{ flexWrap: 'nowrap', minWidth: 'max-content' }}>
               <Tabs.Tab
                 value="active"
-                rightSection={
-                  pageState.activeCount > 0 ? (
-                    <Badge size="xs" variant="light" color={accent.primary}>
-                      {pageState.activeCount}
-                    </Badge>
-                  ) : undefined
-                }
+                rightSection={<TabCount count={pageState.activeCount} />}
               >
                 Active Events
               </Tabs.Tab>
               <Tabs.Tab
                 value="past"
-                rightSection={
-                  pageState.pastCount > 0 ? (
-                    <Badge size="xs" variant="light" color={accent.primary}>
-                      {pageState.pastCount}
-                    </Badge>
-                  ) : undefined
-                }
+                rightSection={<TabCount count={pageState.pastCount} />}
               >
                 Past Events
               </Tabs.Tab>

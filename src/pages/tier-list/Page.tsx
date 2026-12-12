@@ -20,6 +20,7 @@ import { CONTENT_TYPE_OPTIONS } from '@/constants/content-types';
 import {
   BUILDER_SIDE_LAYOUT_CONTAINER_SIZE,
   STORAGE_KEY,
+  PAGE_SIZES,
   PAGE_WIDTH,
 } from '@/constants/ui';
 import type { Character } from '@/features/characters/types';
@@ -68,9 +69,6 @@ import { Container, SegmentedControl, Stack } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
 import { useCallback, useMemo } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
-
-const TIER_LISTS_PER_PAGE = 12;
-const TIER_LIST_PAGE_SIZE_OPTIONS = [6, 12, 18, 24] as const;
 
 export default function TierList() {
   const location = useLocation();
@@ -308,9 +306,9 @@ export default function TierList() {
   ]);
 
   const { pageSize, setPageSize, pageSizeOptions } = usePageSize(
-    TIER_LIST_PAGE_SIZE_OPTIONS,
+    PAGE_SIZES.CARD.OPTIONS,
     {
-      defaultSize: TIER_LISTS_PER_PAGE,
+      defaultSize: PAGE_SIZES.CARD.DEFAULT,
       storageKey: getPageSizeStorageKey(STORAGE_KEY.TIER_LIST_VIEW_MODE),
     },
   );

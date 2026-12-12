@@ -1,26 +1,22 @@
 import { getBannerPoster } from '@/assets';
 import SafeImage from '@/components/ui/SafeImage';
+import StatusBadge from '@/components/ui/StatusBadge';
 import { StaticSurface } from '@/components/ui/Surface';
 import WyrmspellBadge from '@/components/ui/WyrmspellBadge';
 import CharacterTag from '@/features/characters/components/CharacterTag';
 import { useGradientAccent } from '@/hooks';
 import { formatDateRange } from '@/utils/timestamps';
 import { Badge, Group, Stack, Text } from '@mantine/core';
-import type { Banner, BannerStatus } from '../types';
-import { BANNER_KIND_LABEL, BANNER_STATUS_LABEL } from '../utils';
+import type { ScheduleStatus } from '@/utils/schedule-status';
+import type { Banner } from '../types';
+import { BANNER_KIND_LABEL } from '../utils';
 
 const POSTER_WIDTH = 176;
 const POSTER_HEIGHT = 110;
 
-const STATUS_COLOR: Record<BannerStatus, string> = {
-  upcoming: 'blue',
-  live: 'green',
-  ended: 'gray',
-};
-
 interface BannerCardProps {
   banner: Banner;
-  status: BannerStatus;
+  status: ScheduleStatus;
 }
 
 export default function BannerCard({ banner, status }: BannerCardProps) {
@@ -46,11 +42,7 @@ export default function BannerCard({ banner, status }: BannerCardProps) {
             <Badge variant="light" color={accent.primary} size="sm">
               {BANNER_KIND_LABEL[banner.kind]}
             </Badge>
-            {status !== 'ended' && (
-              <Badge variant="filled" color={STATUS_COLOR[status]} size="sm">
-                {BANNER_STATUS_LABEL[status]}
-              </Badge>
-            )}
+            {status !== 'ended' && <StatusBadge status={status} />}
           </Group>
           <Text fw={700} lineClamp={2}>
             {banner.name}

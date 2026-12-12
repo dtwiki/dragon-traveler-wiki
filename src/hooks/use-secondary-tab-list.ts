@@ -1,4 +1,5 @@
 import { useContext, useEffect, useMemo, useState } from 'react';
+import { PAGE_SIZES } from '@/constants/ui';
 import { RegionContext } from '@/contexts/region';
 import { filterByRegion, type RegionScoped } from '@/utils/region';
 import {
@@ -7,9 +8,6 @@ import {
   usePagination,
 } from './use-pagination';
 import { useSortState } from './use-sort';
-
-const DEFAULT_PAGE_SIZE = 50;
-const DEFAULT_PAGE_SIZE_OPTIONS = [10, 20, 30, 50] as const;
 
 /**
  * Lighter sibling of useFilteredPageData for secondary list-page tabs that
@@ -34,8 +32,8 @@ export function useSecondaryTabList<T>(
     searchFn,
     sortFn,
     storageKeys,
-    pageSizeOptions = DEFAULT_PAGE_SIZE_OPTIONS,
-    pageSize = DEFAULT_PAGE_SIZE,
+    pageSizeOptions = PAGE_SIZES.TABLE.OPTIONS,
+    pageSize = PAGE_SIZES.TABLE.DEFAULT,
     extraPaginationKey,
   } = options;
 
