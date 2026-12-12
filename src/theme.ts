@@ -7,6 +7,35 @@ import {
 } from '@mantine/core';
 import { DETAIL_TOOLTIP_STYLES } from './constants/styles';
 
+// Tab bars scroll sideways instead of wrapping (see styles/layout-fixes.css)
+// with a hidden scrollbar. Keeping the active tab centred shows a tab opened
+// from a link, and lets mouse users reach hidden tabs by clicking the one at
+// the edge. Mantine passes this default ref through to every tab list.
+function centreActiveTab(list: HTMLElement, behavior: ScrollBehavior) {
+  if (list.scrollWidth <= list.clientWidth) return;
+  const active = list.querySelector<HTMLElement>('[data-active]');
+  if (!active) return;
+  const listRect = list.getBoundingClientRect();
+  const tabRect = active.getBoundingClientRect();
+  const offset =
+    tabRect.left - listRect.left - (listRect.width - tabRect.width) / 2;
+  list.scrollBy({ left: offset, behavior });
+}
+
+function keepActiveTabInView(list: HTMLDivElement | null) {
+  if (!list) return;
+  centreActiveTab(list, 'instant');
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const observer = new MutationObserver(() =>
+    centreActiveTab(list, reduceMotion.matches ? 'instant' : 'smooth'),
+  );
+  observer.observe(list, {
+    subtree: true,
+    attributeFilter: ['data-active'],
+  });
+  return () => observer.disconnect();
+}
+
 // Custom dark color for deeper dark mode
 const dark: MantineColorsTuple = [
   '#C1C2C5', // 0 - text
@@ -161,6 +190,11 @@ export const theme = createTheme({
     NavLink: {
       defaultProps: {
         radius: 'md',
+      },
+    },
+    TabsList: {
+      defaultProps: {
+        ref: keepActiveTabInView,
       },
     },
     Tooltip: {
