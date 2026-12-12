@@ -118,6 +118,7 @@ export default function WyrmspellPage() {
         isDark={isDark}
         qualityColor={typeColor}
         secondaryColor={accent.secondary}
+        reportEntityType="wyrmspell"
         breadcrumbItems={[
           { label: 'Wyrmspells', path: '/wyrmspells' },
           { label: wyrmspell.name },

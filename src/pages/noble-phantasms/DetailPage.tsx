@@ -127,6 +127,7 @@ export default function NoblePhantasmPage() {
         qualityColor={accent.primary}
         secondaryColor={accent.secondary}
         gradientOpacity={{ dark: 0.75, light: 0.95 }}
+        reportEntityType="noble phantasm"
         breadcrumbItems={[
           { label: 'Noble Phantasms', path: '/noble-phantasms' },
           { label: noblePhantasm.name },

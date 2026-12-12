@@ -119,6 +119,7 @@ export default function GoldenAllianceDetailPage() {
       <DetailPageHero
         isDark={isDark}
         qualityColor={accent.primary}
+        reportEntityType="golden alliance"
         breadcrumbItems={[
           { label: 'Howlkins', path: '/howlkins' },
           {

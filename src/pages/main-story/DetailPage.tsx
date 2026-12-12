@@ -1,10 +1,14 @@
+import ChangeHistory from '@/components/common/ChangeHistory';
 import DetailPageHero from '@/components/common/DetailPageHero';
 import DetailPageNavigation from '@/components/common/DetailPageNavigation';
 import DetailPageTitle from '@/components/common/DetailPageTitle';
+import LastUpdated from '@/components/common/LastUpdated';
 import { DetailPageLoading } from '@/components/layout/PageLoadingSkeleton';
+import SectionJumpNav from '@/components/layout/SectionJumpNav';
 import EntityNotFound from '@/components/ui/EntityNotFound';
 import PageFetchError from '@/components/ui/PageFetchError';
 import RegionBadges from '@/components/ui/RegionBadges';
+import TwOnlyNotice from '@/components/common/TwOnlyNotice';
 import QualityIcon from '@/components/ui/QualityIcon';
 import ResourceBadge from '@/components/ui/ResourceBadge';
 import { StaticSurface } from '@/components/ui/Surface';
@@ -14,6 +18,7 @@ import TeamLineupTable from '@/features/wiki/battles/components/TeamLineupTable'
 import {
   useLoreChapters,
   useMainStory,
+  useMainStoryChanges,
 } from '@/features/wiki/hooks/use-wiki-data';
 import type {
   IdleRewards,
@@ -47,17 +52,26 @@ import { Link, useParams } from 'react-router';
 
 type StoryStages = ReturnType<typeof buildStoryStageMap>;
 
+const CHAPTER_SECTIONS = [
+  { id: 'chapter-lineups', label: 'Enemy lineups' },
+  { id: 'chapter-patrol', label: 'Patrol rewards' },
+  { id: 'chapter-stages', label: 'Boss stages' },
+  { id: 'chapter-history', label: 'History' },
+];
+
 function Section({
+  id,
   title,
   description,
   children,
 }: {
+  id: string;
   title: string;
   description?: string;
   children: ReactNode;
 }) {
   return (
-    <StaticSurface p={{ base: 'md', sm: 'lg' }}>
+    <StaticSurface id={id} p={{ base: 'md', sm: 'lg' }}>
       <Stack gap="sm">
         <Title order={2} size="h3">
           {title}
@@ -248,6 +262,7 @@ export default function MainStoryDetailPage() {
   const { accent } = useGradientAccent();
   const chapters = useMainStory();
   const { data: loreChapters } = useLoreChapters();
+  const { data: changesData } = useMainStoryChanges();
 
   const chapter = useMemo(
     () => chapters.data.find((entry) => entry.slug === slug),
@@ -292,6 +307,7 @@ export default function MainStoryDetailPage() {
         isDark={isDark}
         qualityColor={accent.primary}
         secondaryColor={accent.secondary}
+        reportEntityType="main story chapter"
         breadcrumbItems={[
           { label: 'Main Story', path: '/main-story' },
           { label: chapter.name },
@@ -299,6 +315,7 @@ export default function MainStoryDetailPage() {
       >
         <Stack gap={6}>
           <DetailPageTitle>{chapter.name}</DetailPageTitle>
+          <LastUpdated timestamp={chapter.last_updated} />
           <Group gap="xs">
             <Badge variant="light" color={accent.primary}>
               Chapter {chapter.chapter}
@@ -315,10 +332,13 @@ export default function MainStoryDetailPage() {
         </Stack>
       </DetailPageHero>
 
-      <Container size={PAGE_WIDTH.READING} py={{ base: 'lg', sm: 'xl' }}>
+      <Container size={PAGE_WIDTH.WIDE} py={{ base: 'lg', sm: 'xl' }}>
+        <TwOnlyNotice isGlobal={chapter.is_global} subject="This chapter" />
+        <SectionJumpNav sections={CHAPTER_SECTIONS} hiddenFrom="md" />
         <Stack gap="lg">
           {lineupStages.length > 0 && (
             <Section
+              id="chapter-lineups"
               title="Enemy lineups"
               description="Enemies of the chapter's final stage and of the stages its story is played in. Later stages field more than one team."
             >
@@ -334,6 +354,7 @@ export default function MainStoryDetailPage() {
           )}
           {chapter.idle_rewards && (
             <Section
+              id="chapter-patrol"
               title="Patrol rewards"
               description="Idle income and drops while patrolling in this chapter, from its first to its last stage; they rise at every boss stage. Gear drops are one random piece of plain gear. Rates are raw game values: higher drops more often, but their unit is not confirmed."
             >
@@ -341,12 +362,18 @@ export default function MainStoryDetailPage() {
             </Section>
           )}
           <Section
+            id="chapter-stages"
             title="Boss stages"
             description="Every fourth stage, led by a stronger enemy, plus the final and story stages. Enemy power is the total of each team's enemies."
           >
             <StageTable chapter={chapter} storyStages={storyStages} />
           </Section>
         </Stack>
+        {changesData[chapter.slug] && (
+          <Box id="chapter-history">
+            <ChangeHistory history={changesData[chapter.slug]} />
+          </Box>
+        )}
         <DetailPageNavigation previousItem={previousItem} nextItem={nextItem} />
       </Container>
     </Box>

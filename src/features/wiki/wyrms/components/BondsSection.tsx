@@ -14,10 +14,12 @@ export default function BondsSection({
   bonds,
   artifacts,
   statusEffects,
+  id,
 }: {
   bonds: WyrmBond[];
   artifacts: Artifact[];
   statusEffects: StatusEffect[];
+  id?: string;
 }) {
   const artifactNames = useMemo(
     () => new Map(artifacts.map((artifact) => [artifact.slug, artifact.name])),
@@ -26,7 +28,7 @@ export default function BondsSection({
 
   if (bonds.length === 0) return null;
   return (
-    <Stack gap="md">
+    <Stack gap="md" id={id}>
       <Title order={2} size="h3">
         Bonds
       </Title>

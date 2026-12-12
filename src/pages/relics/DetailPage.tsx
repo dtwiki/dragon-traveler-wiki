@@ -209,6 +209,7 @@ export default function OracleScrollPage() {
       <DetailPageHero
         isDark={isDark}
         qualityColor={heroQualityColor}
+        reportEntityType="oracle scroll"
         breadcrumbItems={[
           { label: 'Relics', path: '/relics' },
           { label: 'Oracle Scrolls', path: '/relics?tab=oracle-scrolls' },

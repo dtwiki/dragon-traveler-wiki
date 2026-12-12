@@ -226,6 +226,7 @@ export default function GearSetPage() {
       <DetailPageHero
         isDark={isDark}
         qualityColor={qualityColor}
+        reportEntityType="gear set"
         breadcrumbItems={[
           { label: 'Gear', path: '/gear' },
           { label: 'Gear Sets', path: GEAR_SETS_LIST_PATH },

@@ -7,13 +7,15 @@ import { Box, Stack, Table, Text, Title } from '@mantine/core';
 export default function StarUpgradesTable({
   wyrm,
   statusEffects = [],
+  id,
 }: {
   wyrm: Wyrm;
   statusEffects?: StatusEffect[];
+  id?: string;
 }) {
   if (wyrm.star_upgrades.length === 0) return null;
   return (
-    <Stack gap="md">
+    <Stack gap="md" id={id}>
       <Title order={2} size="h3">
         Star Upgrades
       </Title>
