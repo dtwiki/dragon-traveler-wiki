@@ -73,26 +73,19 @@ function LeafMenuItem({ leaf }: { leaf: NavLeaf }) {
   );
 }
 
-/** Dropdown body for a nav group: a flat leaf grid (e.g. Database), or one
- * column per subgroup with its own heading + leaf list (e.g. Toolbox). */
+const MEGA_MENU_MAX_COLUMNS = 3;
+
+/** Dropdown body for a nav group: a grid of subgroups, each with its own
+ * heading + leaf list. */
 function MegaMenu({ group }: { group: NavItem }) {
   const children = group.children ?? [];
-  const flatLeaves = children.filter(
-    (child): child is NavLeaf => !isNavGroup(child),
-  );
-
-  if (flatLeaves.length === children.length) {
-    return (
-      <SimpleGrid cols={2} spacing={4} style={{ width: 380 }}>
-        {flatLeaves.map((leaf) => (
-          <LeafMenuItem key={leaf.path} leaf={leaf} />
-        ))}
-      </SimpleGrid>
-    );
-  }
-
   return (
-    <SimpleGrid cols={children.length} spacing="lg" style={{ width: 460 }}>
+    <SimpleGrid
+      cols={Math.min(children.length, MEGA_MENU_MAX_COLUMNS)}
+      spacing="lg"
+      verticalSpacing="md"
+      style={{ width: 540 }}
+    >
       {children.map((child) =>
         isNavGroup(child) ? (
           <Stack key={child.label} gap={2}>
