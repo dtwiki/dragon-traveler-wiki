@@ -23,6 +23,7 @@ import { IoBookOutline, IoSearch } from 'react-icons/io5';
 import { Link } from 'react-router';
 import type { LoreChapter, LoreChapterKind, LoreIllustration } from '../types';
 import { CHAPTER_KIND_LABEL, matchesLoreSearch } from '../utils';
+import { formatIsoDate } from '@/utils/timestamps';
 
 const KINDS: LoreChapterKind[] = ['main', 'side'];
 
@@ -120,7 +121,9 @@ export default function StoryTab({
                         </Badge>
                         {chapter.kind === 'side' && chapter.release_date && (
                           <Badge variant="light" color="gray" size="sm">
-                            {chapter.release_date}
+                            <time dateTime={chapter.release_date}>
+                              {formatIsoDate(chapter.release_date)}
+                            </time>
                           </Badge>
                         )}
                         <RegionBadges

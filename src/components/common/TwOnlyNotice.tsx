@@ -35,8 +35,11 @@ export default function TwOnlyNotice({
         icon={<IoGlobeOutline aria-hidden />}
       >
         {subject} is coming to the global server on{' '}
-        {formatIsoDate(globalReleaseDate)}. It is already out on the TW/CN
-        server, and details may change before the global release.
+        <time dateTime={globalReleaseDate}>
+          {formatIsoDate(globalReleaseDate)}
+        </time>
+        . It is already out on the TW/CN server, and details may change before
+        the global release.
         {globalOnly &&
           ' Until then it is hidden from lists and search because Settings is set to Global only.'}
       </Alert>

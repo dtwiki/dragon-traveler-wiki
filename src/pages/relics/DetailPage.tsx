@@ -57,6 +57,7 @@ import {
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { PAGE_WIDTH } from '@/constants/ui';
+import { formatIsoDate } from '@/utils/timestamps';
 
 function getRelicGroupSectionId(type: string) {
   return `relics-${type.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
@@ -241,7 +242,10 @@ export default function OracleScrollPage() {
               )}
               {scrollInfo.open_date && (
                 <Badge variant="default" size="lg">
-                  Opens {scrollInfo.open_date}
+                  Opens{' '}
+                  <time dateTime={scrollInfo.open_date}>
+                    {formatIsoDate(scrollInfo.open_date)}
+                  </time>
                 </Badge>
               )}
               {scrollInfo.rift_season !== undefined && (

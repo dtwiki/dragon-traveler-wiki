@@ -59,6 +59,7 @@ import {
   sumSourcesPerDay,
 } from '@/features/calculators/diamond/diamond-model';
 import { PAGE_WIDTH } from '@/constants/ui';
+import { formatDate } from '@/utils/timestamps';
 
 const LOCAL_STORAGE_KEY = 'diamond-calculator:v1';
 
@@ -172,11 +173,7 @@ export default function DiamondCalculatorPage() {
 
     const date = new Date();
     date.setDate(date.getDate() + Math.floor(daysUntilZero));
-    return date.toLocaleDateString(undefined, {
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric',
-    });
+    return formatDate(date);
   }, [daysUntilZero]);
 
   const projectedBank = useMemo(() => {
@@ -190,11 +187,7 @@ export default function DiamondCalculatorPage() {
       return targetDate;
     }
 
-    return date.toLocaleDateString(undefined, {
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric',
-    });
+    return formatDate(date);
   }, [targetDate]);
 
   const targetDateValue = useMemo(

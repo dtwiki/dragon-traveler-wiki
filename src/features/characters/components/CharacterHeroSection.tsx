@@ -29,18 +29,7 @@ import { useContext } from 'react';
 import CharacterPortrait from './CharacterPortrait';
 import CharacterFullBodyArtwork from './CharacterFullBodyArtwork';
 import CharacterCombatMetadata from './CharacterCombatMetadata';
-
-function formatReleaseDate(value: string): string {
-  const date = new Date(`${value}T00:00:00Z`);
-  if (Number.isNaN(date.getTime())) return value;
-
-  return new Intl.DateTimeFormat(undefined, {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-    timeZone: 'UTC',
-  }).format(date);
-}
+import { formatIsoDate } from '@/utils/timestamps';
 
 interface CharacterPageHeroSectionProps {
   character: Character;
@@ -252,13 +241,18 @@ export default function CharacterPageHeroSection({
                         {character.is_global === false
                           ? 'Global release'
                           : 'Released'}
-                        : {formatReleaseDate(character.release_date)}
+                        :{' '}
+                        <time dateTime={character.release_date}>
+                          {formatIsoDate(character.release_date)}
+                        </time>
                       </Text>
                     )}
                     {character.tw_release_date && (
                       <Text size="sm" c="dimmed">
                         TW release:{' '}
-                        {formatReleaseDate(character.tw_release_date)}
+                        <time dateTime={character.tw_release_date}>
+                          {formatIsoDate(character.tw_release_date)}
+                        </time>
                       </Text>
                     )}
                   </Group>

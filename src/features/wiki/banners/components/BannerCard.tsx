@@ -4,7 +4,7 @@ import { StaticSurface } from '@/components/ui/Surface';
 import WyrmspellBadge from '@/components/ui/WyrmspellBadge';
 import CharacterTag from '@/features/characters/components/CharacterTag';
 import { useGradientAccent } from '@/hooks';
-import { formatIsoDate } from '@/utils/timestamps';
+import { formatDateRange } from '@/utils/timestamps';
 import { Badge, Group, Stack, Text } from '@mantine/core';
 import type { Banner, BannerStatus } from '../types';
 import { BANNER_KIND_LABEL, BANNER_STATUS_LABEL } from '../utils';
@@ -56,8 +56,7 @@ export default function BannerCard({ banner, status }: BannerCardProps) {
             {banner.name}
           </Text>
           <Text size="sm" c="dimmed">
-            {formatIsoDate(banner.start_date)} –{' '}
-            {formatIsoDate(banner.end_date)}
+            {formatDateRange(banner.start_date, banner.end_date)}
           </Text>
           <Group gap={6} wrap="wrap">
             {banner.character_slug && (

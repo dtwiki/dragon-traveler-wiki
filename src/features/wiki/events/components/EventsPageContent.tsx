@@ -25,6 +25,9 @@ import EventFilter from '@/features/wiki/events/components/EventFilter';
 import { useEventsPage } from '@/features/wiki/events/hooks/use-events-page';
 import type { GameEvent } from '@/features/wiki/events/types';
 import { useGradientAccent, useIsMobile } from '@/hooks';
+import { formatIsoDate } from '@/utils/timestamps';
+
+const EVENT_TRACKING_START = '2026-03-09';
 
 interface EventsPageContentProps {
   events: GameEvent[];
@@ -103,9 +106,14 @@ export default function EventsPageContent({
           variant="light"
         >
           <Text size="sm">
-            Event tracking began on <strong>March 9, 2026</strong>. Events
-            active before this date may be missing or have incomplete start
-            dates.
+            Event tracking began on{' '}
+            <strong>
+              <time dateTime={EVENT_TRACKING_START}>
+                {formatIsoDate(EVENT_TRACKING_START)}
+              </time>
+            </strong>
+            . Events active before this date may be missing or have incomplete
+            start dates.
           </Text>
         </Alert>
 

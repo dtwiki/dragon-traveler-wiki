@@ -29,6 +29,7 @@ import {
 import { useMemo } from 'react';
 import { Link } from 'react-router';
 import { useRegionFiltered } from '@/hooks/use-region-filter';
+import { formatDateRange } from '@/utils/timestamps';
 
 const WEATHER_ICON_SIZE = 48;
 const STATUS_COLOR: Record<SeasonStatus, string> = {
@@ -131,7 +132,7 @@ function SeasonsTab({
                     </Text>
                   </Table.Td>
                   <Table.Td style={NO_WRAP}>
-                    {season.start_date} – {season.end_date}
+                    {formatDateRange(season.start_date, season.end_date)}
                   </Table.Td>
                   <Table.Td>
                     {scroll ? (

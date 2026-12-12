@@ -45,6 +45,7 @@ import {
 import StarUpgradeReferenceTable from '@/features/calculators/star-upgrade/components/StarUpgradeReferenceTable';
 import HeartTrialRateTable from '@/features/calculators/star-upgrade/components/HeartTrialRateTable';
 import { PAGE_WIDTH } from '@/constants/ui';
+import { formatDate } from '@/utils/timestamps';
 
 const HEART_TRIAL_QUALITY_OPTIONS = [
   'SSR EX',
@@ -134,11 +135,7 @@ export default function StarUpgradeCalculatorPage() {
     if (daysNeeded <= 0) return '';
     const date = new Date();
     date.setDate(date.getDate() + daysNeeded);
-    return date.toLocaleDateString('en-US', {
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric',
-    });
+    return formatDate(date);
   }, [daysNeeded]);
 
   const levelOptions = starLevels.map((level) => ({

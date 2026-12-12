@@ -124,7 +124,9 @@ export default function SiteUpdatesTab({
                         style={{ flex: 1, minWidth: 0 }}
                       >
                         <Text fw={600} size="sm">
-                          {formatIsoDate(entry.date)}
+                          <time dateTime={entry.date}>
+                            {formatIsoDate(entry.date)}
+                          </time>
                         </Text>
                         {entry.version && (
                           <Badge

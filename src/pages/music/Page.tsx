@@ -28,6 +28,7 @@ import {
 import { useMemo, useState } from 'react';
 import { IoSearch } from 'react-icons/io5';
 import { useRegionFiltered } from '@/hooks/use-region-filter';
+import { formatIsoDate } from '@/utils/timestamps';
 
 const COVER_SIZE = 96;
 
@@ -104,7 +105,10 @@ export default function MusicPage() {
                       <Group gap={4}>
                         {isUpcoming(track, today) && (
                           <Badge variant="light" color="blue" size="sm">
-                            Unlocks {track.release_date}
+                            Unlocks{' '}
+                            <time dateTime={track.release_date}>
+                              {formatIsoDate(track.release_date ?? '')}
+                            </time>
                           </Badge>
                         )}
                         <RegionBadges
