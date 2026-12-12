@@ -26,6 +26,7 @@ import { getPageSizeStorageKey, usePagination } from '@/hooks/use-pagination';
 import { LocaleContext } from '@/contexts/locale';
 import { changesPath, dataPath } from '@/utils/data-paths';
 import type { SupportedLocale } from '@/utils/data-paths';
+import { formatShortDate } from '@/utils/timestamps';
 import type { ChangesFile, FieldDiff } from '@/types/changes';
 import { useToggleSet } from './use-toggle-set';
 
@@ -46,8 +47,6 @@ interface DataEvent {
 const DATA_FILES: { file: string; label: string }[] = [
   { file: 'characters', label: 'Characters' },
   { file: 'artifacts', label: 'Artifacts' },
-  { file: 'tier-lists', label: 'Tier Lists' },
-  { file: 'teams', label: 'Teams' },
   { file: 'noble-phantasm', label: 'Noble Phantasms' },
   { file: 'relic', label: 'Relics' },
   { file: 'golden-alliances', label: 'Golden Alliances' },
@@ -112,8 +111,8 @@ const DATA_FILES: { file: string; label: string }[] = [
 ];
 
 // Categories keyed by `slug` in their changes file, with a separate `name` field
-// in their data file to resolve for display. Categories not listed here (teams,
-// tier-lists, codes, useful-links) are already keyed by their display identifier.
+// in their data file to resolve for display. Categories not listed here (codes,
+// useful-links) are already keyed by their display identifier.
 const SLUG_KEYED_FILES = new Set([
   'characters',
   'artifacts',
@@ -197,14 +196,6 @@ const EVENT_TYPE_LABEL: Record<DataEvent['eventType'], string> = {
   removed: 'Removed',
   readded: 'Re-added',
 };
-
-function formatShortDate(date: Date): string {
-  return date.toLocaleDateString('en-US', {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-  });
-}
 
 function formatEntityName(entityId: string): string {
   if (entityId.includes('__')) {
@@ -451,7 +442,7 @@ export default function DataHistoryTab() {
                       </Group>
                       <Group gap="xs">
                         <Text size="xs" c="dimmed">
-                          {formatShortDate(new Date(event.timestamp * 1000))}
+                          {formatShortDate(event.timestamp)}
                         </Text>
                         {hasFields && (
                           <Button
