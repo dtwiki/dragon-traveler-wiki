@@ -26,6 +26,15 @@
   animation: safeMediaLoading 1.4s ease-in-out infinite;
 }
 
+.dt-safe-media--missing {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--mantine-color-default-hover);
+  color: var(--mantine-color-dimmed);
+}
+
 @supports (-webkit-touch-callout: none) {
   @media (max-width: 48em) {
     input:not([type='checkbox']):not([type='radio']):not([type='range']):not(

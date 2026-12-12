@@ -10,6 +10,7 @@ import type { FactionSlug } from '@/types/faction';
 import type { Quality } from '@/types/quality';
 import type { ResourceCategory } from '@/features/wiki/resources/types';
 import { normalizeKey, normalizeQualityKey } from '@/utils/asset-utils';
+import { assetManifestPath } from '@/utils/asset-manifest';
 
 const rawBase: string =
   import.meta.env.VITE_ASSETS_BASE ?? import.meta.env.BASE_URL;
@@ -17,6 +18,16 @@ const BASE = rawBase.endsWith('/') ? rawBase : `${rawBase}/`;
 
 export function getAssetUrl(path: string): string {
   return `${BASE}${path.replace(/^\/+/, '')}`;
+}
+
+/**
+ * The manifest key of a URL built by these helpers. Without a separate asset
+ * base the site's own files share the base, so no URL is treated as an asset.
+ */
+export function getAssetManifestPath(src: string): string | undefined {
+  return import.meta.env.VITE_ASSETS_BASE
+    ? assetManifestPath(src, BASE)
+    : undefined;
 }
 
 export function getVersionedAssetUrl(
