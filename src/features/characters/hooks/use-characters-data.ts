@@ -6,6 +6,7 @@ import { useLocalePath, useLocaleChangesPath } from '@/hooks/use-locale-path';
 import { useDataFetch } from '@/hooks/use-data-fetch';
 import { changesPath, dataPath, DEFAULT_LOCALE } from '@/utils/data-paths';
 import { parseObjectArray, parseObjectRecord } from '@/utils/data-validation';
+import { withArrivedGlobalReleases } from '@/utils/region';
 
 export function useCharacters() {
   const { locale } = useContext(LocaleContext);
@@ -26,7 +27,9 @@ export function useCharacters() {
   );
 
   const data = useMemo(() => {
-    if (locale === DEFAULT_LOCALE) return localeResult.data;
+    if (locale === DEFAULT_LOCALE) {
+      return withArrivedGlobalReleases(localeResult.data);
+    }
 
     const localeBySlug = new Map(localeResult.data.map((c) => [c.slug, c]));
     const merged = [...localeResult.data];
@@ -35,7 +38,7 @@ export function useCharacters() {
         merged.push(enChar);
       }
     }
-    return merged;
+    return withArrivedGlobalReleases(merged);
   }, [locale, localeResult.data, enUSResult.data]);
 
   return {

@@ -9,6 +9,7 @@ import DataCorrectionButton from '@/components/tools/DataCorrectionButton';
 import ExportButton from '@/components/tools/ExportButton';
 import FactionTag from '@/components/ui/FactionTag';
 import RegionBadges from '@/components/ui/RegionBadges';
+import StatusBadge from '@/components/ui/StatusBadge';
 import { PAGE_WIDTH } from '@/constants/ui';
 import type { Boss, BossMode } from '@/features/wiki/bosses/types';
 import {
@@ -26,6 +27,7 @@ import { useRegionFiltered } from '@/hooks/use-region-filter';
 import RegionNote from '@/components/common/RegionNote';
 import { getLatestTimestamp } from '@/utils';
 import { matchesChips } from '@/utils/chip-filters';
+import { formatIsoDate } from '@/utils/timestamps';
 import {
   Badge,
   Container,
@@ -59,17 +61,15 @@ function BossCard({ boss }: { boss: Boss }) {
       reserveImageSpace
       metadata={
         <Group gap={4}>
-          {boss.upcoming && (
-            <Badge variant="light" color="blue" size="sm">
-              Upcoming
-            </Badge>
-          )}
+          {boss.upcoming && <StatusBadge status="upcoming" />}
           {isFactionSlug(boss.faction_slug) && (
             <FactionTag faction={boss.faction_slug} size="xs" />
           )}
           {lastRun && (
             <Badge variant="light" color="gray" size="sm">
-              {runs.length > 1 ? `Last run ${lastRun.start}` : lastRun.start}
+              {runs.length > 1
+                ? `Last run ${formatIsoDate(lastRun.start)}`
+                : formatIsoDate(lastRun.start)}
             </Badge>
           )}
           <RegionBadges

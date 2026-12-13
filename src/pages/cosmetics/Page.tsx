@@ -121,6 +121,10 @@ export default function CosmeticsPage() {
   const chatBubbles = useChatBubbles();
   const halos = useHalos();
   const stickers = useChatStickers();
+  const regionStickers = useMemo(
+    () => filterRegion(stickers.data),
+    [filterRegion, stickers.data],
+  );
   const wallpapers = useWallpapers();
   const lobbyThemes = useLobbyThemes();
   const stewardSkins = useStewardSkins();
@@ -366,7 +370,7 @@ export default function CosmeticsPage() {
 
           <Tabs.Panel value="stickers" pt="md">
             <ChatStickerTab
-              items={stickers.data}
+              items={regionStickers}
               loading={stickers.loading}
               error={stickers.error}
               onRetry={stickers.retry}
