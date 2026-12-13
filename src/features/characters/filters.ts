@@ -9,6 +9,7 @@ import type { Quality } from '@/types/quality';
 import { getCharacterIdentityKey } from './utils/character-route.ts';
 import { parseEffectRefs } from '../../utils/parse-effect-refs.ts';
 import { compareQualityThenName } from '../../utils/quality.ts';
+import { todayIsoDate } from '../../utils/timestamps.ts';
 
 export interface CharacterFilters {
   search: string;
@@ -55,12 +56,7 @@ export function filterCharacters(
   starLevelOrder?: string[],
 ): Character[] {
   const searchLower = filters.search.toLowerCase();
-  const now = new Date();
-  const currentDate = [
-    now.getFullYear(),
-    String(now.getMonth() + 1).padStart(2, '0'),
-    String(now.getDate()).padStart(2, '0'),
-  ].join('-');
+  const currentDate = todayIsoDate();
 
   return characters.filter((c) => {
     if (filters.search && !c.name.toLowerCase().includes(searchLower)) {

@@ -152,7 +152,7 @@ Fetched entity collections are checked at runtime for their expected top-level s
 
 ### TW/CN-only entries
 
-Entries with `is_global: false` exist only on the TW/CN server so far. The "Server content" setting (`contexts/region*.ts`, stored under `ui:regionMode`) lists them beside global ones by default, or hides them with "Global only". Data hooks always return every entry, so detail pages find TW/CN-only entries from direct links. Lists hide them through the shared helpers in `utils/region.ts` and `hooks/use-region-filter.ts`: `useFilteredPageData`, `useSecondaryTabList`, `useAdjacentItems` and `SearchDataProvider` apply the setting themselves; other lists and counts wrap their data in `useRegionFiltered`, and detail pages filter their related links with `filterRelatedByRegion`. Mark entries with `RegionBadges`, put `TwOnlyNotice` at the top of a detail page, and `RegionNote` above lists that can hold many TW/CN-only entries.
+Entries with `is_global: false` exist only on the TW/CN server so far. The "Server content" setting (`contexts/region*.ts`, stored under `ui:regionMode`) lists them beside global ones by default, or hides them with "Global only". Data hooks always return every entry, so detail pages find TW/CN-only entries from direct links. Lists hide them through the shared helpers in `utils/region.ts` and `hooks/use-region-filter.ts`: `useFilteredPageData`, `useSecondaryTabList`, `useAdjacentItems` and `SearchDataProvider` apply the setting themselves; other lists and counts wrap their data in `useRegionFiltered`. Detail pages that list related entries (a character's noble phantasms, a gear set's recommended characters) filter them with `filterRelatedByRegion`, which keeps every link on a TW/CN-only page. Mark entries with `RegionBadges`, put `TwOnlyNotice` at the top of a detail page, and `RegionNote` above lists that can hold many TW/CN-only entries.
 
 A TW/CN-only character whose `release_date` (its announced global release) is set is "Coming to Global": `getRegionStatus` classifies it, and `RegionBadges`, `TwOnlyBadge`, `TwOnlyNotice` and search results show the date when given `globalReleaseDate`. These entries stay `is_global: false` until the data repo flips them on that date, so "Global only" still hides them; pass `getGlobalReleaseDate` to `RegionNote` so the hidden-count note says how many are coming soon. Other files' `release_date` fields mean other things (such as a TW release or an unlock day), so only characters pass it.
 
@@ -266,7 +266,22 @@ Reference tables use **`DataTable`** (`components/ui/DataTable`), a Mantine `Tab
 - **`pinFirstColumn`** — up to tablet width, the first column stays in place while the rest scrolls. Use it when the first column names the row.
 - **`stackOnMobile`** — on phones each row becomes a card: the first cell is its title and every other `Table.Td` needs a `data-label` with its column name. Keep each cell's content in one element so the label and value line up. Use it for the widest tables, or tables whose last columns matter on a phone.
 
-A table that fits its card has no scroll container, so its sticky header sticks to the page natively; once it overflows, the header is moved with a transform as the page scrolls (`getStickyHeaderShift` in `utils/data-table.ts`).
+A table that fits its card has no scroll container, so its sticky header sticks to the page natively; once it overflows, the header is moved with a transform as the page scrolls (`getStickyHeaderShift` in `utils/data-table.ts`). An overflowing table's scroll container is a focusable `region` named by `scrollLabel` (or the table's `aria-label`); give list views a `scrollLabel`.
+
+Exceptions keep a plain Mantine `Table`:
+
+- Small fixed tables that always fit their card and never scroll (calculator summaries, Heart Trial rates, affection rewards, golden alliance bonuses).
+- The Oracle Scroll progression tables (`OracleScrollDetails`), which scroll vertically inside a fixed-height box with Mantine's own sticky header (`Table.ScrollContainer` with `mah`); `DataTable`'s sticky header follows the page, not an inner scroll box.
+
+### Dates
+
+Date helpers live in `utils/timestamps.ts`; don't format dates or work out "today" inline.
+
+- Data files hold calendar dates as `YYYY-MM-DD` strings (release, banner, event and season days). Compare them as strings against `todayIsoDate()`, the current UTC date, so every reader sees a release or season change at the same moment. Inside a component, call it while rendering rather than at module load, so a long-open tab doesn't keep a stale day; DTdle's `useTodayIsoDate` also refreshes across midnight.
+- Print calendar dates with `formatIsoDate`, ranges with `formatDateRange` and months with `formatIsoMonth`. These format in UTC so the printed day matches the data.
+- Unix timestamps (`last_updated`, community activity) use `formatShortDate`, `formatRelativeTime` or `formatExactDate` (full date and time, for tooltips and logs), in the viewer's timezone.
+- All helpers format with the shared en-US locale, since the UI copy is English whatever the game-data language.
+- An entry that arrives on a later date shows `UpcomingReleaseBadge` with a verb for the page ("Releases", "Unlocks"); dated schedules show `StatusBadge`.
 
 ## Tests
 

@@ -1,3 +1,4 @@
+import DataTable from '@/components/ui/DataTable';
 import RichText from '@/components/common/RichText';
 import SkillTagBadges from '@/components/common/SkillTagBadges';
 import ResourceBadge from '@/components/ui/ResourceBadge';
@@ -164,48 +165,46 @@ export default function TalentNodeDetails({
           )}
         </Stack>
       )}
-      <Table.ScrollContainer minWidth={280}>
-        <Table striped verticalSpacing="xs">
-          <Table.Thead>
-            <Table.Tr>
-              <Table.Th>Level</Table.Th>
-              {node.stats?.map((stat) => (
-                <Table.Th key={stat.stat}>{stat.stat}</Table.Th>
-              ))}
-              <Table.Th>Cost</Table.Th>
-            </Table.Tr>
-          </Table.Thead>
-          <Table.Tbody>
-            {levels.map((level) => (
-              <Table.Tr key={level}>
-                <Table.Td>{level}</Table.Td>
-                {node.stats?.map((stat) => (
-                  <Table.Td key={stat.stat} style={{ whiteSpace: 'nowrap' }}>
-                    {stat.values[level - 1] === undefined
-                      ? '—'
-                      : formatStatValue(stat, stat.values[level - 1])}
-                  </Table.Td>
-                ))}
-                <Table.Td>
-                  {/* At max-content a narrow table scrolls instead of cutting badges short. */}
-                  <Stack gap={4} align="flex-start" w="max-content">
-                    {node.costs
-                      ?.find((cost) => cost.level === level)
-                      ?.resources.map((resource) => (
-                        <ResourceBadge
-                          key={resource.resource_slug}
-                          slug={resource.resource_slug}
-                          quantity={resource.quantity}
-                          size="xs"
-                        />
-                      )) ?? '—'}
-                  </Stack>
-                </Table.Td>
-              </Table.Tr>
+      <DataTable minWidth={280} pinFirstColumn>
+        <Table.Thead>
+          <Table.Tr>
+            <Table.Th>Level</Table.Th>
+            {node.stats?.map((stat) => (
+              <Table.Th key={stat.stat}>{stat.stat}</Table.Th>
             ))}
-          </Table.Tbody>
-        </Table>
-      </Table.ScrollContainer>
+            <Table.Th>Cost</Table.Th>
+          </Table.Tr>
+        </Table.Thead>
+        <Table.Tbody>
+          {levels.map((level) => (
+            <Table.Tr key={level}>
+              <Table.Td>{level}</Table.Td>
+              {node.stats?.map((stat) => (
+                <Table.Td key={stat.stat} style={{ whiteSpace: 'nowrap' }}>
+                  {stat.values[level - 1] === undefined
+                    ? '—'
+                    : formatStatValue(stat, stat.values[level - 1])}
+                </Table.Td>
+              ))}
+              <Table.Td>
+                {/* At max-content a narrow table scrolls instead of cutting badges short. */}
+                <Stack gap={4} align="flex-start" w="max-content">
+                  {node.costs
+                    ?.find((cost) => cost.level === level)
+                    ?.resources.map((resource) => (
+                      <ResourceBadge
+                        key={resource.resource_slug}
+                        slug={resource.resource_slug}
+                        quantity={resource.quantity}
+                        size="xs"
+                      />
+                    )) ?? '—'}
+                </Stack>
+              </Table.Td>
+            </Table.Tr>
+          ))}
+        </Table.Tbody>
+      </DataTable>
     </Stack>
   );
 }

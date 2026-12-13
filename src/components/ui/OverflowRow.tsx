@@ -14,6 +14,9 @@ export function OverflowChip({ count, size }: OverflowChipProps) {
       size="sm"
       variant="light"
       color="gray"
+      // "+3" alone reads as "plus three"; say what the number counts.
+      role="img"
+      aria-label={`${count} more`}
       style={{
         width: size,
         height: size,

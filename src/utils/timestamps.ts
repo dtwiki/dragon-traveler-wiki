@@ -14,6 +14,15 @@ const MONTH_DAY: Intl.DateTimeFormatOptions = {
   day: 'numeric',
 };
 
+/**
+ * Today's date as YYYY-MM-DD in UTC. The data files' calendar dates (release,
+ * banner, event and season days) are compared as strings against this, so
+ * every reader sees the same day flip at the same moment.
+ */
+export function todayIsoDate(now: Date = new Date()): string {
+  return now.toISOString().slice(0, 10);
+}
+
 export function getLatestTimestamp(
   items: { last_updated?: number | null }[],
 ): number {
@@ -86,8 +95,17 @@ export function formatDateRange(startIso: string, endIso: string): string {
   return `${startLabel} – ${formatIsoDate(endIso)}`;
 }
 
-/** Formats a unix timestamp (seconds) as a full locale date+time string. */
+/** Formats a YYYY-MM month as "June 2026"; formatted in UTC so the month never shifts. */
+export function formatIsoMonth(month: string): string {
+  return new Date(`${month}-01T00:00:00Z`).toLocaleDateString(DATE_LOCALE, {
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+}
+
+/** Formats a unix timestamp (seconds) as a full date and time in the viewer's timezone. */
 export function formatExactDate(unixSeconds: number): string {
   if (!unixSeconds) return '';
-  return new Date(unixSeconds * 1000).toLocaleString();
+  return new Date(unixSeconds * 1000).toLocaleString(DATE_LOCALE);
 }

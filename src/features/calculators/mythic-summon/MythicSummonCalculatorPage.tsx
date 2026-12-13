@@ -1,3 +1,4 @@
+import DataTable from '@/components/ui/DataTable';
 import ListPageHeader from '@/components/layout/ListPageHeader';
 import MythicSummonReference from '@/features/calculators/mythic-summon/components/MythicSummonReference';
 import {
@@ -37,7 +38,6 @@ import {
   Divider,
   Group,
   NumberInput,
-  ScrollArea,
   SimpleGrid,
   Stack,
   Switch,
@@ -518,67 +518,70 @@ export default function MythicSummonCalculatorPage() {
                   label="Simulation result (1 run)"
                   labelPosition="center"
                 />
-                <ScrollArea>
-                  <Table withRowBorders={false} fz="sm" miw={380}>
-                    <Table.Thead>
-                      <Table.Tr>
-                        <Table.Th>Resource</Table.Th>
-                        <Table.Th ta="right">Expected</Table.Th>
-                        <Table.Th ta="right">Simulated</Table.Th>
-                        <Table.Th ta="right">Diff</Table.Th>
-                      </Table.Tr>
-                    </Table.Thead>
-                    <Table.Tbody>
-                      {[
-                        {
-                          slug: 'mythic_luminary_shard',
-                          expected: results.totalMythicShards,
-                          simulated: simResult.totalShards,
-                        },
-                        {
-                          slug: 'wishing_lily',
-                          expected: results.wishingLilies,
-                          simulated: simResult.wishingLilies,
-                        },
-                        {
-                          slug: '6_star_substitute_doll_fragment',
-                          expected: results.substituteDollFragments,
-                          simulated: simResult.substituteDolls,
-                        },
-                        {
-                          slug: 'diamond',
-                          expected: results.diamonds,
-                          simulated: simResult.diamonds,
-                        },
-                      ].map(({ slug, expected, simulated }) => {
-                        const diff = simulated - expected;
-                        return (
-                          <Table.Tr key={slug}>
-                            <Table.Td>
-                              <ResourceBadge slug={slug} size="xs" />
-                            </Table.Td>
-                            <Table.Td ta="right" c="dimmed">
-                              {expected.toFixed(1)}
-                            </Table.Td>
-                            <Table.Td ta="right">
-                              <strong>{simulated}</strong>
-                            </Table.Td>
-                            <Table.Td ta="right">
-                              <Badge
-                                size="sm"
-                                variant="light"
-                                color={diff >= 0 ? 'green' : 'red'}
-                              >
-                                {diff >= 0 ? '+' : ''}
-                                {diff.toFixed(1)}
-                              </Badge>
-                            </Table.Td>
-                          </Table.Tr>
-                        );
-                      })}
-                    </Table.Tbody>
-                  </Table>
-                </ScrollArea>
+                <DataTable
+                  minWidth={380}
+                  striped={false}
+                  withRowBorders={false}
+                  fz="sm"
+                >
+                  <Table.Thead>
+                    <Table.Tr>
+                      <Table.Th>Resource</Table.Th>
+                      <Table.Th ta="right">Expected</Table.Th>
+                      <Table.Th ta="right">Simulated</Table.Th>
+                      <Table.Th ta="right">Diff</Table.Th>
+                    </Table.Tr>
+                  </Table.Thead>
+                  <Table.Tbody>
+                    {[
+                      {
+                        slug: 'mythic_luminary_shard',
+                        expected: results.totalMythicShards,
+                        simulated: simResult.totalShards,
+                      },
+                      {
+                        slug: 'wishing_lily',
+                        expected: results.wishingLilies,
+                        simulated: simResult.wishingLilies,
+                      },
+                      {
+                        slug: '6_star_substitute_doll_fragment',
+                        expected: results.substituteDollFragments,
+                        simulated: simResult.substituteDolls,
+                      },
+                      {
+                        slug: 'diamond',
+                        expected: results.diamonds,
+                        simulated: simResult.diamonds,
+                      },
+                    ].map(({ slug, expected, simulated }) => {
+                      const diff = simulated - expected;
+                      return (
+                        <Table.Tr key={slug}>
+                          <Table.Td>
+                            <ResourceBadge slug={slug} size="xs" />
+                          </Table.Td>
+                          <Table.Td ta="right" c="dimmed">
+                            {expected.toFixed(1)}
+                          </Table.Td>
+                          <Table.Td ta="right">
+                            <strong>{simulated}</strong>
+                          </Table.Td>
+                          <Table.Td ta="right">
+                            <Badge
+                              size="sm"
+                              variant="light"
+                              color={diff >= 0 ? 'green' : 'red'}
+                            >
+                              {diff >= 0 ? '+' : ''}
+                              {diff.toFixed(1)}
+                            </Badge>
+                          </Table.Td>
+                        </Table.Tr>
+                      );
+                    })}
+                  </Table.Tbody>
+                </DataTable>
               </>
             )}
           </Stack>

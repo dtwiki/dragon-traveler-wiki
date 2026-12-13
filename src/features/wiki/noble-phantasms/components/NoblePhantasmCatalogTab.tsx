@@ -1,5 +1,6 @@
+import DataTable from '@/components/ui/DataTable';
 import RegionBadges from '@/components/ui/RegionBadges';
-import { Group, ScrollArea, SimpleGrid, Table, Text } from '@mantine/core';
+import { Group, SimpleGrid, Table, Text } from '@mantine/core';
 import { getNoblePhantasmIcon } from '@/assets';
 import EntitySummaryCard from '@/components/common/EntitySummaryCard';
 import EntityTableLinkCell from '@/components/common/EntityTableLinkCell';
@@ -11,7 +12,6 @@ import QualityIcon from '@/components/ui/QualityIcon';
 import SafeImage from '@/components/ui/SafeImage';
 import SortableTh from '@/components/ui/SortableTh';
 import RichText from '@/components/common/RichText';
-import { getMinWidthStyle } from '@/constants/styles';
 import { IMAGE_SIZE, CARD_GRID_COLS } from '@/constants/ui';
 import type { GradientPaletteAccents } from '@/contexts';
 import CharacterTag from '@/features/characters/components/CharacterTag';
@@ -159,118 +159,121 @@ export default function NoblePhantasmCatalogTab({
           </SimpleGrid>
         }
         tableContent={
-          <ScrollArea type="auto" scrollbarSize={6} offsetScrollbars>
-            <Table striped highlightOnHover style={getMinWidthStyle(800)}>
-              <Table.Thead>
-                <Table.Tr>
-                  <Table.Th>Icon</Table.Th>
-                  <SortableTh
-                    sortKey="name"
-                    sortCol={sortCol}
-                    sortDir={sortDir}
-                    onSort={handleSort}
-                  >
-                    Name
-                  </SortableTh>
-                  <SortableTh
-                    sortKey="character"
-                    sortCol={sortCol}
-                    sortDir={sortDir}
-                    onSort={handleSort}
-                  >
-                    Character
-                  </SortableTh>
-                  <SortableTh
-                    sortKey="rarity"
-                    sortCol={sortCol}
-                    sortDir={sortDir}
-                    onSort={handleSort}
-                  >
-                    Rarity
-                  </SortableTh>
-                  <SortableTh
-                    sortKey="effects"
-                    sortCol={sortCol}
-                    sortDir={sortDir}
-                    onSort={handleSort}
-                  >
-                    Effects
-                  </SortableTh>
-                  <SortableTh
-                    sortKey="skills"
-                    sortCol={sortCol}
-                    sortDir={sortDir}
-                    onSort={handleSort}
-                  >
-                    Skills
-                  </SortableTh>
-                </Table.Tr>
-              </Table.Thead>
-              <Table.Tbody>
-                {pageItems.map((item) => {
-                  const icon = getNoblePhantasmIcon(item.slug);
-                  return (
-                    <Table.Tr key={item.slug}>
-                      <Table.Td>
-                        {icon ? (
-                          <SafeImage
-                            src={icon}
-                            alt={item.name}
-                            w={IMAGE_SIZE.PORTRAIT_SM}
-                            h={IMAGE_SIZE.PORTRAIT_SM}
-                            fit="contain"
-                            radius="sm"
-                            loading="lazy"
+          <DataTable
+            scrollLabel="Noble phantasms"
+            minWidth={800}
+            highlightOnHover
+            stickyHeader
+          >
+            <Table.Thead>
+              <Table.Tr>
+                <Table.Th>Icon</Table.Th>
+                <SortableTh
+                  sortKey="name"
+                  sortCol={sortCol}
+                  sortDir={sortDir}
+                  onSort={handleSort}
+                >
+                  Name
+                </SortableTh>
+                <SortableTh
+                  sortKey="character"
+                  sortCol={sortCol}
+                  sortDir={sortDir}
+                  onSort={handleSort}
+                >
+                  Character
+                </SortableTh>
+                <SortableTh
+                  sortKey="rarity"
+                  sortCol={sortCol}
+                  sortDir={sortDir}
+                  onSort={handleSort}
+                >
+                  Rarity
+                </SortableTh>
+                <SortableTh
+                  sortKey="effects"
+                  sortCol={sortCol}
+                  sortDir={sortDir}
+                  onSort={handleSort}
+                >
+                  Effects
+                </SortableTh>
+                <SortableTh
+                  sortKey="skills"
+                  sortCol={sortCol}
+                  sortDir={sortDir}
+                  onSort={handleSort}
+                >
+                  Skills
+                </SortableTh>
+              </Table.Tr>
+            </Table.Thead>
+            <Table.Tbody>
+              {pageItems.map((item) => {
+                const icon = getNoblePhantasmIcon(item.slug);
+                return (
+                  <Table.Tr key={item.slug}>
+                    <Table.Td>
+                      {icon ? (
+                        <SafeImage
+                          src={icon}
+                          alt={item.name}
+                          w={IMAGE_SIZE.PORTRAIT_SM}
+                          h={IMAGE_SIZE.PORTRAIT_SM}
+                          fit="contain"
+                          radius="sm"
+                          loading="lazy"
+                        />
+                      ) : (
+                        <Text c="dimmed" size="sm">
+                          —
+                        </Text>
+                      )}
+                    </Table.Td>
+                    <EntityTableLinkCell
+                      to={`/noble-phantasms/${item.slug}`}
+                      accessory={
+                        item.is_global === false && (
+                          <RegionBadges
+                            isGlobal={false}
+                            machineTranslated={item.machine_translated}
                           />
-                        ) : (
-                          <Text c="dimmed" size="sm">
-                            —
-                          </Text>
-                        )}
-                      </Table.Td>
-                      <EntityTableLinkCell
-                        to={`/noble-phantasms/${item.slug}`}
-                        accessory={
-                          item.is_global === false && (
-                            <RegionBadges
-                              isGlobal={false}
-                              machineTranslated={item.machine_translated}
-                            />
-                          )
-                        }
-                      >
-                        {item.name}
-                      </EntityTableLinkCell>
-                      <Table.Td>
-                        {item.character_slug &&
-                        characterNames.has(item.character_slug) ? (
-                          <CharacterTag
-                            slug={item.character_slug}
-                            size="sm"
-                            color={accent.secondary}
-                            link={false}
-                          />
-                        ) : (
-                          <Text size="sm" c="dimmed">
-                            —
-                          </Text>
-                        )}
-                      </Table.Td>
-                      <Table.Td>
-                        <QualityIcon quality={item.quality} />
-                      </Table.Td>
-                      <Table.Td>
-                        <Text size="sm">{item.effects.length}</Text>
-                      </Table.Td>
-                      <Table.Td>
-                        <Text size="sm">{item.skills.length}</Text>
-                      </Table.Td>
-                    </Table.Tr>
-                  );
-                })}
-              </Table.Tbody>
-            </Table>
-          </ScrollArea>
+                        )
+                      }
+                    >
+                      {item.name}
+                    </EntityTableLinkCell>
+                    <Table.Td>
+                      {item.character_slug &&
+                      characterNames.has(item.character_slug) ? (
+                        <CharacterTag
+                          slug={item.character_slug}
+                          size="sm"
+                          color={accent.secondary}
+                          link={false}
+                        />
+                      ) : (
+                        <Text size="sm" c="dimmed">
+                          —
+                        </Text>
+                      )}
+                    </Table.Td>
+                    <Table.Td>
+                      <QualityIcon quality={item.quality} />
+                    </Table.Td>
+                    <Table.Td>
+                      <Text size="sm">{item.effects.length}</Text>
+                    </Table.Td>
+                    <Table.Td>
+                      <Text size="sm">{item.skills.length}</Text>
+                    </Table.Td>
+                  </Table.Tr>
+                );
+              })}
+            </Table.Tbody>
+          </DataTable>
         }
       />
     </ListPageShell>

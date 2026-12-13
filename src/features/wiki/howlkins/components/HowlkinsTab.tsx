@@ -1,13 +1,7 @@
+import DataTable from '@/components/ui/DataTable';
 import RegionBadges from '@/components/ui/RegionBadges';
 import { Link } from 'react-router';
-import {
-  Group,
-  ScrollArea,
-  SimpleGrid,
-  Stack,
-  Table,
-  Text,
-} from '@mantine/core';
+import { Group, SimpleGrid, Stack, Table, Text } from '@mantine/core';
 import SafeImage from '@/components/ui/SafeImage';
 import { getHowlkinIcon } from '@/assets';
 import type { ChipFilterGroup } from '@/components/common/EntityFilter';
@@ -21,7 +15,6 @@ import QualityIcon from '@/components/ui/QualityIcon';
 import HowlkinStats from '@/features/wiki/howlkins/components/HowlkinStats';
 import type { HowlkinFilters } from '@/features/wiki/howlkins/filters';
 import type { Howlkin } from '@/features/wiki/howlkins/types';
-import { getMinWidthStyle } from '@/constants/styles';
 import { IMAGE_SIZE, CARD_GRID_COLS } from '@/constants/ui';
 import type { ViewMode } from '@/hooks';
 import { useIsMobile } from '@/hooks';
@@ -200,94 +193,97 @@ export default function HowlkinsTab({
           </SimpleGrid>
         }
         tableContent={
-          <ScrollArea type="auto" scrollbarSize={6} offsetScrollbars>
-            <Table striped highlightOnHover style={getMinWidthStyle(800)}>
-              <Table.Thead>
-                <Table.Tr>
-                  <Table.Th>Icon</Table.Th>
-                  <SortableTh
-                    sortKey="name"
-                    sortCol={sortCol}
-                    sortDir={sortDir}
-                    onSort={onSort}
-                  >
-                    Name
-                  </SortableTh>
-                  <SortableTh
-                    sortKey="quality"
-                    sortCol={sortCol}
-                    sortDir={sortDir}
-                    onSort={onSort}
-                  >
-                    Quality
-                  </SortableTh>
-                  <Table.Th>Basic Stats</Table.Th>
-                  <Table.Th>Passive Effects</Table.Th>
-                </Table.Tr>
-              </Table.Thead>
-              <Table.Tbody>
-                {pageItems.map((howlkin) => {
-                  const iconSrc = getHowlkinIcon(howlkin.slug, howlkin.quality);
-                  const allianceSlug = howlkinToAlliance.get(howlkin.slug);
-                  return (
-                    <Table.Tr key={howlkin.slug}>
-                      <Table.Td>
-                        {iconSrc && (
-                          <SafeImage
-                            src={iconSrc}
-                            alt={howlkin.name}
-                            w={IMAGE_SIZE.PORTRAIT_SM}
-                            h={IMAGE_SIZE.PORTRAIT_SM}
-                            fit="contain"
-                            radius="sm"
-                          />
+          <DataTable
+            scrollLabel="Howlkins"
+            minWidth={800}
+            highlightOnHover
+            stickyHeader
+          >
+            <Table.Thead>
+              <Table.Tr>
+                <Table.Th>Icon</Table.Th>
+                <SortableTh
+                  sortKey="name"
+                  sortCol={sortCol}
+                  sortDir={sortDir}
+                  onSort={onSort}
+                >
+                  Name
+                </SortableTh>
+                <SortableTh
+                  sortKey="quality"
+                  sortCol={sortCol}
+                  sortDir={sortDir}
+                  onSort={onSort}
+                >
+                  Quality
+                </SortableTh>
+                <Table.Th>Basic Stats</Table.Th>
+                <Table.Th>Passive Effects</Table.Th>
+              </Table.Tr>
+            </Table.Thead>
+            <Table.Tbody>
+              {pageItems.map((howlkin) => {
+                const iconSrc = getHowlkinIcon(howlkin.slug, howlkin.quality);
+                const allianceSlug = howlkinToAlliance.get(howlkin.slug);
+                return (
+                  <Table.Tr key={howlkin.slug}>
+                    <Table.Td>
+                      {iconSrc && (
+                        <SafeImage
+                          src={iconSrc}
+                          alt={howlkin.name}
+                          w={IMAGE_SIZE.PORTRAIT_SM}
+                          h={IMAGE_SIZE.PORTRAIT_SM}
+                          fit="contain"
+                          radius="sm"
+                        />
+                      )}
+                    </Table.Td>
+                    <Table.Td>
+                      <Group gap="xs" wrap="nowrap">
+                        {allianceSlug ? (
+                          <Text
+                            component={Link}
+                            to={`/howlkins/${allianceSlug}`}
+                            fw={600}
+                            size="sm"
+                            className="dt-link-text"
+                            style={{ textDecoration: 'none' }}
+                          >
+                            {howlkin.name}
+                          </Text>
+                        ) : (
+                          <Text fw={600} size="sm">
+                            {howlkin.name}
+                          </Text>
                         )}
-                      </Table.Td>
-                      <Table.Td>
-                        <Group gap="xs" wrap="nowrap">
-                          {allianceSlug ? (
-                            <Text
-                              component={Link}
-                              to={`/howlkins/${allianceSlug}`}
-                              fw={600}
-                              size="sm"
-                              className="dt-link-text"
-                              style={{ textDecoration: 'none' }}
-                            >
-                              {howlkin.name}
-                            </Text>
-                          ) : (
-                            <Text fw={600} size="sm">
-                              {howlkin.name}
-                            </Text>
-                          )}
-                          <RegionBadges
-                            isGlobal={howlkin.is_global}
-                            machineTranslated={howlkin.machine_translated}
-                          />
-                        </Group>
-                      </Table.Td>
-                      <Table.Td>
-                        <QualityIcon quality={howlkin.quality} />
-                      </Table.Td>
-                      <Table.Td>
-                        <HowlkinStats stats={howlkin.basic_stats} />
-                      </Table.Td>
-                      <Table.Td>
-                        <Stack gap={2}>
-                          {(howlkin.passive_effects ?? []).map((e, i) => (
-                            <Text key={i} size="sm" c="dimmed">
-                              {e}
-                            </Text>
-                          ))}
-                        </Stack>
-                      </Table.Td>
-                    </Table.Tr>
-                  );
-                })}
-              </Table.Tbody>
-            </Table>
-          </ScrollArea>
+                        <RegionBadges
+                          isGlobal={howlkin.is_global}
+                          machineTranslated={howlkin.machine_translated}
+                        />
+                      </Group>
+                    </Table.Td>
+                    <Table.Td>
+                      <QualityIcon quality={howlkin.quality} />
+                    </Table.Td>
+                    <Table.Td>
+                      <HowlkinStats stats={howlkin.basic_stats} />
+                    </Table.Td>
+                    <Table.Td>
+                      <Stack gap={2}>
+                        {(howlkin.passive_effects ?? []).map((e, i) => (
+                          <Text key={i} size="sm" c="dimmed">
+                            {e}
+                          </Text>
+                        ))}
+                      </Stack>
+                    </Table.Td>
+                  </Table.Tr>
+                );
+              })}
+            </Table.Tbody>
+          </DataTable>
         }
       />
     </ListPageShell>

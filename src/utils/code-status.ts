@@ -9,7 +9,3 @@ export function isCodeActive(code: MaybeCodeStatus): boolean {
 export function isCodeExpired(code: MaybeCodeStatus): boolean {
   return !isCodeActive(code);
 }
-
-export function getActiveCodeCount(codes: Code[]): number {
-  return codes.filter(isCodeActive).length;
-}

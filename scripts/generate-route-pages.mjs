@@ -487,22 +487,23 @@ const COMMUNITY_REQUEST_TIMEOUT_MS = 15_000;
 const COMMUNITY_PATH_SEGMENT = /^[a-z0-9_-]+$/i;
 
 /**
- * Every published item of a community collection, or null when the API can't
+ * Every entry of a paginated community API list, or null when the API can't
  * be read. A build must not fail because the community API is down: those
- * pages then fall back to 404.html until the next build.
+ * pages then fall back to 404.html until the next build. `noun` names the
+ * entries in warnings.
  */
-export async function fetchCommunityItems(
+async function fetchCommunityList(
   apiBase,
   collection,
-  { fetchImpl = fetch, warn = console.warn } = {},
+  { query = {}, noun, fetchImpl = fetch, warn = console.warn },
 ) {
-  const items = [];
+  const entries = [];
   let cursor = null;
   try {
     for (let page = 0; page < COMMUNITY_MAX_PAGES; page += 1) {
       const params = new URLSearchParams({
         limit: String(COMMUNITY_PAGE_SIZE),
-        sort: 'new',
+        ...query,
       });
       if (cursor) params.set('cursor', cursor);
       const url = `${apiBase.replace(/\/$/, '')}/v1/${collection}?${params}`;
@@ -514,20 +515,40 @@ export async function fetchCommunityItems(
       if (!Array.isArray(body?.items)) {
         throw new Error(`Unexpected response shape from ${url}`);
       }
-      items.push(...body.items);
+      entries.push(...body.items);
       cursor = body.nextCursor;
-      if (!cursor) return items;
+      if (!cursor) return entries;
     }
     warn(
-      `Community ${collection}: stopped after ${COMMUNITY_MAX_PAGES} pages; later items are not prerendered.`,
+      `Community ${collection}: stopped after ${COMMUNITY_MAX_PAGES} pages; later ${noun} are not prerendered.`,
     );
-    return items;
+    return entries;
   } catch (error) {
     warn(
-      `Community ${collection}: could not fetch published items, so their pages are not prerendered (${error instanceof Error ? error.message : error}).`,
+      `Community ${collection}: could not fetch ${noun}, so their pages are not prerendered (${error instanceof Error ? error.message : error}).`,
     );
     return null;
   }
+}
+
+/** Every published item of a community collection (teams, tier lists). */
+export function fetchCommunityItems(apiBase, collection, options = {}) {
+  return fetchCommunityList(apiBase, collection, {
+    ...options,
+    query: { sort: 'new' },
+    noun: 'published items',
+  });
+}
+
+/**
+ * Every public profile from `GET /v1/users`, which pages by user id and
+ * takes no sort.
+ */
+export function fetchCommunityUsers(apiBase, options = {}) {
+  return fetchCommunityList(apiBase, 'users', {
+    ...options,
+    noun: 'public profiles',
+  });
 }
 
 function getTierListLeadCharacter(payload) {
@@ -640,7 +661,7 @@ export async function writeRoutePages() {
     ? await Promise.all([
         fetchCommunityItems(communityApiBase, 'teams'),
         fetchCommunityItems(communityApiBase, 'tier-lists'),
-        fetchCommunityItems(communityApiBase, 'users'),
+        fetchCommunityUsers(communityApiBase),
       ])
     : [null, null, null];
   if (!communityApiBase) {

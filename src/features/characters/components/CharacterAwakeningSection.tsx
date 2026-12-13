@@ -1,3 +1,4 @@
+import DataTable from '@/components/ui/DataTable';
 import DataFetchError from '@/components/ui/DataFetchError';
 import ResourceBadge from '@/components/ui/ResourceBadge';
 import CollapsibleSectionCard from '@/components/ui/CollapsibleSectionCard';
@@ -79,29 +80,27 @@ export default function CharacterAwakeningSection({
   return (
     <SectionShell>
       <Stack gap="md">
-        <Table.ScrollContainer minWidth={420}>
-          <Table verticalSpacing="xs">
-            <Table.Thead>
-              <Table.Tr>
-                <Table.Th w={120}>Step</Table.Th>
-                <Table.Th>Quest</Table.Th>
-                <Table.Th w={100}>Target</Table.Th>
-              </Table.Tr>
-            </Table.Thead>
-            <Table.Tbody>
-              {awakening.prerequisite && (
-                <QuestRow label="Prerequisite" quest={awakening.prerequisite} />
-              )}
-              {awakening.quests.map((quest, index) => (
-                <QuestRow
-                  key={`${quest.name}-${index}`}
-                  label={`Quest ${index + 1}`}
-                  quest={quest}
-                />
-              ))}
-            </Table.Tbody>
-          </Table>
-        </Table.ScrollContainer>
+        <DataTable minWidth={420} striped={false} pinFirstColumn>
+          <Table.Thead>
+            <Table.Tr>
+              <Table.Th w={120}>Step</Table.Th>
+              <Table.Th>Quest</Table.Th>
+              <Table.Th w={100}>Target</Table.Th>
+            </Table.Tr>
+          </Table.Thead>
+          <Table.Tbody>
+            {awakening.prerequisite && (
+              <QuestRow label="Prerequisite" quest={awakening.prerequisite} />
+            )}
+            {awakening.quests.map((quest, index) => (
+              <QuestRow
+                key={`${quest.name}-${index}`}
+                label={`Quest ${index + 1}`}
+                quest={quest}
+              />
+            ))}
+          </Table.Tbody>
+        </DataTable>
         <Group gap="xl" align="flex-start">
           <Stack gap={4}>
             <Text size="sm" fw={600}>

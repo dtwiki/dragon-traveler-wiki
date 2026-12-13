@@ -1,3 +1,4 @@
+import DataTable from '@/components/ui/DataTable';
 import ChangeHistory from '@/components/common/ChangeHistory';
 import DetailPageHero from '@/components/common/DetailPageHero';
 import DetailPageNavigation from '@/components/common/DetailPageNavigation';
@@ -114,62 +115,60 @@ function StageTable({
   storyStages: StoryStages;
 }) {
   return (
-    <Table.ScrollContainer minWidth={640}>
-      <Table striped verticalSpacing="xs">
-        <Table.Thead>
-          <Table.Tr>
-            <Table.Th>Stage</Table.Th>
-            <Table.Th>Required power</Table.Th>
-            <Table.Th>Enemy power</Table.Th>
-            <Table.Th>Story</Table.Th>
-            <Table.Th>Rewards</Table.Th>
-          </Table.Tr>
-        </Table.Thead>
-        <Table.Tbody>
-          {chapter.stages.map((stage) => (
-            <Table.Tr key={stage.stage}>
-              <Table.Td style={NO_WRAP}>
-                <Stack gap={0}>
-                  <Text size="sm" fw={600}>
-                    {stageLabel(chapter.chapter, stage.stage)}
+    <DataTable minWidth={640} stickyHeader pinFirstColumn>
+      <Table.Thead>
+        <Table.Tr>
+          <Table.Th>Stage</Table.Th>
+          <Table.Th>Required power</Table.Th>
+          <Table.Th>Enemy power</Table.Th>
+          <Table.Th>Story</Table.Th>
+          <Table.Th>Rewards</Table.Th>
+        </Table.Tr>
+      </Table.Thead>
+      <Table.Tbody>
+        {chapter.stages.map((stage) => (
+          <Table.Tr key={stage.stage}>
+            <Table.Td style={NO_WRAP}>
+              <Stack gap={0}>
+                <Text size="sm" fw={600}>
+                  {stageLabel(chapter.chapter, stage.stage)}
+                </Text>
+                {stage.server_day !== undefined && (
+                  <Text size="xs" c="dimmed">
+                    Server day {stage.server_day}
                   </Text>
-                  {stage.server_day !== undefined && (
-                    <Text size="xs" c="dimmed">
-                      Server day {stage.server_day}
-                    </Text>
-                  )}
-                </Stack>
-              </Table.Td>
-              <Table.Td>{stage.required_power.toLocaleString()}</Table.Td>
-              <Table.Td style={NO_WRAP}>
-                <Stack gap={0}>
-                  {stage.teams.map((team, index) => (
-                    <Text key={index} size="sm">
-                      {stage.teams.length > 1 ? `Team ${index + 1}: ` : ''}
-                      {team.power.toLocaleString()}
-                    </Text>
-                  ))}
-                </Stack>
-              </Table.Td>
-              <Table.Td>
-                <StoryLink slug={stage.story} storyStages={storyStages} />
-              </Table.Td>
-              <Table.Td>
-                <Group gap={4}>
-                  {stage.rewards.map((reward) => (
-                    <ResourceBadge
-                      key={reward.resource_slug}
-                      slug={reward.resource_slug}
-                      quantity={reward.quantity}
-                    />
-                  ))}
-                </Group>
-              </Table.Td>
-            </Table.Tr>
-          ))}
-        </Table.Tbody>
-      </Table>
-    </Table.ScrollContainer>
+                )}
+              </Stack>
+            </Table.Td>
+            <Table.Td>{stage.required_power.toLocaleString()}</Table.Td>
+            <Table.Td style={NO_WRAP}>
+              <Stack gap={0}>
+                {stage.teams.map((team, index) => (
+                  <Text key={index} size="sm">
+                    {stage.teams.length > 1 ? `Team ${index + 1}: ` : ''}
+                    {team.power.toLocaleString()}
+                  </Text>
+                ))}
+              </Stack>
+            </Table.Td>
+            <Table.Td>
+              <StoryLink slug={stage.story} storyStages={storyStages} />
+            </Table.Td>
+            <Table.Td>
+              <Group gap={4}>
+                {stage.rewards.map((reward) => (
+                  <ResourceBadge
+                    key={reward.resource_slug}
+                    slug={reward.resource_slug}
+                    quantity={reward.quantity}
+                  />
+                ))}
+              </Group>
+            </Table.Td>
+          </Table.Tr>
+        ))}
+      </Table.Tbody>
+    </DataTable>
   );
 }
 
@@ -187,46 +186,44 @@ function IdleRewardsTable({ rewards }: { rewards: IdleRewards }) {
         </Group>
       )}
       {rewards.drops.length > 0 && (
-        <Table.ScrollContainer minWidth={420}>
-          <Table striped verticalSpacing="xs">
-            <Table.Thead>
-              <Table.Tr>
-                <Table.Th>Drop</Table.Th>
-                <Table.Th>Rate</Table.Th>
+        <DataTable minWidth={420} pinFirstColumn>
+          <Table.Thead>
+            <Table.Tr>
+              <Table.Th>Drop</Table.Th>
+              <Table.Th>Rate</Table.Th>
+            </Table.Tr>
+          </Table.Thead>
+          <Table.Tbody>
+            {rewards.drops.map((drop, index) => (
+              <Table.Tr key={index}>
+                <Table.Td>
+                  {drop.gear_quality ? (
+                    <Group gap={6} wrap="nowrap">
+                      {isQuality(drop.gear_quality) && (
+                        <QualityIcon quality={drop.gear_quality} size={18} />
+                      )}
+                      <Anchor component={Link} to="/gear" size="sm">
+                        {gearDropLabel(drop)}
+                      </Anchor>
+                    </Group>
+                  ) : (
+                    <Group gap={4}>
+                      {drop.items?.map((item) => (
+                        <ResourceBadge
+                          key={item.resource_slug}
+                          slug={item.resource_slug}
+                        />
+                      ))}
+                    </Group>
+                  )}
+                </Table.Td>
+                <Table.Td style={NO_WRAP}>
+                  {formatRange(drop.min_rate, drop.max_rate)}
+                </Table.Td>
               </Table.Tr>
-            </Table.Thead>
-            <Table.Tbody>
-              {rewards.drops.map((drop, index) => (
-                <Table.Tr key={index}>
-                  <Table.Td>
-                    {drop.gear_quality ? (
-                      <Group gap={6} wrap="nowrap">
-                        {isQuality(drop.gear_quality) && (
-                          <QualityIcon quality={drop.gear_quality} size={18} />
-                        )}
-                        <Anchor component={Link} to="/gear" size="sm">
-                          {gearDropLabel(drop)}
-                        </Anchor>
-                      </Group>
-                    ) : (
-                      <Group gap={4}>
-                        {drop.items?.map((item) => (
-                          <ResourceBadge
-                            key={item.resource_slug}
-                            slug={item.resource_slug}
-                          />
-                        ))}
-                      </Group>
-                    )}
-                  </Table.Td>
-                  <Table.Td style={NO_WRAP}>
-                    {formatRange(drop.min_rate, drop.max_rate)}
-                  </Table.Td>
-                </Table.Tr>
-              ))}
-            </Table.Tbody>
-          </Table>
-        </Table.ScrollContainer>
+            ))}
+          </Table.Tbody>
+        </DataTable>
       )}
     </Stack>
   );

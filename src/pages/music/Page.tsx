@@ -7,6 +7,7 @@ import DataCorrectionButton from '@/components/tools/DataCorrectionButton';
 import ExportButton from '@/components/tools/ExportButton';
 import RegionBadges from '@/components/ui/RegionBadges';
 import SafeImage from '@/components/ui/SafeImage';
+import UpcomingReleaseBadge from '@/components/ui/UpcomingReleaseBadge';
 import { StaticSurface } from '@/components/ui/Surface';
 import { PAGE_WIDTH } from '@/constants/ui';
 import { isUpcoming } from '@/features/wiki/cosmetics/utils';
@@ -17,17 +18,10 @@ import {
 } from '@/features/wiki/music/utils';
 import { useSearchParamText } from '@/hooks/use-search-param-filter';
 import { getLatestTimestamp } from '@/utils';
-import {
-  Badge,
-  Container,
-  Group,
-  SimpleGrid,
-  Stack,
-  Text,
-} from '@mantine/core';
+import { Container, Group, SimpleGrid, Stack, Text } from '@mantine/core';
 import { useMemo, useState } from 'react';
 import { useRegionFiltered } from '@/hooks/use-region-filter';
-import { formatIsoDate } from '@/utils/timestamps';
+import { todayIsoDate } from '@/utils/timestamps';
 
 const COVER_SIZE = 96;
 
@@ -36,7 +30,7 @@ export default function MusicPage() {
   const tracks = useRegionFiltered(allTracks);
   const [search, setSearch] = useState('');
   useSearchParamText(setSearch);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayIsoDate();
 
   const filtered = useMemo(
     () => tracks.filter((track) => matchesMusicSearch(track, search)),
@@ -100,13 +94,11 @@ export default function MusicPage() {
                         </Text>
                       )}
                       <Group gap={4}>
-                        {isUpcoming(track, today) && (
-                          <Badge variant="light" color="blue" size="sm">
-                            Unlocks{' '}
-                            <time dateTime={track.release_date}>
-                              {formatIsoDate(track.release_date ?? '')}
-                            </time>
-                          </Badge>
+                        {track.release_date && isUpcoming(track, today) && (
+                          <UpcomingReleaseBadge
+                            label="Unlocks"
+                            date={track.release_date}
+                          />
                         )}
                         <RegionBadges
                           isGlobal={track.is_global}

@@ -4,7 +4,6 @@ import {
   addDaysIso,
   getEligibleCharacters,
   getTodayAnswerSlug,
-  getTodayIsoDate,
 } from '../../src/features/dtdle/utils/daily-answer.ts';
 
 test('getEligibleCharacters excludes N and C quality characters', () => {
@@ -25,10 +24,6 @@ test('addDaysIso adds and subtracts across month/year boundaries in UTC', () => 
   assert.equal(addDaysIso('2026-03-01', -1), '2026-02-28');
   assert.equal(addDaysIso('2026-12-31', 1), '2027-01-01');
   assert.equal(addDaysIso('2026-06-15', 0), '2026-06-15');
-});
-
-test('getTodayIsoDate returns a YYYY-MM-DD string', () => {
-  assert.match(getTodayIsoDate(), /^\d{4}-\d{2}-\d{2}$/);
 });
 
 test('getTodayAnswerSlug is deterministic for the same date and roster', () => {

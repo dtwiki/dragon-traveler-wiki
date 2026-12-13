@@ -1,4 +1,4 @@
-export const SETTINGS_EXPORT_VERSION = 1;
+const SETTINGS_EXPORT_VERSION = 1;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value);

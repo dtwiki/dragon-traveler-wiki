@@ -1,3 +1,4 @@
+import DataTable from '@/components/ui/DataTable';
 import RegionBadges from '@/components/ui/RegionBadges';
 import ExpandableText from '@/components/ui/ExpandableText';
 import SafeImage from '@/components/ui/SafeImage';
@@ -12,7 +13,6 @@ import ListPageShell from '@/components/layout/ListPageShell';
 import { ViewModeLoading } from '@/components/layout/PageLoadingSkeleton';
 import SortableTh from '@/components/ui/SortableTh';
 import { IMAGE_SIZE, CARD_GRID_COLS } from '@/constants/ui';
-import { getMinWidthStyle } from '@/constants/styles';
 import QualityIcon from '@/components/ui/QualityIcon';
 import GearTypeTag from '@/features/wiki/gear/components/GearTypeTag';
 import type { Gear, GearSet } from '@/features/wiki/gear/types';
@@ -21,14 +21,7 @@ import { getGearSetName, getGearSetPath } from '@/features/wiki/gear/utils';
 import type { ViewMode } from '@/hooks';
 import type { StatusEffect } from '@/features/wiki/status-effects/types';
 
-import {
-  Badge,
-  Group,
-  ScrollArea,
-  SimpleGrid,
-  Table,
-  Text,
-} from '@mantine/core';
+import { Badge, Group, SimpleGrid, Table, Text } from '@mantine/core';
 import { useGradientAccent } from '@/hooks';
 
 interface GearTabProps {
@@ -201,118 +194,121 @@ export default function GearTab({
           </SimpleGrid>
         }
         tableContent={
-          <ScrollArea type="auto" scrollbarSize={6} offsetScrollbars>
-            <Table striped highlightOnHover style={getMinWidthStyle(800)}>
-              <Table.Thead>
-                <Table.Tr>
-                  <Table.Th>Icon</Table.Th>
-                  <SortableTh
-                    sortKey="name"
-                    sortCol={sortCol}
-                    sortDir={sortDir}
-                    onSort={onSort}
-                  >
-                    Name
-                  </SortableTh>
-                  <SortableTh
-                    sortKey="type"
-                    sortCol={sortCol}
-                    sortDir={sortDir}
-                    onSort={onSort}
-                  >
-                    Type
-                  </SortableTh>
-                  <SortableTh
-                    sortKey="set"
-                    sortCol={sortCol}
-                    sortDir={sortDir}
-                    onSort={onSort}
-                  >
-                    Set
-                  </SortableTh>
-                  <SortableTh
-                    sortKey="rarity"
-                    sortCol={sortCol}
-                    sortDir={sortDir}
-                    onSort={onSort}
-                  >
-                    Rarity
-                  </SortableTh>
-                  <Table.Th>Set Bonus</Table.Th>
-                </Table.Tr>
-              </Table.Thead>
-              <Table.Tbody>
-                {pageItems.map((item) => {
-                  const setData = item.set
-                    ? gearSetBySlug.get(item.set)
-                    : undefined;
-                  const setBonus = setData?.set_bonus ?? item.set_bonus;
-                  const iconSrc = getGearIcon(item.type, item.slug);
-                  return (
-                    <Table.Tr key={item.slug}>
-                      <Table.Td>
-                        {iconSrc && (
-                          <SafeImage
-                            src={iconSrc}
-                            alt={item.name}
-                            w={IMAGE_SIZE.PORTRAIT_SM}
-                            h={IMAGE_SIZE.PORTRAIT_SM}
-                            fit="contain"
-                            loading="lazy"
+          <DataTable
+            scrollLabel="Gear"
+            minWidth={800}
+            highlightOnHover
+            stickyHeader
+          >
+            <Table.Thead>
+              <Table.Tr>
+                <Table.Th>Icon</Table.Th>
+                <SortableTh
+                  sortKey="name"
+                  sortCol={sortCol}
+                  sortDir={sortDir}
+                  onSort={onSort}
+                >
+                  Name
+                </SortableTh>
+                <SortableTh
+                  sortKey="type"
+                  sortCol={sortCol}
+                  sortDir={sortDir}
+                  onSort={onSort}
+                >
+                  Type
+                </SortableTh>
+                <SortableTh
+                  sortKey="set"
+                  sortCol={sortCol}
+                  sortDir={sortDir}
+                  onSort={onSort}
+                >
+                  Set
+                </SortableTh>
+                <SortableTh
+                  sortKey="rarity"
+                  sortCol={sortCol}
+                  sortDir={sortDir}
+                  onSort={onSort}
+                >
+                  Rarity
+                </SortableTh>
+                <Table.Th>Set Bonus</Table.Th>
+              </Table.Tr>
+            </Table.Thead>
+            <Table.Tbody>
+              {pageItems.map((item) => {
+                const setData = item.set
+                  ? gearSetBySlug.get(item.set)
+                  : undefined;
+                const setBonus = setData?.set_bonus ?? item.set_bonus;
+                const iconSrc = getGearIcon(item.type, item.slug);
+                return (
+                  <Table.Tr key={item.slug}>
+                    <Table.Td>
+                      {iconSrc && (
+                        <SafeImage
+                          src={iconSrc}
+                          alt={item.name}
+                          w={IMAGE_SIZE.PORTRAIT_SM}
+                          h={IMAGE_SIZE.PORTRAIT_SM}
+                          fit="contain"
+                          loading="lazy"
+                        />
+                      )}
+                    </Table.Td>
+                    <EntityTableLinkCell
+                      to={getGearSetPath(item)}
+                      accessory={
+                        item.is_global === false && (
+                          <RegionBadges
+                            isGlobal={false}
+                            machineTranslated={item.machine_translated}
                           />
-                        )}
-                      </Table.Td>
-                      <EntityTableLinkCell
-                        to={getGearSetPath(item)}
-                        accessory={
-                          item.is_global === false && (
-                            <RegionBadges
-                              isGlobal={false}
-                              machineTranslated={item.machine_translated}
+                        )
+                      }
+                    >
+                      {item.name}
+                    </EntityTableLinkCell>
+                    <Table.Td>
+                      <GearTypeTag type={item.type} />
+                    </Table.Td>
+                    <Table.Td>
+                      {item.set && (
+                        <Badge
+                          variant="light"
+                          size="sm"
+                          color={accent.secondary}
+                        >
+                          {getGearSetName(item, gearSetBySlug)}
+                        </Badge>
+                      )}
+                    </Table.Td>
+                    <Table.Td>
+                      {item.quality && <QualityIcon quality={item.quality} />}
+                    </Table.Td>
+                    <Table.Td>
+                      <Text size="sm" c="dimmed">
+                        {setBonus && setBonus.quantity > 0 ? (
+                          <>
+                            {setBonus.quantity}-piece:{' '}
+                            <RichText
+                              text={setBonus.description}
+                              statusEffects={statusEffects}
                             />
-                          )
-                        }
-                      >
-                        {item.name}
-                      </EntityTableLinkCell>
-                      <Table.Td>
-                        <GearTypeTag type={item.type} />
-                      </Table.Td>
-                      <Table.Td>
-                        {item.set && (
-                          <Badge
-                            variant="light"
-                            size="sm"
-                            color={accent.secondary}
-                          >
-                            {getGearSetName(item, gearSetBySlug)}
-                          </Badge>
+                          </>
+                        ) : (
+                          '—'
                         )}
-                      </Table.Td>
-                      <Table.Td>
-                        {item.quality && <QualityIcon quality={item.quality} />}
-                      </Table.Td>
-                      <Table.Td>
-                        <Text size="sm" c="dimmed">
-                          {setBonus && setBonus.quantity > 0 ? (
-                            <>
-                              {setBonus.quantity}-piece:{' '}
-                              <RichText
-                                text={setBonus.description}
-                                statusEffects={statusEffects}
-                              />
-                            </>
-                          ) : (
-                            '—'
-                          )}
-                        </Text>
-                      </Table.Td>
-                    </Table.Tr>
-                  );
-                })}
-              </Table.Tbody>
-            </Table>
-          </ScrollArea>
+                      </Text>
+                    </Table.Td>
+                  </Table.Tr>
+                );
+              })}
+            </Table.Tbody>
+          </DataTable>
         }
       />
     </ListPageShell>

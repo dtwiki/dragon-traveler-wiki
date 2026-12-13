@@ -16,7 +16,7 @@ const rawBase: string =
   import.meta.env.VITE_ASSETS_BASE ?? import.meta.env.BASE_URL;
 const BASE = rawBase.endsWith('/') ? rawBase : `${rawBase}/`;
 
-export function getAssetUrl(path: string): string {
+function getAssetUrl(path: string): string {
   return `${BASE}${path.replace(/^\/+/, '')}`;
 }
 

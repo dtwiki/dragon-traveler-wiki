@@ -30,7 +30,7 @@ The defaults in `.env.local` expect [dragon-traveler-data](https://github.com/dt
 
 ## Architecture
 
-`src/features/` holds self-contained feature modules and `src/pages/` holds route components. Shared components, hooks, contexts, and constants live in their matching `src/` folders, and routes are cataloged in `src/constants/route-meta.ts`. Public teams and tier lists are served by the Worker in `community-api/`.
+`src/features/` holds self-contained feature modules and `src/pages/` holds route components. Shared components, hooks, contexts, and constants live in their matching `src/` folders, and routes are cataloged in `src/constants/route-meta.ts`. Public teams, tier lists and community profiles are served by the Worker in `community-api/`; the build prerenders a page for each published team and tier list and for each profile listed by `GET /v1/users`.
 
 See [Development](docs/development.md#architecture) for the source layout, routes, and conventions.
 

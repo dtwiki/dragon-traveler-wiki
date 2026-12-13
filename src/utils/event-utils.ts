@@ -1,4 +1,5 @@
 import type { GameEvent } from '@/features/wiki/events/types';
+import { todayIsoDate } from './timestamps';
 
 const EVENT_TYPE_COLOR: Record<string, string> = {
   Release: 'blue',
@@ -8,7 +9,7 @@ const EVENT_TYPE_COLOR: Record<string, string> = {
 };
 
 export function isGameEventActive(event: GameEvent): boolean {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayIsoDate();
   if (event.start_date && event.start_date > today) return false;
   if (event.end_date === null) return true;
   return event.end_date >= today;
