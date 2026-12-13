@@ -24,6 +24,7 @@ function QualityIcon({
     <SafeImage
       src={src}
       alt={quality}
+      className="dt-quality-icon"
       h={size}
       w="auto"
       fit="contain"

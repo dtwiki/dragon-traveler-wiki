@@ -91,6 +91,10 @@ export default function SiteUpdatesTab({
 
       {!loading && !error && changelog.length > 0 && (
         <>
+          <Text size="sm" c="dimmed">
+            {changelog.length.toLocaleString()} update
+            {changelog.length !== 1 ? 's' : ''}
+          </Text>
           <Timeline active={-1} bulletSize={28} lineWidth={2}>
             {paginatedChangelog.map((entry, entryIndex) => {
               const entryId = offset + entryIndex;
@@ -124,7 +128,9 @@ export default function SiteUpdatesTab({
                         style={{ flex: 1, minWidth: 0 }}
                       >
                         <Text fw={600} size="sm">
-                          {formatIsoDate(entry.date)}
+                          <time dateTime={entry.date}>
+                            {formatIsoDate(entry.date)}
+                          </time>
                         </Text>
                         {entry.version && (
                           <Badge

@@ -4,6 +4,8 @@ export { default as ClassTag } from './ui/ClassTag';
 export { default as CollapsibleSectionCard } from './ui/CollapsibleSectionCard';
 export { default as ConfirmActionModal } from './ui/ConfirmActionModal';
 export { default as DataFetchError } from './ui/DataFetchError';
+export { default as DataTable } from './ui/DataTable';
+export type { DataTableProps } from './ui/DataTable';
 export { default as EmptyState } from './ui/EmptyState';
 export { default as EntityNotFound } from './ui/EntityNotFound';
 export { default as ErrorBoundary } from './ui/ErrorBoundary';

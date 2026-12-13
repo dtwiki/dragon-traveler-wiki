@@ -14,6 +14,8 @@
    once at :root, so it cannot follow the color scheme here. */
 :root[data-mantine-color-scheme='light'] {
   --mantine-color-dimmed: var(--mantine-color-gray-7);
+  /* Gray outline badges and buttons are 3.3:1 at shade 6 on white. */
+  --mantine-color-gray-outline: var(--mantine-color-gray-7);
   --dt-rich-number: var(--mantine-color-blue-9);
   --dt-rich-percent: var(--dt-text-orange);
   --dt-rich-range: var(--dt-text-green);

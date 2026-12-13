@@ -1,13 +1,7 @@
+import DataTable from '@/components/ui/DataTable';
 import RegionBadges from '@/components/ui/RegionBadges';
 import { Link } from 'react-router';
-import {
-  Badge,
-  Group,
-  ScrollArea,
-  SimpleGrid,
-  Table,
-  Text,
-} from '@mantine/core';
+import { Badge, Group, Stack, SimpleGrid, Table, Text } from '@mantine/core';
 import ExpandableText from '@/components/ui/ExpandableText';
 import SafeImage from '@/components/ui/SafeImage';
 import { getRelicIcon } from '@/assets';
@@ -25,11 +19,11 @@ import ListPageShell from '@/components/layout/ListPageShell';
 import { ViewModeLoading } from '@/components/layout/PageLoadingSkeleton';
 import SortableTh from '@/components/ui/SortableTh';
 import QualityIcon from '@/components/ui/QualityIcon';
+import RelicStatList from '@/features/wiki/relics/components/RelicStatList';
 import RelicTypeTag from '@/features/wiki/relics/components/RelicTypeTag';
 import type { RelicFilters } from '@/features/wiki/relics/filters';
 import type { Relic } from '@/features/wiki/relics/types';
 import { IMAGE_SIZE, CARD_GRID_COLS } from '@/constants/ui';
-import { getMinWidthStyle } from '@/constants/styles';
 import type { ViewMode } from '@/hooks';
 import type { StatusEffect } from '@/features/wiki/status-effects/types';
 import { useGradientAccent, useIsMobile } from '@/hooks';
@@ -114,7 +108,7 @@ export default function RelicsTab({
         onSearchChange={(value) =>
           onFiltersChange({ ...filters, search: value })
         }
-        searchPlaceholder="Search by name, oracle scroll, or lore..."
+        searchPlaceholder="Search by name or scroll..."
         count={filtered.length}
         noun="relic"
         viewMode={viewMode}
@@ -191,18 +185,21 @@ export default function RelicsTab({
                     </Group>
                   }
                   metadata={
-                    <Group gap="xs" wrap="wrap">
-                      <RelicTypeTag type={item.type} />
-                      {oracleScroll && (
-                        <Badge
-                          variant="light"
-                          size="sm"
-                          color={accent.secondary}
-                        >
-                          {oracleScroll.name}
-                        </Badge>
-                      )}
-                    </Group>
+                    <Stack gap="xs">
+                      <Group gap="xs" wrap="wrap">
+                        <RelicTypeTag type={item.type} label={item.type_name} />
+                        {oracleScroll && (
+                          <Badge
+                            variant="light"
+                            size="sm"
+                            color={accent.secondary}
+                          >
+                            {oracleScroll.name}
+                          </Badge>
+                        )}
+                      </Group>
+                      <RelicStatList relic={item} size="xs" />
+                    </Stack>
                   }
                   description={
                     <ExpandableText size="xs">
@@ -219,133 +216,140 @@ export default function RelicsTab({
           </SimpleGrid>
         }
         tableContent={
-          <ScrollArea type="auto" scrollbarSize={6} offsetScrollbars>
-            <Table striped highlightOnHover style={getMinWidthStyle(800)}>
-              <Table.Thead>
-                <Table.Tr>
-                  <Table.Th>Icon</Table.Th>
-                  <SortableTh
-                    sortKey="name"
-                    sortCol={sortCol}
-                    sortDir={sortDir}
-                    onSort={onSort}
-                  >
-                    Name
-                  </SortableTh>
-                  <SortableTh
-                    sortKey="type"
-                    sortCol={sortCol}
-                    sortDir={sortDir}
-                    onSort={onSort}
-                  >
-                    Type
-                  </SortableTh>
-                  <SortableTh
-                    sortKey="rarity"
-                    sortCol={sortCol}
-                    sortDir={sortDir}
-                    onSort={onSort}
-                  >
-                    Rarity
-                  </SortableTh>
-                  <SortableTh
-                    sortKey="oracle"
-                    sortCol={sortCol}
-                    sortDir={sortDir}
-                    onSort={onSort}
-                  >
-                    Oracle Scroll
-                  </SortableTh>
-                  <Table.Th>Lore</Table.Th>
-                </Table.Tr>
-              </Table.Thead>
-              <Table.Tbody>
-                {pageItems.map((item) => {
-                  const iconSrc = getRelicIcon(item.slug, item.quality);
-                  const oracleScroll = item.oracle_scroll;
-                  return (
-                    <Table.Tr key={item.slug}>
-                      <Table.Td>
-                        {iconSrc && (
-                          <SafeImage
-                            src={iconSrc}
-                            alt={item.name}
-                            w={IMAGE_SIZE.PORTRAIT_SM}
-                            h={IMAGE_SIZE.PORTRAIT_SM}
-                            fit="contain"
-                            loading="lazy"
-                          />
-                        )}
-                      </Table.Td>
-                      {oracleScroll ? (
-                        <EntityTableLinkCell
-                          to={`/oracle-scrolls/${oracleScroll.slug}`}
-                          accessory={
-                            item.is_global === false && (
-                              <RegionBadges
-                                isGlobal={false}
-                                machineTranslated={item.machine_translated}
-                              />
-                            )
-                          }
-                        >
-                          {item.name}
-                        </EntityTableLinkCell>
-                      ) : (
-                        <Table.Td>
-                          <Group gap="xs" wrap="nowrap">
-                            <Text fw={600} size="sm">
-                              {item.name}
-                            </Text>
+          <DataTable
+            scrollLabel="Relics"
+            minWidth={1000}
+            highlightOnHover
+            stickyHeader
+          >
+            <Table.Thead>
+              <Table.Tr>
+                <Table.Th>Icon</Table.Th>
+                <SortableTh
+                  sortKey="name"
+                  sortCol={sortCol}
+                  sortDir={sortDir}
+                  onSort={onSort}
+                >
+                  Name
+                </SortableTh>
+                <SortableTh
+                  sortKey="type"
+                  sortCol={sortCol}
+                  sortDir={sortDir}
+                  onSort={onSort}
+                >
+                  Type
+                </SortableTh>
+                <SortableTh
+                  sortKey="rarity"
+                  sortCol={sortCol}
+                  sortDir={sortDir}
+                  onSort={onSort}
+                >
+                  Rarity
+                </SortableTh>
+                <SortableTh
+                  sortKey="oracle"
+                  sortCol={sortCol}
+                  sortDir={sortDir}
+                  onSort={onSort}
+                >
+                  Oracle Scroll
+                </SortableTh>
+                <Table.Th>Stats</Table.Th>
+                <Table.Th>Lore</Table.Th>
+              </Table.Tr>
+            </Table.Thead>
+            <Table.Tbody>
+              {pageItems.map((item) => {
+                const iconSrc = getRelicIcon(item.slug, item.quality);
+                const oracleScroll = item.oracle_scroll;
+                return (
+                  <Table.Tr key={item.slug}>
+                    <Table.Td>
+                      {iconSrc && (
+                        <SafeImage
+                          src={iconSrc}
+                          alt={item.name}
+                          w={IMAGE_SIZE.PORTRAIT_SM}
+                          h={IMAGE_SIZE.PORTRAIT_SM}
+                          fit="contain"
+                          loading="lazy"
+                        />
+                      )}
+                    </Table.Td>
+                    {oracleScroll ? (
+                      <EntityTableLinkCell
+                        to={`/oracle-scrolls/${oracleScroll.slug}`}
+                        accessory={
+                          item.is_global === false && (
                             <RegionBadges
-                              isGlobal={item.is_global}
+                              isGlobal={false}
                               machineTranslated={item.machine_translated}
                             />
-                          </Group>
-                        </Table.Td>
-                      )}
+                          )
+                        }
+                      >
+                        {item.name}
+                      </EntityTableLinkCell>
+                    ) : (
                       <Table.Td>
-                        <RelicTypeTag type={item.type} />
-                      </Table.Td>
-                      <Table.Td>
-                        {item.quality && <QualityIcon quality={item.quality} />}
-                      </Table.Td>
-                      <Table.Td>
-                        {oracleScroll ? (
-                          <Badge
-                            component={Link}
-                            to={`/oracle-scrolls/${oracleScroll.slug}`}
-                            variant="light"
-                            size="sm"
-                            color={accent.secondary}
-                            style={{
-                              cursor: 'pointer',
-                              textDecoration: 'none',
-                            }}
-                          >
-                            {oracleScroll.name}
-                          </Badge>
-                        ) : (
-                          <Text size="sm" c="dimmed">
-                            —
+                        <Group gap="xs" wrap="nowrap">
+                          <Text fw={600} size="sm">
+                            {item.name}
                           </Text>
-                        )}
-                      </Table.Td>
-                      <Table.Td>
-                        <ExpandableText size="sm">
-                          <RichText
-                            text={item.lore}
-                            statusEffects={statusEffects}
-                            italic
+                          <RegionBadges
+                            isGlobal={item.is_global}
+                            machineTranslated={item.machine_translated}
                           />
-                        </ExpandableText>
+                        </Group>
                       </Table.Td>
-                    </Table.Tr>
-                  );
-                })}
-              </Table.Tbody>
-            </Table>
-          </ScrollArea>
+                    )}
+                    <Table.Td>
+                      <RelicTypeTag type={item.type} label={item.type_name} />
+                    </Table.Td>
+                    <Table.Td>
+                      {item.quality && <QualityIcon quality={item.quality} />}
+                    </Table.Td>
+                    <Table.Td>
+                      {oracleScroll ? (
+                        <Badge
+                          component={Link}
+                          to={`/oracle-scrolls/${oracleScroll.slug}`}
+                          variant="light"
+                          size="sm"
+                          color={accent.secondary}
+                          style={{
+                            cursor: 'pointer',
+                            textDecoration: 'none',
+                          }}
+                        >
+                          {oracleScroll.name}
+                        </Badge>
+                      ) : (
+                        <Text size="sm" c="dimmed">
+                          —
+                        </Text>
+                      )}
+                    </Table.Td>
+                    <Table.Td>
+                      <RelicStatList relic={item} size="xs" />
+                    </Table.Td>
+                    <Table.Td>
+                      <ExpandableText size="sm">
+                        <RichText
+                          text={item.lore}
+                          statusEffects={statusEffects}
+                          italic
+                        />
+                      </ExpandableText>
+                    </Table.Td>
+                  </Table.Tr>
+                );
+              })}
+            </Table.Tbody>
+          </DataTable>
         }
       />
     </ListPageShell>

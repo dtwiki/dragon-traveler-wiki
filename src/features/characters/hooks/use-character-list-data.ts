@@ -1,6 +1,5 @@
-import { useMediaQuery } from '@mantine/hooks';
 import { useCallback, useContext, useMemo } from 'react';
-import { BREAKPOINTS, STORAGE_KEY } from '@/constants/ui';
+import { PAGE_SIZES, STORAGE_KEY } from '@/constants/ui';
 import {
   CharacterOwnershipContext,
   TierListReferenceContext,
@@ -21,6 +20,7 @@ import {
   compareCharactersByQualityThenName,
   EMPTY_CHARACTER_FILTERS,
   extractAllEffectRefs,
+  getCharacterSkillTagNames,
   filterCharacters,
 } from '@/features/characters/filters';
 import { useStarLevels } from '@/features/wiki/hooks/use-wiki-data';
@@ -30,7 +30,6 @@ import { buildStarLevels } from '@/features/wiki/star-levels/star-levels';
 import type { ViewMode } from '@/hooks/use-filters';
 import { useFilterPanel, useFilters, useViewMode } from '@/hooks/use-filters';
 import {
-  buildRowAlignedPageSizeOptions,
   getPageSizeStorageKey,
   usePageSize,
   usePagination,
@@ -55,6 +54,7 @@ export interface CharacterListData {
     type?: StatusEffectType;
   }[];
   combatTagOptions: string[];
+  skillTagOptions: string[];
   tierOptions: string[];
   selectedTierListName: string | null;
   getTierLabel: (char: Character) => string | undefined;
@@ -105,20 +105,11 @@ export function useCharacterListData(
   const { sortState, handleSort } = useSortState(STORAGE_KEY.CHARACTER_SORT);
   const { col: sortCol, dir: sortDir } = sortState;
 
-  // Mirror CHARACTER_GRID_COLS breakpoints to keep page size = whole rows
-  const isXl = useMediaQuery(BREAKPOINTS.XL);
-  const isMd = useMediaQuery(BREAKPOINTS.MD);
-  const isSm = useMediaQuery(BREAKPOINTS.DESKTOP);
-  const activeCols = isXl ? 8 : isMd ? 6 : isSm ? 4 : 3;
-  const gridPageSizeOptions = useMemo(
-    () => buildRowAlignedPageSizeOptions(activeCols, [4, 6, 8, 10]),
-    [activeCols],
-  );
-  const listPageSizeOptions = [10, 20, 30, 50] as const;
+  const pagePreset = viewMode === 'grid' ? PAGE_SIZES.GRID : PAGE_SIZES.TABLE;
   const { pageSize, setPageSize, pageSizeOptions } = usePageSize(
-    viewMode === 'grid' ? gridPageSizeOptions : listPageSizeOptions,
+    pagePreset.OPTIONS,
     {
-      defaultSize: activeCols * 6,
+      defaultSize: pagePreset.DEFAULT,
       storageKey: getPageSizeStorageKey(STORAGE_KEY.CHARACTER_VIEW_MODE),
     },
   );
@@ -145,6 +136,14 @@ export function useCharacterListData(
           characters.flatMap((character) => character.combat_tags ?? []),
         ),
       ].sort((left, right) => left.localeCompare(right)),
+    [characters],
+  );
+
+  const skillTagOptions = useMemo(
+    () =>
+      [...new Set(characters.flatMap(getCharacterSkillTagNames))].sort(
+        (left, right) => left.localeCompare(right),
+      ),
     [characters],
   );
 
@@ -275,6 +274,7 @@ export function useCharacterListData(
     filters.attackRanges.length +
     filters.attackTypes.length +
     filters.combatTags.length +
+    filters.skillTags.length +
     (selectedTierListName ? filters.tiers.length : 0) +
     filters.statusEffects.length +
     (filters.globalOnly !== null ? 1 : 0) +
@@ -295,6 +295,7 @@ export function useCharacterListData(
     handleSort,
     effectOptions,
     combatTagOptions,
+    skillTagOptions,
     tierOptions,
     selectedTierListName,
     getTierLabel,

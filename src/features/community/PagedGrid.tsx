@@ -2,6 +2,7 @@ import { SimpleGrid } from '@mantine/core';
 import type { ReactNode } from 'react';
 import EmptyState from '@/components/ui/EmptyState';
 import PaginationControl from '@/components/ui/PaginationControl';
+import { PAGE_SIZES } from '@/constants/ui';
 import {
   getPageSizeStorageKey,
   usePageSize,
@@ -9,8 +10,6 @@ import {
 } from '@/hooks/use-pagination';
 import CommunityLoadMore from './CommunityLoadMore';
 import { getCommunityPaginationTotal } from './pagination';
-
-const PAGE_SIZE_OPTIONS = [6, 12, 24, 48] as const;
 
 interface PagedGridProps<T> {
   items: T[];
@@ -45,8 +44,11 @@ export default function PagedGrid<T>({
   onLoadMore,
 }: PagedGridProps<T>) {
   const { pageSize, setPageSize, pageSizeOptions } = usePageSize(
-    PAGE_SIZE_OPTIONS,
-    { defaultSize: 12, storageKey: getPageSizeStorageKey(storageKey) },
+    PAGE_SIZES.CARD.OPTIONS,
+    {
+      defaultSize: PAGE_SIZES.CARD.DEFAULT,
+      storageKey: getPageSizeStorageKey(storageKey),
+    },
   );
   const paginationTotal = getCommunityPaginationTotal({
     visibleCount: items.length,
@@ -72,7 +74,7 @@ export default function PagedGrid<T>({
           </div>
         ))}
       </SimpleGrid>
-      {paginationTotal > PAGE_SIZE_OPTIONS[0] && (
+      {paginationTotal > PAGE_SIZES.CARD.OPTIONS[0] && (
         <PaginationControl
           currentPage={page}
           totalPages={totalPages}

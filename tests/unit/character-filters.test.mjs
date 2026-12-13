@@ -4,6 +4,7 @@ import {
   EMPTY_CHARACTER_FILTERS,
   extractAllEffectRefs,
   filterCharacters,
+  getCharacterSkillTagNames,
   sortCharactersByQuality,
 } from '../../src/features/characters/filters.ts';
 
@@ -94,6 +95,46 @@ test('filterCharacters requires attack range/type when that filter is active', (
     }),
     [withRange],
   );
+});
+
+test('filterCharacters matches skill tags by name across talent and skills', () => {
+  const fromSkill = makeCharacter({
+    slug: 'a',
+    skills: [
+      {
+        name: 'Strike',
+        description: '',
+        cooldown: 5,
+        tags: [{ name: 'Damage', color: 'purple' }],
+      },
+    ],
+  });
+  const fromTalent = makeCharacter({
+    slug: 'b',
+    talent: {
+      name: 'Gift',
+      talent_levels: [],
+      tags: [{ name: 'Shield', color: 'blue' }],
+    },
+  });
+  const untagged = makeCharacter({ slug: 'c' });
+  const characters = [fromSkill, fromTalent, untagged];
+
+  assert.deepEqual(
+    filterCharacters(characters, {
+      ...EMPTY_CHARACTER_FILTERS,
+      skillTags: ['Damage'],
+    }),
+    [fromSkill],
+  );
+  assert.deepEqual(
+    filterCharacters(characters, {
+      ...EMPTY_CHARACTER_FILTERS,
+      skillTags: ['Shield', 'Damage'],
+    }),
+    [fromSkill, fromTalent],
+  );
+  assert.deepEqual(getCharacterSkillTagNames(fromTalent), ['Shield']);
 });
 
 test('filterCharacters honors globalOnly tri-state (null = no filter)', () => {

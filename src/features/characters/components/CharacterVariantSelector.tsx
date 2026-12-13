@@ -83,6 +83,7 @@ export default function CharacterVariantSelector({
                         <Group gap={4} justify="flex-end">
                           <RegionBadges
                             isGlobal={variant.is_global}
+                            globalReleaseDate={variant.release_date}
                             machineTranslated={variant.machine_translated}
                           />
                         </Group>

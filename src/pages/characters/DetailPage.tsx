@@ -1,4 +1,5 @@
 import { Box, Container, Grid, Stack } from '@mantine/core';
+import ItemSourcesSection from '@/features/wiki/item-sources/components/ItemSourcesSection';
 import { useMediaQuery } from '@mantine/hooks';
 import {
   lazy,
@@ -9,7 +10,6 @@ import {
   useState,
 } from 'react';
 import { useParams } from 'react-router';
-import ChangeHistory from '@/components/common/ChangeHistory';
 import DetailPageNavigation from '@/components/common/DetailPageNavigation';
 import PageFetchError from '@/components/ui/PageFetchError';
 import EntityNotFound from '@/components/ui/EntityNotFound';
@@ -17,6 +17,7 @@ import ErrorBoundary from '@/components/ui/ErrorBoundary';
 import { CharacterDetailPageLoading } from '@/components/layout/PageLoadingSkeleton';
 import FullBleedSection from '@/components/layout/FullBleedSection';
 import SectionJumpNav from '@/components/layout/SectionJumpNav';
+import TwOnlyNotice from '@/components/common/TwOnlyNotice';
 import { BREAKPOINTS, PAGE_WIDTH } from '@/constants/ui';
 import { useCharacterAssets } from '@/features/characters/hooks/use-character-assets';
 import { useStarLevels } from '@/features/wiki/hooks/use-wiki-data';
@@ -33,7 +34,10 @@ import {
   getCharacterNavPaths,
   useCharacterPageData,
 } from '@/features/characters/hooks/use-character-page-data';
+import CharacterAffectionSection from '@/features/characters/components/CharacterAffectionSection';
+import CharacterAwakeningSection from '@/features/characters/components/CharacterAwakeningSection';
 import CharacterBuildSection from '@/features/characters/components/CharacterBuildSection';
+import CharacterHistorySection from '@/features/characters/components/CharacterHistorySection';
 import CharacterHeroSection from '@/features/characters/components/CharacterHeroSection';
 import CharacterIllustrationPanel from '@/features/characters/components/CharacterIllustrationPanel';
 import CharacterProgressPanel from '@/features/characters/components/CharacterProgressPanel';
@@ -51,6 +55,9 @@ const CHARACTER_SECTIONS = [
   { id: 'talent-section', label: 'Talent' },
   { id: 'skills-section', label: 'Skills' },
   { id: 'divinity-section', label: 'Divinity' },
+  { id: 'affection-section', label: 'Affection' },
+  { id: 'awakening-section', label: 'Awakening' },
+  { id: 'obtain-section', label: 'Obtain' },
   { id: 'history-section', label: 'History' },
 ];
 
@@ -101,7 +108,7 @@ export default function CharacterPage() {
     recommendedSubclassEntries,
     teams,
     statusEffects,
-    changesData,
+    changeIndex,
     previousCharacter,
     nextCharacter,
   } = useCharacterPageData(name);
@@ -202,10 +209,11 @@ export default function CharacterPage() {
     linkedNoblePhantasms.length > 0 ||
     (selectedTierListName && tierLabel && tierListCharacterNote),
   );
-  const characterHistory =
-    changesData[`${character.slug}__${character.quality}`] ??
-    changesData[character.slug] ??
-    (character.legacy_slug ? changesData[character.legacy_slug] : undefined);
+  const historyKey = [
+    `${character.slug}__${character.quality}`,
+    character.slug,
+    character.legacy_slug,
+  ].find((key) => key && changeIndex[key]);
 
   return (
     <Box>
@@ -231,6 +239,11 @@ export default function CharacterPage() {
 
       {/* Main Content */}
       <Container size={PAGE_WIDTH.WIDE} py={{ base: 'lg', sm: 'xl' }}>
+        <TwOnlyNotice
+          isGlobal={character.is_global}
+          globalReleaseDate={character.release_date}
+          subject="This character"
+        />
         <SectionJumpNav sections={CHARACTER_SECTIONS} hiddenFrom="md" />
         <Grid gap="xl">
           {/* Left Column - Illustration */}
@@ -340,6 +353,25 @@ export default function CharacterPage() {
                   scrollToTalent={scrollToTalent}
                 />
               </ErrorBoundary>
+              <ErrorBoundary
+                scope="section"
+                name="character affection"
+                resetKeys={[character.slug]}
+              >
+                <CharacterAffectionSection
+                  characterSlug={character.slug}
+                  factions={character.factions}
+                  quality={character.quality}
+                />
+              </ErrorBoundary>
+              <ErrorBoundary
+                scope="section"
+                name="character awakening"
+                resetKeys={[character.slug]}
+              >
+                <CharacterAwakeningSection characterSlug={character.slug} />
+              </ErrorBoundary>
+              <ItemSourcesSection slugs={character.sources} collapsible />
             </Stack>
           </Grid.Col>
         </Grid>
@@ -360,10 +392,11 @@ export default function CharacterPage() {
           }
         />
 
-        {characterHistory && (
-          <Box id="history-section">
-            <ChangeHistory history={characterHistory} />
-          </Box>
+        {historyKey && (
+          <CharacterHistorySection
+            historyKey={historyKey}
+            updateCount={changeIndex[historyKey].update_count}
+          />
         )}
 
         <DetailPageNavigation previousItem={previousItem} nextItem={nextItem} />

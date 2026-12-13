@@ -3,18 +3,20 @@ import { useGradientAccent, usePageSize, useTabParam } from '@/hooks';
 import { getPageSizeStorageKey, usePagination } from '@/hooks/use-pagination';
 import ListPageHeader from '@/components/layout/ListPageHeader';
 import { Container, Stack, Tabs } from '@mantine/core';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import SiteUpdatesTab from './SiteUpdatesTab';
 import DataHistoryTab from './DataHistoryTab';
 import { useToggleSet } from './use-toggle-set';
-import { PAGE_WIDTH } from '@/constants/ui';
-
-const CHANGELOG_PAGE_SIZE_OPTIONS = [10, 20, 30, 50] as const;
-const SITE_PAGE_SIZE = 10;
+import { PAGE_SIZES, PAGE_WIDTH } from '@/constants/ui';
+import { getLatestTimestamp } from '@/utils';
 
 export default function Changelog() {
   const { accent } = useGradientAccent();
   const { data: changelog, loading, error, retry } = useChangelog();
+  const mostRecentUpdate = useMemo(
+    () => getLatestTimestamp(changelog),
+    [changelog],
+  );
   const [activeTab, handleTabChange] = useTabParam('tab', 'site', [
     'site',
     'data',
@@ -30,9 +32,9 @@ export default function Changelog() {
   } = useToggleSet<number>();
 
   const { pageSize, setPageSize, pageSizeOptions } = usePageSize(
-    CHANGELOG_PAGE_SIZE_OPTIONS,
+    PAGE_SIZES.FEED.OPTIONS,
     {
-      defaultSize: SITE_PAGE_SIZE,
+      defaultSize: PAGE_SIZES.FEED.DEFAULT,
       storageKey: getPageSizeStorageKey('changelog:site'),
     },
   );
@@ -49,6 +51,7 @@ export default function Changelog() {
       <Stack gap="lg">
         <ListPageHeader
           title="Changelog"
+          timestamp={mostRecentUpdate}
           description="Track updates to the Dragon Traveler Wiki"
         />
 

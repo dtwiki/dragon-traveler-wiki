@@ -1,13 +1,6 @@
+import DataTable from '@/components/ui/DataTable';
 import RegionBadges from '@/components/ui/RegionBadges';
-import {
-  Badge,
-  Group,
-  ScrollArea,
-  SimpleGrid,
-  Stack,
-  Table,
-  Text,
-} from '@mantine/core';
+import { Badge, Group, SimpleGrid, Stack, Table, Text } from '@mantine/core';
 import { getSubclassIcon } from '@/assets';
 import EntityFilter from '@/components/common/EntityFilter';
 import FilteredListShell from '@/components/layout/FilteredListShell';
@@ -19,7 +12,6 @@ import ClassTag from '@/components/ui/ClassTag';
 import SafeImage from '@/components/ui/SafeImage';
 import SortableTh from '@/components/ui/SortableTh';
 import TierBadge from '@/components/ui/TierBadge';
-import { getMinWidthStyle } from '@/constants/styles';
 import { IMAGE_SIZE, CARD_GRID_COLS } from '@/constants/ui';
 import type { GradientPaletteAccents } from '@/contexts';
 import type { CharacterClass } from '@/features/characters/types';
@@ -178,108 +170,107 @@ export default function SubclassCatalogTab({
           </SimpleGrid>
         }
         tableContent={
-          <ScrollArea type="auto" scrollbarSize={6} offsetScrollbars>
-            <Table striped highlightOnHover style={getMinWidthStyle(860)}>
-              <Table.Thead>
-                <Table.Tr>
-                  <Table.Th>Icon</Table.Th>
-                  <SortableTh
-                    sortKey="name"
-                    sortCol={sortCol}
-                    sortDir={sortDir}
-                    onSort={handleSort}
-                  >
-                    Name
-                  </SortableTh>
-                  <SortableTh
-                    sortKey="class"
-                    sortCol={sortCol}
-                    sortDir={sortDir}
-                    onSort={handleSort}
-                  >
-                    Class
-                  </SortableTh>
-                  <SortableTh
-                    sortKey="tier"
-                    sortCol={sortCol}
-                    sortDir={sortDir}
-                    onSort={handleSort}
-                  >
-                    Tier
-                  </SortableTh>
-                  <Table.Th>Bonuses</Table.Th>
-                  <Table.Th>Effect</Table.Th>
-                </Table.Tr>
-              </Table.Thead>
-              <Table.Tbody>
-                {pageItems.map((item) => {
-                  const icon = getSubclassIcon(item.slug, item.class);
-                  return (
-                    <Table.Tr key={item.slug}>
-                      <Table.Td>
-                        {icon && (
-                          <SafeImage
-                            src={icon}
-                            alt={item.name}
-                            w={IMAGE_SIZE.PORTRAIT_SM}
-                            h={IMAGE_SIZE.PORTRAIT_SM}
-                            fit="contain"
-                            loading="lazy"
-                          />
-                        )}
-                      </Table.Td>
-                      <Table.Td>
-                        <Group gap="xs" wrap="nowrap">
-                          <Text fw={600} size="sm">
-                            {item.name}
-                          </Text>
-                          <RegionBadges
-                            isGlobal={item.is_global}
-                            machineTranslated={item.machine_translated}
-                          />
-                        </Group>
-                      </Table.Td>
-                      <Table.Td>
-                        <ClassTag characterClass={item.class} size="sm" />
-                      </Table.Td>
-                      <Table.Td>
-                        <TierBadge
-                          tier={String(item.tier)}
-                          showPrefix
-                          size="sm"
-                          index={item.tier - 1}
+          <DataTable
+            scrollLabel="Subclasses"
+            minWidth={860}
+            highlightOnHover
+            stickyHeader
+          >
+            <Table.Thead>
+              <Table.Tr>
+                <Table.Th>Icon</Table.Th>
+                <SortableTh
+                  sortKey="name"
+                  sortCol={sortCol}
+                  sortDir={sortDir}
+                  onSort={handleSort}
+                >
+                  Name
+                </SortableTh>
+                <SortableTh
+                  sortKey="class"
+                  sortCol={sortCol}
+                  sortDir={sortDir}
+                  onSort={handleSort}
+                >
+                  Class
+                </SortableTh>
+                <SortableTh
+                  sortKey="tier"
+                  sortCol={sortCol}
+                  sortDir={sortDir}
+                  onSort={handleSort}
+                >
+                  Tier
+                </SortableTh>
+                <Table.Th>Bonuses</Table.Th>
+                <Table.Th>Effect</Table.Th>
+              </Table.Tr>
+            </Table.Thead>
+            <Table.Tbody>
+              {pageItems.map((item) => {
+                const icon = getSubclassIcon(item.slug, item.class);
+                return (
+                  <Table.Tr key={item.slug}>
+                    <Table.Td>
+                      {icon && (
+                        <SafeImage
+                          src={icon}
+                          alt={item.name}
+                          w={IMAGE_SIZE.PORTRAIT_SM}
+                          h={IMAGE_SIZE.PORTRAIT_SM}
+                          fit="contain"
+                          loading="lazy"
                         />
-                      </Table.Td>
-                      <Table.Td className="table-badge-cell">
-                        <Group
-                          gap="xs"
-                          wrap="wrap"
-                          className="table-badge-list"
-                        >
-                          {item.bonuses.map((bonus) => (
-                            <Badge
-                              key={bonus}
-                              variant="outline"
-                              size="xs"
-                              color={accent.secondary}
-                            >
-                              {bonus}
-                            </Badge>
-                          ))}
-                        </Group>
-                      </Table.Td>
-                      <Table.Td>
-                        <RichText
-                          text={item.effect}
-                          statusEffects={statusEffects}
+                      )}
+                    </Table.Td>
+                    <Table.Td>
+                      <Group gap="xs" wrap="nowrap">
+                        <Text fw={600} size="sm">
+                          {item.name}
+                        </Text>
+                        <RegionBadges
+                          isGlobal={item.is_global}
+                          machineTranslated={item.machine_translated}
                         />
-                      </Table.Td>
-                    </Table.Tr>
-                  );
-                })}
-              </Table.Tbody>
-            </Table>
-          </ScrollArea>
+                      </Group>
+                    </Table.Td>
+                    <Table.Td>
+                      <ClassTag characterClass={item.class} size="sm" />
+                    </Table.Td>
+                    <Table.Td>
+                      <TierBadge
+                        tier={String(item.tier)}
+                        showPrefix
+                        size="sm"
+                        index={item.tier - 1}
+                      />
+                    </Table.Td>
+                    <Table.Td className="table-badge-cell">
+                      <Group gap="xs" wrap="wrap" className="table-badge-list">
+                        {item.bonuses.map((bonus) => (
+                          <Badge
+                            key={bonus}
+                            variant="outline"
+                            size="xs"
+                            color={accent.secondary}
+                          >
+                            {bonus}
+                          </Badge>
+                        ))}
+                      </Group>
+                    </Table.Td>
+                    <Table.Td>
+                      <RichText
+                        text={item.effect}
+                        statusEffects={statusEffects}
+                      />
+                    </Table.Td>
+                  </Table.Tr>
+                );
+              })}
+            </Table.Tbody>
+          </DataTable>
         }
       />
     </ListPageShell>

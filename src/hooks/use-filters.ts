@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { BREAKPOINTS } from '@/constants/ui';
 import {
   readStoredJson,
@@ -146,28 +146,6 @@ export function useFilters<T extends object>({
   }, []);
 
   return { filters, setFilters, resetFilters, updateFilter };
-}
-
-interface UseFilteredDataOptions<T, F> {
-  data: T[];
-  filters: F;
-  filterFn: (items: T[], filters: F) => T[];
-  sortFn?: (items: T[]) => T[];
-}
-
-/**
- * Hook to handle data filtering and sorting
- */
-export function useFilteredData<T, F>({
-  data,
-  filters,
-  filterFn,
-  sortFn,
-}: UseFilteredDataOptions<T, F>) {
-  return useMemo(() => {
-    const filtered = filterFn(data, filters);
-    return sortFn ? sortFn(filtered) : filtered;
-  }, [data, filters, filterFn, sortFn]);
 }
 
 /**

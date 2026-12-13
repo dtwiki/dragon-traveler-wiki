@@ -1,4 +1,5 @@
 import SafeImage from '@/components/ui/SafeImage';
+import TwOnlyBadge from '@/components/ui/TwOnlyBadge';
 import { IMAGE_SIZE, TRANSITION } from '@/constants/ui';
 import { SearchDataContext, SearchDataProvider } from '@/contexts';
 import CharacterPortrait from '@/features/characters/components/CharacterPortrait';
@@ -420,14 +421,22 @@ function SearchModalContent({
                             )}
                           </Box>
                           <div style={{ flex: 1, minWidth: 0 }}>
-                            <Text
-                              size="sm"
-                              fw={500}
-                              truncate
-                              style={{ lineHeight: 1.2 }}
-                            >
-                              {result.title}
-                            </Text>
+                            <Group gap={6} wrap="nowrap">
+                              <Text
+                                size="sm"
+                                fw={500}
+                                truncate
+                                style={{ lineHeight: 1.2, minWidth: 0 }}
+                              >
+                                {result.title}
+                              </Text>
+                              {result.isGlobal === false && (
+                                <TwOnlyBadge
+                                  size="xs"
+                                  globalReleaseDate={result.globalReleaseDate}
+                                />
+                              )}
+                            </Group>
                             <Text
                               size="xs"
                               c="dimmed"

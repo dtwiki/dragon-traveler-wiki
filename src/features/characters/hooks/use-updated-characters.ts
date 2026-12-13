@@ -1,5 +1,5 @@
 import {
-  useCharacterChanges,
+  useCharacterChangeIndex,
   useCharacters,
 } from '@/features/characters/hooks/use-characters-data';
 import { getNewestUpdatedCharacterKeys } from '@/features/characters/utils/new-character-keys';
@@ -13,7 +13,7 @@ import { useMemo } from 'react';
 export function useUpdatedCharacters(
   newCharacterKeys: ReadonlySet<string>,
 ): Set<string> {
-  const { data: changes } = useCharacterChanges();
+  const { data: changes } = useCharacterChangeIndex();
   const { data: characters } = useCharacters();
 
   return useMemo(

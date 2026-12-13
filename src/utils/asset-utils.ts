@@ -15,3 +15,14 @@ export function normalizeKey(name: string): string {
 export function normalizeQualityKey(quality: string): string {
   return normalizeKey(quality);
 }
+
+export interface IconKeySource {
+  slug?: string;
+  name: string;
+}
+
+/** Icon files are named by an entry's locale-independent `slug`; data published
+ * before nested entries had slugs only has the English `name`. */
+export function entityIconKey({ slug, name }: IconKeySource): string {
+  return slug || normalizeKey(name);
+}

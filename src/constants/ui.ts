@@ -98,6 +98,26 @@ export const CHARACTER_GRID_COLS = {
   xl: 8,
 } as const;
 
+// Grid breakpoints for cosmetic gallery cards: compact square art, and wide
+// art such as titles and chat bubbles
+export const COSMETIC_GRID_COLS = {
+  base: 2,
+  xs: 3,
+  md: 4,
+  xl: 5,
+} as const;
+
+export const COSMETIC_WIDE_GRID_COLS = {
+  base: 1,
+  xs: 2,
+  md: 3,
+  xl: 4,
+} as const;
+
+/** Avatar circle size on profile headers (Mantine's lg), framed when picked. */
+export const PROFILE_AVATAR_SIZE = 56;
+export const PROFILE_TITLE_WIDTH = 200;
+
 // Grid breakpoints for builder character pools and tier rows
 export const BUILDER_GRID_COLS = {
   base: 4,
@@ -118,8 +138,27 @@ export const HEADER_HEIGHT = {
   DESKTOP: 72,
 } as const;
 
-// Storage keys
-export const PAGE_SIZE = 50;
+/**
+ * Page sizes by list layout, so lists of the same kind page alike:
+ * - GRID: compact entity cards and portraits. Every option is a multiple of
+ *   24, so pages end on a full row at 1, 2, 3, 4, 6 and 8 columns.
+ * - CARD: large cards (codes, events, teams, tier lists) that hold a lot of
+ *   text each, so a page holds fewer.
+ * - TABLE: one row per item, quick to scan, so a page holds the most.
+ * - FEED: tall dated entries read top to bottom (changelog).
+ * - SECTION: a history embedded in a detail page, kept short so the page
+ *   below it stays in reach.
+ */
+export const PAGE_SIZES = {
+  GRID: { DEFAULT: 48, OPTIONS: [24, 48, 96] },
+  CARD: { DEFAULT: 12, OPTIONS: [6, 12, 24, 48] },
+  TABLE: { DEFAULT: 50, OPTIONS: [10, 25, 50, 100] },
+  FEED: { DEFAULT: 10, OPTIONS: [5, 10, 20, 50] },
+  SECTION: { DEFAULT: 5, OPTIONS: [5, 10, 20, 50] },
+} as const satisfies Record<
+  string,
+  { DEFAULT: number; OPTIONS: readonly number[] }
+>;
 
 export const BREAKPOINTS = {
   COMPACT: '(max-width: 380px)',
@@ -161,6 +200,9 @@ export const STORAGE_KEY = {
   NOBLE_PHANTASM_USAGE_CHARACTERS: 'noble-phantasms:usageCharacters',
   NOBLE_PHANTASM_USAGE_SEARCH: 'noble-phantasms:usageSearch',
   NOBLE_PHANTASM_USAGE_SORT: 'noble-phantasms:usageSort',
+  COSMETIC_VIEW_MODE: 'cosmetics:viewMode',
+  COSMETIC_FILTERS: 'cosmetics:filters',
+  COSMETIC_SORT: 'cosmetics:sort',
   RESOURCE_VIEW_MODE: 'resources:viewMode',
   RESOURCE_FILTERS: 'resources:filters',
   SUBCLASS_VIEW_MODE: 'subclasses:viewMode',
@@ -211,6 +253,7 @@ export const STORAGE_KEY = {
   SUBCLASS_SORT: 'subclasses:sort',
   SIDEBAR_COLLAPSED: 'sidebar:collapsed',
   NAV_LAYOUT: 'ui:navLayout',
+  REGION_MODE: 'ui:regionMode',
   TEAMS_BUILDER_SLOTS: 'teams:builderSlots',
   TIER_LIST_BUILDER_SLOTS: 'tier-list:builderSlots',
   TEAMS_MY_SAVED: 'teams:mySaved',

@@ -7,6 +7,54 @@ import {
 } from '@mantine/core';
 import { DETAIL_TOOLTIP_STYLES } from './constants/styles';
 
+// Tab bars scroll sideways instead of wrapping (see styles/layout-fixes.css)
+// with a hidden scrollbar. Keeping the active tab centred shows a tab opened
+// from a link, and lets mouse users reach hidden tabs by clicking the one at
+// the edge. Mantine passes this default ref through to every tab list.
+function centreActiveTab(list: HTMLElement, behavior: ScrollBehavior) {
+  if (list.scrollWidth <= list.clientWidth) return;
+  const active = list.querySelector<HTMLElement>('[data-active]');
+  if (!active) return;
+  const listRect = list.getBoundingClientRect();
+  const tabRect = active.getBoundingClientRect();
+  const offset =
+    tabRect.left - listRect.left - (listRect.width - tabRect.width) / 2;
+  list.scrollBy({ left: offset, behavior });
+}
+
+function keepActiveTabInView(list: HTMLDivElement | null) {
+  if (!list) return;
+  centreActiveTab(list, 'instant');
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  // Tabs widen after mount when their counts load, which moves the active tab
+  // away from where the first centring put it.
+  const resizeObserver = new ResizeObserver(() =>
+    centreActiveTab(list, 'instant'),
+  );
+  const observeSizes = () => {
+    resizeObserver.observe(list);
+    list
+      .querySelectorAll('[role="tab"]')
+      .forEach((tab) => resizeObserver.observe(tab));
+  };
+  observeSizes();
+  const mutationObserver = new MutationObserver((records) => {
+    if (records.some((record) => record.type === 'childList')) observeSizes();
+    if (records.some((record) => record.type === 'attributes')) {
+      centreActiveTab(list, reduceMotion.matches ? 'instant' : 'smooth');
+    }
+  });
+  mutationObserver.observe(list, {
+    subtree: true,
+    childList: true,
+    attributeFilter: ['data-active'],
+  });
+  return () => {
+    mutationObserver.disconnect();
+    resizeObserver.disconnect();
+  };
+}
+
 // Custom dark color for deeper dark mode
 const dark: MantineColorsTuple = [
   '#C1C2C5', // 0 - text
@@ -161,6 +209,11 @@ export const theme = createTheme({
     NavLink: {
       defaultProps: {
         radius: 'md',
+      },
+    },
+    TabsList: {
+      defaultProps: {
+        ref: keepActiveTabInView,
       },
     },
     Tooltip: {

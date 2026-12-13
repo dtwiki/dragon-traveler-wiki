@@ -4,13 +4,15 @@ import {
   orderFilterOptions,
 } from '@/components/common/EntityFilterGroups';
 import ListPageHeader from '@/components/layout/ListPageHeader';
+import TabCount from '@/components/ui/TabCount';
 import ExportButton from '@/components/tools/ExportButton';
 import DataCorrectionButton from '@/components/tools/DataCorrectionButton';
 import { QUALITY_ORDER } from '@/constants/quality';
-import { PAGE_SIZE, STORAGE_KEY, PAGE_WIDTH } from '@/constants/ui';
+import { PAGE_SIZES, STORAGE_KEY, PAGE_WIDTH } from '@/constants/ui';
 
 import HowlkinsTab from '@/features/wiki/howlkins/components/HowlkinsTab';
 import GoldenAlliancesTab from '@/features/wiki/howlkins/components/GoldenAlliancesTab';
+import HowlkinStarsTab from '@/features/wiki/howlkins/components/HowlkinStarsTab';
 import {
   compareHowlkins,
   EMPTY_HOWLKIN_FILTERS,
@@ -19,11 +21,12 @@ import {
 import type { GoldenAlliance, Howlkin } from '@/features/wiki/howlkins/types';
 import {
   useGoldenAlliances,
+  useHowlkinStars,
   useHowlkins,
 } from '@/features/wiki/hooks/use-wiki-data';
 import {
   useFilteredPageData,
-  useIsMobile,
+  useRegionFilter,
   useSearchParamFilter,
   useSecondaryTabList,
   useTabParam,
@@ -33,14 +36,11 @@ import { retryFailedDataSources } from '@/utils/retry-failed-data-sources';
 import { Container, Group, Stack, Tabs } from '@mantine/core';
 import { useCallback, useMemo } from 'react';
 
-// Alliance cards are tall on phones, so start with fewer per page there.
-const MOBILE_ALLIANCE_PAGE_SIZE = 10;
-
 export default function Howlkins() {
-  const isMobile = useIsMobile();
   const [activeTab, handleTabChange] = useTabParam('tab', 'howlkins', [
     'howlkins',
     'golden-alliances',
+    'stars',
   ]);
 
   const {
@@ -49,6 +49,7 @@ export default function Howlkins() {
     error: howlkinsError,
     retry: retryHowlkins,
   } = useHowlkins();
+  const { filterRegion } = useRegionFilter();
 
   const {
     data: goldenAlliances,
@@ -56,6 +57,13 @@ export default function Howlkins() {
     error: alliancesError,
     retry: retryAlliances,
   } = useGoldenAlliances();
+
+  const {
+    data: starTables,
+    loading: starsLoading,
+    error: starsError,
+    retry: retryStars,
+  } = useHowlkinStars();
 
   const howlkinToAlliance = useMemo(() => {
     const map = new Map<string, string>();
@@ -123,6 +131,11 @@ export default function Howlkins() {
     [goldenAlliances],
   );
 
+  const mostRecentStarsUpdate = useMemo(
+    () => getLatestTimestamp(starTables),
+    [starTables],
+  );
+
   const howlkinMap = useMemo(() => {
     const map = new Map<string, Howlkin>();
     for (const h of howlkins) {
@@ -154,7 +167,8 @@ export default function Howlkins() {
   } = useSecondaryTabList(goldenAlliances, {
     searchFn: allianceSearchFn,
     storageKeys: { search: STORAGE_KEY.GOLDEN_ALLIANCE_SEARCH },
-    pageSize: isMobile ? MOBILE_ALLIANCE_PAGE_SIZE : PAGE_SIZE,
+    pageSize: PAGE_SIZES.CARD.DEFAULT,
+    pageSizeOptions: PAGE_SIZES.CARD.OPTIONS,
   });
 
   return (
@@ -165,7 +179,9 @@ export default function Howlkins() {
           timestamp={
             activeTab === 'golden-alliances'
               ? mostRecentAllianceUpdate
-              : mostRecentUpdate
+              : activeTab === 'stars'
+                ? mostRecentStarsUpdate
+                : mostRecentUpdate
           }
         >
           {activeTab === 'golden-alliances' ? (
@@ -175,6 +191,11 @@ export default function Howlkins() {
                 filename="golden-alliances.json"
               />
               <DataCorrectionButton entityType="golden alliance" />
+            </Group>
+          ) : activeTab === 'stars' ? (
+            <Group gap="xs">
+              <ExportButton data={starTables} filename="howlkin-stars.json" />
+              <DataCorrectionButton entityType="howlkin star" />
             </Group>
           ) : (
             <Group gap="xs">
@@ -186,8 +207,33 @@ export default function Howlkins() {
 
         <Tabs value={activeTab} onChange={handleTabChange}>
           <Tabs.List>
-            <Tabs.Tab value="howlkins">Howlkins</Tabs.Tab>
-            <Tabs.Tab value="golden-alliances">Golden Alliances</Tabs.Tab>
+            <Tabs.Tab
+              value="howlkins"
+              rightSection={
+                <TabCount
+                  count={
+                    howlkinsLoading ? undefined : filterRegion(howlkins).length
+                  }
+                />
+              }
+            >
+              Howlkins
+            </Tabs.Tab>
+            <Tabs.Tab
+              value="golden-alliances"
+              rightSection={
+                <TabCount
+                  count={
+                    alliancesLoading
+                      ? undefined
+                      : filterRegion(goldenAlliances).length
+                  }
+                />
+              }
+            >
+              Golden Alliances
+            </Tabs.Tab>
+            <Tabs.Tab value="stars">Stars</Tabs.Tab>
           </Tabs.List>
 
           <Tabs.Panel value="howlkins" pt="md">
@@ -242,6 +288,21 @@ export default function Howlkins() {
               pageSizeOptions={alliancePageSizeOptions}
               onPageSizeChange={setAlliancePageSize}
               howlkinMap={howlkinMap}
+            />
+          </Tabs.Panel>
+
+          <Tabs.Panel value="stars" pt="md">
+            <HowlkinStarsTab
+              loading={starsLoading || howlkinsLoading}
+              error={starsError || howlkinsError}
+              onRetry={() =>
+                retryFailedDataSources(
+                  [starsError, retryStars],
+                  [howlkinsError, retryHowlkins],
+                )
+              }
+              tables={starTables}
+              howlkins={howlkins}
             />
           </Tabs.Panel>
         </Tabs>

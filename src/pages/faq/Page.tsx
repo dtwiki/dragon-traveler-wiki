@@ -1,5 +1,6 @@
 import TranslationNote from '@/components/common/TranslationNote';
 import ListPageHeader from '@/components/layout/ListPageHeader';
+import DataCorrectionButton from '@/components/tools/DataCorrectionButton';
 import SectionJumpNav from '@/components/layout/SectionJumpNav';
 import CollapsibleSectionCard from '@/components/ui/CollapsibleSectionCard';
 import { StaticSurface } from '@/components/ui/Surface';
@@ -512,7 +513,9 @@ export default function FAQ() {
         <ListPageHeader
           title="FAQ"
           description="Quick answers about wiki usage and beginner-friendly progression priorities."
-        />
+        >
+          <DataCorrectionButton entityType="FAQ" />
+        </ListPageHeader>
 
         <SectionJumpNav sections={JUMP_SECTIONS} />
 

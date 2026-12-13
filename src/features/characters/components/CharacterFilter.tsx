@@ -13,7 +13,7 @@ import {
 import type { CharacterFilters } from '@/features/characters/filters';
 import type { StatusEffectType } from '@/features/wiki/status-effects/types';
 import { EMPTY_CHARACTER_FILTERS } from '@/features/characters/filters';
-import { useIsMobile } from '@/hooks';
+import { useIsMobile, useRegionFilter } from '@/hooks';
 import { IMAGE_SIZE } from '@/constants/ui';
 import { Divider, Group, Select, SimpleGrid, Text } from '@mantine/core';
 import SafeImage from '@/components/ui/SafeImage';
@@ -29,6 +29,7 @@ export interface CharacterFilterProps {
     type?: StatusEffectType;
   }[];
   combatTagOptions?: string[];
+  skillTagOptions?: string[];
   showTierFilter?: boolean;
   tierOptions?: string[];
   starLevelOptions?: { value: string; label: string }[];
@@ -39,11 +40,18 @@ export default function CharacterFilter({
   onChange,
   effectOptions,
   combatTagOptions = [],
+  skillTagOptions = [],
   showTierFilter = false,
   tierOptions = [],
   starLevelOptions = [],
 }: CharacterFilterProps) {
   const isMobile = useIsMobile();
+  const { globalOnly: regionGlobalOnly } = useRegionFilter();
+  // Under the site-wide "Global only" setting every listed character is
+  // global and released, so these chips could only empty the list. They stay
+  // while selected so the reader can still clear them.
+  const showServerFilter = !regionGlobalOnly || filters.globalOnly !== null;
+  const showReleaseFilter = !regionGlobalOnly || filters.upcomingOnly;
   const chipSize = isMobile ? 'md' : 'xs';
   const groups = [
     createQualityFilterGroup(),
@@ -106,6 +114,7 @@ export default function CharacterFilter({
         filters.attackRanges.length > 0 ||
         filters.attackTypes.length > 0 ||
         filters.combatTags.length > 0 ||
+        filters.skillTags.length > 0 ||
         (showTierFilter && filters.tiers.length > 0) ||
         filters.statusEffects.length > 0 ||
         filters.globalOnly !== null ||
@@ -114,41 +123,48 @@ export default function CharacterFilter({
       }
       beforeGroups={
         <>
-          <FilterSection label="Server">
-            <FilterChipGroup
-              size={chipSize}
-              value={
-                filters.globalOnly === null
-                  ? []
-                  : filters.globalOnly
-                    ? ['global']
-                    : ['cn']
-              }
-              onChange={(val) => {
-                const next = val.length === 0 ? null : val[val.length - 1];
-                const globalOnly =
-                  next === 'global' ? true : next === 'cn' ? false : null;
-                onChange({
-                  ...filters,
-                  globalOnly,
-                });
-              }}
-              options={[
-                { value: 'global', label: 'Global' },
-                { value: 'cn', label: 'TW / CN' },
-              ]}
-            />
-          </FilterSection>
-          <FilterSection label="Release">
-            <FilterChipGroup
-              size={chipSize}
-              value={filters.upcomingOnly ? ['upcoming'] : []}
-              onChange={(val) =>
-                onChange({ ...filters, upcomingOnly: val.includes('upcoming') })
-              }
-              options={[{ value: 'upcoming', label: 'Upcoming' }]}
-            />
-          </FilterSection>
+          {showServerFilter && (
+            <FilterSection label="Server">
+              <FilterChipGroup
+                size={chipSize}
+                value={
+                  filters.globalOnly === null
+                    ? []
+                    : filters.globalOnly
+                      ? ['global']
+                      : ['cn']
+                }
+                onChange={(val) => {
+                  const next = val.length === 0 ? null : val[val.length - 1];
+                  const globalOnly =
+                    next === 'global' ? true : next === 'cn' ? false : null;
+                  onChange({
+                    ...filters,
+                    globalOnly,
+                  });
+                }}
+                options={[
+                  { value: 'global', label: 'Global' },
+                  { value: 'cn', label: 'TW / CN' },
+                ]}
+              />
+            </FilterSection>
+          )}
+          {showReleaseFilter && (
+            <FilterSection label="Release">
+              <FilterChipGroup
+                size={chipSize}
+                value={filters.upcomingOnly ? ['upcoming'] : []}
+                onChange={(val) =>
+                  onChange({
+                    ...filters,
+                    upcomingOnly: val.includes('upcoming'),
+                  })
+                }
+                options={[{ value: 'upcoming', label: 'Upcoming' }]}
+              />
+            </FilterSection>
+          )}
         </>
       }
       afterGroups={
@@ -193,6 +209,21 @@ export default function CharacterFilter({
                 value={filters.combatTags}
                 onChange={(val) => onChange({ ...filters, combatTags: val })}
                 placeholder="Filter by combat tag..."
+                searchable
+                clearable
+                size={chipSize}
+                style={{ flex: 1, minWidth: 180 }}
+                comboboxProps={{ withinPortal: !isMobile }}
+              />
+            </FilterSection>
+          )}
+          {skillTagOptions.length > 0 && (
+            <FilterSection label="Skill Tags">
+              <FilterMultiSelect
+                data={skillTagOptions}
+                value={filters.skillTags}
+                onChange={(val) => onChange({ ...filters, skillTags: val })}
+                placeholder="Filter by skill tag..."
                 searchable
                 clearable
                 size={chipSize}
