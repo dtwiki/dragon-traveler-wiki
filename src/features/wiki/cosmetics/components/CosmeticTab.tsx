@@ -140,7 +140,7 @@ export default function CosmeticTab<T extends CollectibleBase>({
       <FilteredListShell
         search={filters.search}
         onSearchChange={(value) => setFilters({ ...filters, search: value })}
-        searchPlaceholder="Search by name, description or unlock..."
+        searchPlaceholder="Search by name or unlock..."
         count={filtered.length}
         noun={noun}
         viewMode={viewMode}
