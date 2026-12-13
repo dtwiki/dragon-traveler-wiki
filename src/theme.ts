@@ -26,14 +26,33 @@ function keepActiveTabInView(list: HTMLDivElement | null) {
   if (!list) return;
   centreActiveTab(list, 'instant');
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const observer = new MutationObserver(() =>
-    centreActiveTab(list, reduceMotion.matches ? 'instant' : 'smooth'),
+  // Tabs widen after mount when their counts load, which moves the active tab
+  // away from where the first centring put it.
+  const resizeObserver = new ResizeObserver(() =>
+    centreActiveTab(list, 'instant'),
   );
-  observer.observe(list, {
+  const observeSizes = () => {
+    resizeObserver.observe(list);
+    list
+      .querySelectorAll('[role="tab"]')
+      .forEach((tab) => resizeObserver.observe(tab));
+  };
+  observeSizes();
+  const mutationObserver = new MutationObserver((records) => {
+    if (records.some((record) => record.type === 'childList')) observeSizes();
+    if (records.some((record) => record.type === 'attributes')) {
+      centreActiveTab(list, reduceMotion.matches ? 'instant' : 'smooth');
+    }
+  });
+  mutationObserver.observe(list, {
     subtree: true,
+    childList: true,
     attributeFilter: ['data-active'],
   });
-  return () => observer.disconnect();
+  return () => {
+    mutationObserver.disconnect();
+    resizeObserver.disconnect();
+  };
 }
 
 // Custom dark color for deeper dark mode

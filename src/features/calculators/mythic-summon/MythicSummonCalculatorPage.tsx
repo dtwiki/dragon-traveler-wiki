@@ -1,5 +1,6 @@
 import DataTable from '@/components/ui/DataTable';
 import ListPageHeader from '@/components/layout/ListPageHeader';
+import DataCorrectionButton from '@/components/tools/DataCorrectionButton';
 import MythicSummonReference from '@/features/calculators/mythic-summon/components/MythicSummonReference';
 import {
   calculateConditionalGuaranteedValue,
@@ -268,7 +269,9 @@ export default function MythicSummonCalculatorPage() {
         <ListPageHeader
           title="Mythic Summon Calculator"
           description="Forecast summon outcomes and reverse-calculate required pulls for your goals."
-        />
+        >
+          <DataCorrectionButton entityType="mythic summon calculator" />
+        </ListPageHeader>
 
         <Alert
           variant="light"

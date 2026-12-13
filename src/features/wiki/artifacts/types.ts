@@ -8,6 +8,8 @@ export interface ArtifactEffect {
 
 export interface ArtifactTreasure {
   name: string;
+  /** Same in every locale (from the English name); names the icon file. */
+  slug?: string;
   lore: string;
   character_class: CharacterClass;
   effect: ArtifactEffect[];

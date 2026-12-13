@@ -30,13 +30,21 @@ import {
   matchesCosmeticFilters,
   type CosmeticFilters,
 } from '../utils';
-import { todayIsoDate } from '@/utils/timestamps';
+import { formatIsoDate, todayIsoDate } from '@/utils/timestamps';
 
 function CosmeticStatusBadges({ item }: { item: CollectibleBase }) {
   return (
     <>
       {item.release_date && isUpcoming(item, todayIsoDate()) && (
         <UpcomingReleaseBadge label="Releases" date={item.release_date} />
+      )}
+      {item.tw_release_date && (
+        <Badge variant="light" color="gray" size="sm">
+          TW release{' '}
+          <time dateTime={item.tw_release_date}>
+            {formatIsoDate(item.tw_release_date)}
+          </time>
+        </Badge>
       )}
       {item.hidden && (
         <Badge variant="light" color="gray" size="sm">

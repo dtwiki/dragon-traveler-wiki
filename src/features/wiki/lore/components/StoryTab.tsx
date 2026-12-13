@@ -114,13 +114,28 @@ export default function StoryTab({
                           {chapter.number}
                         </Text>
                         <Text fw={600}>{chapter.name}</Text>
-                        <Badge variant="light" color={accent.primary} size="sm">
-                          {chapter.stages.length} stages
-                        </Badge>
+                        {chapter.stages.length > 0 && (
+                          <Badge
+                            variant="light"
+                            color={accent.primary}
+                            size="sm"
+                          >
+                            {chapter.stages.length}{' '}
+                            {chapter.stages.length === 1 ? 'stage' : 'stages'}
+                          </Badge>
+                        )}
                         {chapter.kind === 'side' && chapter.release_date && (
                           <Badge variant="light" color="gray" size="sm">
                             <time dateTime={chapter.release_date}>
                               {formatIsoDate(chapter.release_date)}
+                            </time>
+                          </Badge>
+                        )}
+                        {chapter.kind === 'side' && chapter.tw_release_date && (
+                          <Badge variant="light" color="gray" size="sm">
+                            TW release{' '}
+                            <time dateTime={chapter.tw_release_date}>
+                              {formatIsoDate(chapter.tw_release_date)}
                             </time>
                           </Badge>
                         )}

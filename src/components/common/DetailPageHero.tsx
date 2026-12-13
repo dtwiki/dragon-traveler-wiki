@@ -24,6 +24,8 @@ interface DetailPageHeroProps {
   breadcrumbItems: BreadcrumbItem[];
   /** Entity noun for the Report issue button, e.g. "boss"; the last breadcrumb names the entry. */
   reportEntityType: string;
+  /** Content width, to line the header up with a narrower page body. */
+  size?: (typeof PAGE_WIDTH)[keyof typeof PAGE_WIDTH];
   children: ReactNode;
 }
 
@@ -34,6 +36,7 @@ export default function DetailPageHero({
   gradientOpacity,
   breadcrumbItems,
   reportEntityType,
+  size = PAGE_WIDTH.WIDE,
   children,
 }: DetailPageHeroProps) {
   return (
@@ -47,7 +50,7 @@ export default function DetailPageHero({
         )}
       />
       <Container
-        size={PAGE_WIDTH.WIDE}
+        size={size}
         style={{ position: 'relative', zIndex: 1 }}
         py={{ base: 'lg', sm: 'xl' }}
       >

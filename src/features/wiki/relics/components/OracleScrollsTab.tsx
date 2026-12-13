@@ -111,7 +111,7 @@ export default function OracleScrollsTab({
         noun="oracle scroll"
         search={search}
         onSearchChange={onSearchChange}
-        searchPlaceholder="Search by oracle scroll or relic name..."
+        searchPlaceholder="Search by scroll or relic..."
         emptyMessage="No oracle scrolls match the search."
         onResetFilters={() => onSearchChange('')}
         resetLabel="Clear search"

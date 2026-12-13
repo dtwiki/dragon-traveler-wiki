@@ -10,7 +10,7 @@ import {
   layoutLayer,
 } from '@/features/wiki/talent-trees/utils';
 import { useGradientAccent } from '@/hooks';
-import { Box, ScrollArea, Text, UnstyledButton } from '@mantine/core';
+import { Box, Text, UnstyledButton } from '@mantine/core';
 import { useMemo } from 'react';
 import {
   NODE_KIND_STYLE,
@@ -46,7 +46,7 @@ export default function TalentLayerCanvas({
   const otherEdges = edges.filter((edge) => !pathEdges.includes(edge));
 
   return (
-    <ScrollArea type="auto" offsetScrollbars scrollbars="x">
+    <Box className="dt-edge-fade-scroll">
       <Box
         role="group"
         aria-label={`Layer ${layer} nodes`}
@@ -144,6 +144,6 @@ export default function TalentLayerCanvas({
           );
         })}
       </Box>
-    </ScrollArea>
+    </Box>
   );
 }

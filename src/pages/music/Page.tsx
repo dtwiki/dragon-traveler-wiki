@@ -18,10 +18,17 @@ import {
 } from '@/features/wiki/music/utils';
 import { useSearchParamText } from '@/hooks/use-search-param-filter';
 import { getLatestTimestamp } from '@/utils';
-import { Container, Group, SimpleGrid, Stack, Text } from '@mantine/core';
+import {
+  Badge,
+  Container,
+  Group,
+  SimpleGrid,
+  Stack,
+  Text,
+} from '@mantine/core';
 import { useMemo, useState } from 'react';
 import { useRegionFiltered } from '@/hooks/use-region-filter';
-import { todayIsoDate } from '@/utils/timestamps';
+import { formatIsoDate, todayIsoDate } from '@/utils/timestamps';
 
 const COVER_SIZE = 96;
 
@@ -99,6 +106,14 @@ export default function MusicPage() {
                             label="Unlocks"
                             date={track.release_date}
                           />
+                        )}
+                        {track.tw_release_date && (
+                          <Badge variant="light" color="gray" size="sm">
+                            TW release{' '}
+                            <time dateTime={track.tw_release_date}>
+                              {formatIsoDate(track.tw_release_date)}
+                            </time>
+                          </Badge>
                         )}
                         <RegionBadges
                           isGlobal={track.is_global}

@@ -1,4 +1,5 @@
 import ListPageHeader from '@/components/layout/ListPageHeader';
+import DataCorrectionButton from '@/components/tools/DataCorrectionButton';
 import SafeImage from '@/components/ui/SafeImage';
 import DataFetchError from '@/components/ui/DataFetchError';
 import { QUALITY_ICON_MAP } from '@/assets';
@@ -149,7 +150,9 @@ export default function StarUpgradeCalculatorPage() {
         <ListPageHeader
           title="Star Upgrade Calculator"
           description="Plan your upgrade path, shard farming timeline, and required resources."
-        />
+        >
+          <DataCorrectionButton entityType="star upgrade calculator" />
+        </ListPageHeader>
 
         <Alert
           variant="light"

@@ -1,6 +1,7 @@
 import DataTable from '@/components/ui/DataTable';
 import TranslationNote from '@/components/common/TranslationNote';
 import ListPageHeader from '@/components/layout/ListPageHeader';
+import DataCorrectionButton from '@/components/tools/DataCorrectionButton';
 import ResourceBadge from '@/components/ui/ResourceBadge';
 import { StaticSurface } from '@/components/ui/Surface';
 import { BREAKPOINTS, PAGE_WIDTH } from '@/constants/ui';
@@ -142,7 +143,9 @@ export default function ShovelEventGuide() {
         <ListPageHeader
           title="Shovel Event Guide"
           description="Practical strategy for weekly shovel events: spend timing, efficiency checks, and stop points."
-        />
+        >
+          <DataCorrectionButton entityType="shovel event guide" />
+        </ListPageHeader>
 
         <TranslationNote
           sourceHref="https://www.gamekee.com/lhlr/671116.html"

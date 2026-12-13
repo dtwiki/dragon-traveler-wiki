@@ -1,9 +1,19 @@
-import { Alert, Container, ScrollArea, Stack, Tabs, Text } from '@mantine/core';
+import {
+  Alert,
+  Container,
+  Group,
+  ScrollArea,
+  Stack,
+  Tabs,
+  Text,
+} from '@mantine/core';
 import { IoCalendarOutline, IoInformationCircleOutline } from 'react-icons/io5';
 import FilteredListShell from '@/components/layout/FilteredListShell';
 import ListPageHeader from '@/components/layout/ListPageHeader';
 import ListPageShell from '@/components/layout/ListPageShell';
 import { EventCardsLoading } from '@/components/layout/PageLoadingSkeleton';
+import DataCorrectionButton from '@/components/tools/DataCorrectionButton';
+import ExportButton from '@/components/tools/ExportButton';
 import TabCount from '@/components/ui/TabCount';
 import { IMAGE_SIZE, PAGE_WIDTH } from '@/constants/ui';
 import type { Character } from '@/features/characters/types';
@@ -57,7 +67,12 @@ export default function EventsPageContent({
   return (
     <Container size={PAGE_WIDTH.WIDE} py={{ base: 'lg', sm: 'xl' }}>
       <Stack gap="md">
-        <ListPageHeader title="Events" timestamp={pageState.mostRecentUpdate} />
+        <ListPageHeader title="Events" timestamp={pageState.mostRecentUpdate}>
+          <Group gap="xs">
+            <ExportButton data={events} filename="events.json" />
+            <DataCorrectionButton entityType="event" />
+          </Group>
+        </ListPageHeader>
 
         <Alert
           icon={<IoInformationCircleOutline size={IMAGE_SIZE.ICON_LG} />}

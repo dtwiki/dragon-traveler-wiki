@@ -1,6 +1,7 @@
 import DataTable from '@/components/ui/DataTable';
 import TranslationNote from '@/components/common/TranslationNote';
 import ListPageHeader from '@/components/layout/ListPageHeader';
+import DataCorrectionButton from '@/components/tools/DataCorrectionButton';
 import SectionJumpNav from '@/components/layout/SectionJumpNav';
 import ResolvedHowlkinBadge from '@/components/ui/ResolvedHowlkinBadge';
 import ResourceBadge from '@/components/ui/ResourceBadge';
@@ -210,7 +211,9 @@ export default function BeginnerQA() {
         <ListPageHeader
           title="Beginner Q&A"
           description="Fast answers for early progression, spending priorities, and event planning."
-        />
+        >
+          <DataCorrectionButton entityType="Beginner Q&A guide" />
+        </ListPageHeader>
 
         <TranslationNote
           sourceHref="https://www.gamekee.com/lhlr/670682.html"

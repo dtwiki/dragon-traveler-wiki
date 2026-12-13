@@ -3,6 +3,7 @@ import {
   Alert,
   Button,
   Container,
+  Group,
   Menu,
   SegmentedControl,
   Stack,
@@ -20,6 +21,8 @@ import FilteredListShell from '@/components/layout/FilteredListShell';
 import ListPageHeader from '@/components/layout/ListPageHeader';
 import ListPageShell from '@/components/layout/ListPageShell';
 import { ViewModeLoading } from '@/components/layout/PageLoadingSkeleton';
+import DataCorrectionButton from '@/components/tools/DataCorrectionButton';
+import ExportButton from '@/components/tools/ExportButton';
 import SuggestModal from '@/components/tools/SuggestModal';
 import TabCount from '@/components/ui/TabCount';
 import { CODE_GRID_COLS, IMAGE_SIZE, PAGE_WIDTH } from '@/constants/ui';
@@ -142,14 +145,18 @@ export default function CodesPageContent({
     <Container size={PAGE_WIDTH.WIDE} py={{ base: 'lg', sm: 'xl' }}>
       <Stack gap="md">
         <ListPageHeader title="Codes" timestamp={page.mostRecentUpdate}>
-          <SuggestModal
-            buttonLabel="Suggest a Code"
-            modalTitle="Suggest a New Code"
-            issueTitle="[Code] New code suggestion"
-            fields={CODE_FIELDS}
-            arrayFields={rewardFields}
-            excludeFromJson={['source']}
-          />
+          <Group gap="xs">
+            <SuggestModal
+              buttonLabel="Suggest a Code"
+              modalTitle="Suggest a New Code"
+              issueTitle="[Code] New code suggestion"
+              fields={CODE_FIELDS}
+              arrayFields={rewardFields}
+              excludeFromJson={['source']}
+            />
+            <ExportButton data={codes} filename="codes.json" />
+            <DataCorrectionButton entityType="code" />
+          </Group>
         </ListPageHeader>
 
         <Alert

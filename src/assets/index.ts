@@ -9,7 +9,12 @@ import type { WyrmspellType } from '@/features/wiki/wyrmspells/types';
 import type { FactionSlug } from '@/types/faction';
 import type { Quality } from '@/types/quality';
 import type { ResourceCategory } from '@/features/wiki/resources/types';
-import { normalizeKey, normalizeQualityKey } from '@/utils/asset-utils';
+import {
+  entityIconKey,
+  normalizeKey,
+  normalizeQualityKey,
+  type IconKeySource,
+} from '@/utils/asset-utils';
 import { assetManifestPath } from '@/utils/asset-manifest';
 
 const rawBase: string =
@@ -102,11 +107,12 @@ export function getWyrmIllustration(name: string): string | undefined {
 }
 
 export function getWyrmSkillIcon(
-  wyrmName: string,
-  skillName: string,
+  wyrmSlug: string,
+  skill: IconKeySource,
 ): string | undefined {
-  if (!wyrmName || !skillName) return undefined;
-  return `${BASE}wyrm/${normalizeKey(wyrmName)}/skills/${normalizeKey(skillName)}.png`;
+  const key = entityIconKey(skill);
+  if (!wyrmSlug || !key) return undefined;
+  return `${BASE}wyrm/${normalizeKey(wyrmSlug)}/skills/${key}.png`;
 }
 
 export const FACTION_WYRM_MAP: Record<FactionSlug, string> = {
@@ -126,11 +132,12 @@ export function getArtifactIcon(name: string): string | undefined {
 }
 
 export function getTreasureIcon(
-  artifactName: string,
-  treasureName: string,
+  artifactSlug: string,
+  treasure: IconKeySource,
 ): string | undefined {
-  if (!artifactName || !treasureName) return undefined;
-  return `${BASE}artifacts/${normalizeKey(artifactName)}/treasures/${normalizeKey(treasureName)}.png`;
+  const key = entityIconKey(treasure);
+  if (!artifactSlug || !key) return undefined;
+  return `${BASE}artifacts/${normalizeKey(artifactSlug)}/treasures/${key}.png`;
 }
 
 // ── Gear ─────────────────────────────────────────────────────────────────────

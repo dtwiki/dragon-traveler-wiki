@@ -110,7 +110,7 @@ export default function BannersPage() {
             noun="banner"
             search={search}
             onSearchChange={setSearch}
-            searchPlaceholder="Search banners, characters and wyrmspells..."
+            searchPlaceholder="Search by name or character..."
             filterContent={
               <EntityFilter
                 groups={FILTER_GROUPS}
