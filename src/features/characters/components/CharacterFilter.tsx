@@ -13,7 +13,7 @@ import {
 import type { CharacterFilters } from '@/features/characters/filters';
 import type { StatusEffectType } from '@/features/wiki/status-effects/types';
 import { EMPTY_CHARACTER_FILTERS } from '@/features/characters/filters';
-import { useIsMobile } from '@/hooks';
+import { useIsMobile, useRegionFilter } from '@/hooks';
 import { IMAGE_SIZE } from '@/constants/ui';
 import { Divider, Group, Select, SimpleGrid, Text } from '@mantine/core';
 import SafeImage from '@/components/ui/SafeImage';
@@ -46,6 +46,12 @@ export default function CharacterFilter({
   starLevelOptions = [],
 }: CharacterFilterProps) {
   const isMobile = useIsMobile();
+  const { globalOnly: regionGlobalOnly } = useRegionFilter();
+  // Under the site-wide "Global only" setting every listed character is
+  // global and released, so these chips could only empty the list. They stay
+  // while selected so the reader can still clear them.
+  const showServerFilter = !regionGlobalOnly || filters.globalOnly !== null;
+  const showReleaseFilter = !regionGlobalOnly || filters.upcomingOnly;
   const chipSize = isMobile ? 'md' : 'xs';
   const groups = [
     createQualityFilterGroup(),
@@ -117,41 +123,48 @@ export default function CharacterFilter({
       }
       beforeGroups={
         <>
-          <FilterSection label="Server">
-            <FilterChipGroup
-              size={chipSize}
-              value={
-                filters.globalOnly === null
-                  ? []
-                  : filters.globalOnly
-                    ? ['global']
-                    : ['cn']
-              }
-              onChange={(val) => {
-                const next = val.length === 0 ? null : val[val.length - 1];
-                const globalOnly =
-                  next === 'global' ? true : next === 'cn' ? false : null;
-                onChange({
-                  ...filters,
-                  globalOnly,
-                });
-              }}
-              options={[
-                { value: 'global', label: 'Global' },
-                { value: 'cn', label: 'TW / CN' },
-              ]}
-            />
-          </FilterSection>
-          <FilterSection label="Release">
-            <FilterChipGroup
-              size={chipSize}
-              value={filters.upcomingOnly ? ['upcoming'] : []}
-              onChange={(val) =>
-                onChange({ ...filters, upcomingOnly: val.includes('upcoming') })
-              }
-              options={[{ value: 'upcoming', label: 'Upcoming' }]}
-            />
-          </FilterSection>
+          {showServerFilter && (
+            <FilterSection label="Server">
+              <FilterChipGroup
+                size={chipSize}
+                value={
+                  filters.globalOnly === null
+                    ? []
+                    : filters.globalOnly
+                      ? ['global']
+                      : ['cn']
+                }
+                onChange={(val) => {
+                  const next = val.length === 0 ? null : val[val.length - 1];
+                  const globalOnly =
+                    next === 'global' ? true : next === 'cn' ? false : null;
+                  onChange({
+                    ...filters,
+                    globalOnly,
+                  });
+                }}
+                options={[
+                  { value: 'global', label: 'Global' },
+                  { value: 'cn', label: 'TW / CN' },
+                ]}
+              />
+            </FilterSection>
+          )}
+          {showReleaseFilter && (
+            <FilterSection label="Release">
+              <FilterChipGroup
+                size={chipSize}
+                value={filters.upcomingOnly ? ['upcoming'] : []}
+                onChange={(val) =>
+                  onChange({
+                    ...filters,
+                    upcomingOnly: val.includes('upcoming'),
+                  })
+                }
+                options={[{ value: 'upcoming', label: 'Upcoming' }]}
+              />
+            </FilterSection>
+          )}
         </>
       }
       afterGroups={
