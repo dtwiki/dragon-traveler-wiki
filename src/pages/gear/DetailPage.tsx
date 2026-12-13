@@ -230,7 +230,7 @@ export default function GearSetPage() {
         breadcrumbItems={[
           { label: 'Gear', path: '/gear' },
           { label: 'Gear Sets', path: GEAR_SETS_LIST_PATH },
-          { label: setData?.name ?? decodedSetSlug },
+          { label: `${setData?.name ?? decodedSetSlug} Set` },
         ]}
       >
         <Stack gap={6}>
