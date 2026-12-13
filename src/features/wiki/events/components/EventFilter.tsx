@@ -59,7 +59,7 @@ export default function EventFilter({
       hasActiveFilters={hasFilters}
       search={filters.search}
       onSearchChange={(search) => onChange({ ...filters, search })}
-      searchPlaceholder="Search by name, type, or character..."
+      searchPlaceholder="Search by name or character..."
       afterGroups={
         <>
           {characterOptions.length > 0 ? (

@@ -7,6 +7,7 @@ const crossFeatureTypeModules = [
   'changes.ts',
   'faction.ts',
   'quality.ts',
+  'stat.ts',
 ];
 
 test('src/types contains only explicit cross-feature primitives', async () => {

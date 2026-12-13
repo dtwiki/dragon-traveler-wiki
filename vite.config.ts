@@ -44,6 +44,7 @@ const EXT_MIME: Record<string, string> = {
   '.jpg': 'image/jpeg',
   '.jpeg': 'image/jpeg',
   '.mp4': 'video/mp4',
+  '.m4a': 'audio/mp4',
   '.glb': 'model/gltf-binary',
   '.json': 'application/json',
 };
@@ -66,7 +67,7 @@ function serveAssetsDir(assetsDir: string): Plugin {
               res.setHeader('Content-Type', mime);
               res.setHeader('Content-Length', size);
 
-              if (ext === '.mp4') {
+              if (ext === '.mp4' || ext === '.m4a') {
                 res.setHeader('Accept-Ranges', 'bytes');
                 const range = req.headers.range;
                 const match = range?.match(/^bytes=(\d*)-(\d*)$/);

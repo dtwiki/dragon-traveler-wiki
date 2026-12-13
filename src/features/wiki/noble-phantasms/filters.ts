@@ -18,7 +18,7 @@ export const EMPTY_NOBLE_PHANTASM_FILTERS: NoblePhantasmFilters = {
   characterLinks: [],
 };
 
-export function hasValidCharacterLink(
+function hasValidCharacterLink(
   noblePhantasm: NoblePhantasm,
   characterBySlug: ReadonlyMap<string, Character>,
 ): boolean {

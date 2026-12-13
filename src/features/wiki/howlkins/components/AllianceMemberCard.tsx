@@ -1,4 +1,5 @@
 import RegionBadges from '@/components/ui/RegionBadges';
+import ItemSourceBadges from '@/features/wiki/item-sources/components/ItemSourceBadges';
 import SafeImage from '@/components/ui/SafeImage';
 import { getHowlkinIcon } from '@/assets';
 import QualityIcon from '@/components/ui/QualityIcon';
@@ -59,6 +60,7 @@ export default function AllianceMemberCard({
           </Stack>
         </Group>
         {hasStats && <HowlkinStats stats={howlkin.basic_stats} />}
+        <ItemSourceBadges slugs={howlkin.sources} />
       </Stack>
     </StaticSurface>
   );

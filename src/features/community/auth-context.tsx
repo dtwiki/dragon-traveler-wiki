@@ -16,8 +16,9 @@ import {
   setPrimaryIdentity,
   setUnauthorizedHandler,
   unlinkIdentity,
+  updateMyProfile,
 } from './api';
-import type { CommunityUser } from './types';
+import type { CommunityUser, ProfileCosmetics } from './types';
 
 interface AuthContextValue {
   user: CommunityUser | null;
@@ -29,6 +30,7 @@ interface AuthContextValue {
   link: (provider: 'discord' | 'github') => void;
   unlink: (provider: 'discord' | 'github') => Promise<void>;
   setPrimary: (provider: 'discord' | 'github') => Promise<void>;
+  updateCosmetics: (cosmetics: Partial<ProfileCosmetics>) => Promise<void>;
   logout: () => Promise<void>;
   deleteAccount: () => Promise<void>;
 }
@@ -121,6 +123,13 @@ export function CommunityAuthProvider({ children }: { children: ReactNode }) {
         if (!csrfToken) return;
         await setPrimaryIdentity(provider, csrfToken);
         await refresh();
+      },
+      updateCosmetics: async (cosmetics) => {
+        if (!csrfToken) return;
+        const result = await updateMyProfile(cosmetics, csrfToken);
+        setUser((current) =>
+          current ? { ...current, cosmetics: result.cosmetics } : current,
+        );
       },
       logout: async () => {
         if (csrfToken) await apiLogout(csrfToken);

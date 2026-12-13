@@ -1,8 +1,10 @@
 import RegionBadges from '@/components/ui/RegionBadges';
+import ItemSourceBadges from '@/features/wiki/item-sources/components/ItemSourceBadges';
 import SafeImage from '@/components/ui/SafeImage';
 import { getRelicIcon } from '@/assets';
 import RichText from '@/components/common/RichText';
 import QualityIcon from '@/components/ui/QualityIcon';
+import RelicStatList from '@/features/wiki/relics/components/RelicStatList';
 import type { Relic } from '@/features/wiki/relics/types';
 import type { StatusEffect } from '@/features/wiki/status-effects/types';
 import { QUALITY_COLOR } from '@/constants/quality';
@@ -54,12 +56,14 @@ export default function OracleScrollRelicCard({
                 machineTranslated={relic.machine_translated}
               />
             </Group>
+            <RelicStatList relic={relic} />
           </Stack>
         </Group>
 
         <StaticSurface p="sm" radius="sm" style={getLoreGlassStyles(isDark)}>
           <RichText text={relic.lore} statusEffects={statusEffects} italic />
         </StaticSurface>
+        <ItemSourceBadges slugs={relic.sources} />
       </Stack>
     </StaticSurface>
   );

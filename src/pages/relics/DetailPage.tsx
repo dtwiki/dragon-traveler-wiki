@@ -1,5 +1,6 @@
 ﻿import { getOracleScrollVideo } from '@/assets';
 import RegionBadges from '@/components/ui/RegionBadges';
+import TwOnlyNotice from '@/components/common/TwOnlyNotice';
 import ChangeHistory from '@/components/common/ChangeHistory';
 import DetailPageHero from '@/components/common/DetailPageHero';
 import DetailPageNavigation from '@/components/common/DetailPageNavigation';
@@ -13,10 +14,19 @@ import ErrorBoundary from '@/components/ui/ErrorBoundary';
 import QualityIcon from '@/components/ui/QualityIcon';
 import { QUALITY_COLOR } from '@/constants/quality';
 import { RELIC_TYPE_ORDER } from '@/constants/relic-colors';
-import { getRelicTypeOrder } from '@/features/wiki/relics/utils';
+import {
+  getRelicTypeLabels,
+  getRelicTypeOrder,
+} from '@/features/wiki/relics/utils';
 import OracleScrollRelicCard from '@/features/wiki/relics/components/OracleScrollRelicCard';
+import {
+  OracleScrollProgression,
+  OracleScrollQuests,
+} from '@/features/wiki/relics/components/OracleScrollDetails';
+import CharacterTag from '@/features/characters/components/CharacterTag';
 import type { OracleScrollRef } from '@/features/wiki/relics/types';
 import {
+  useOracleScrolls,
   useRelicChanges,
   useRelics,
   useStatusEffects,
@@ -47,6 +57,7 @@ import {
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { PAGE_WIDTH } from '@/constants/ui';
+import { formatIsoDate } from '@/utils/timestamps';
 
 function getRelicGroupSectionId(type: string) {
   return `relics-${type.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
@@ -62,6 +73,7 @@ export default function OracleScrollPage() {
 
   const { data: relics, loading, error, retry } = useRelics();
   const { data: changesData } = useRelicChanges();
+  const { data: scrollDetails } = useOracleScrolls();
   const { data: statusEffects } = useStatusEffects();
   const assetManifest = useAssetManifest();
 
@@ -86,6 +98,14 @@ export default function OracleScrollPage() {
     navigate(`/oracle-scrolls/${currentScroll.slug}`, { replace: true });
   }, [currentScroll, navigate, scrollName]);
 
+  const scrollInfo = useMemo(
+    () =>
+      currentScroll
+        ? scrollDetails.find((entry) => entry.slug === currentScroll.slug)
+        : undefined,
+    [scrollDetails, currentScroll],
+  );
+
   const scrollRelics = useMemo(() => {
     if (!currentScroll) return [];
     return relics
@@ -100,8 +120,10 @@ export default function OracleScrollPage() {
   }, [relics, currentScroll]);
 
   const scrollRelicsByType = useMemo(() => {
+    const labels = getRelicTypeLabels(scrollRelics);
     return RELIC_TYPE_ORDER.map((type) => ({
       type,
+      label: labels.get(type) ?? type,
       relics: scrollRelics.filter((relic) => relic.type === type),
     })).filter((group) => group.relics.length > 0);
   }, [scrollRelics]);
@@ -110,11 +132,17 @@ export default function OracleScrollPage() {
     () => [
       ...scrollRelicsByType.map((group) => ({
         id: getRelicGroupSectionId(group.type),
-        label: group.type,
+        label: group.label,
       })),
+      ...(scrollInfo?.quests.length
+        ? [{ id: 'oracle-scroll-quests', label: 'Elegance Quests' }]
+        : []),
+      ...(scrollInfo
+        ? [{ id: 'oracle-scroll-progression', label: 'Progression' }]
+        : []),
       { id: 'oracle-scroll-history', label: 'History' },
     ],
-    [scrollRelicsByType],
+    [scrollRelicsByType, scrollInfo],
   );
 
   const { previousItem, nextItem } = useAdjacentItems(
@@ -181,15 +209,18 @@ export default function OracleScrollPage() {
       <DetailPageHero
         isDark={isDark}
         qualityColor={heroQualityColor}
+        reportEntityType="oracle scroll"
         breadcrumbItems={[
           { label: 'Relics', path: '/relics' },
           { label: 'Oracle Scrolls', path: '/relics?tab=oracle-scrolls' },
-          { label: currentScroll.name },
+          { label: scrollInfo?.name ?? currentScroll.name },
         ]}
       >
         <Stack gap={6}>
           <Group gap="sm" align="center" wrap="wrap">
-            <DetailPageTitle>{currentScroll.name}</DetailPageTitle>
+            <DetailPageTitle>
+              {scrollInfo?.name ?? currentScroll.name}
+            </DetailPageTitle>
             <QualityIcon quality={scrollRelics[0].quality} size={32} />
             <RegionBadges
               isGlobal={
@@ -205,6 +236,26 @@ export default function OracleScrollPage() {
               {scrollRelics.length !== 1 ? 's' : ''}
             </Badge>
           </Group>
+          {scrollInfo && (
+            <Group gap="xs" align="center" wrap="wrap">
+              {scrollInfo.character_slug && (
+                <CharacterTag slug={scrollInfo.character_slug} size="sm" />
+              )}
+              {scrollInfo.open_date && (
+                <Badge variant="default" size="lg">
+                  Opens{' '}
+                  <time dateTime={scrollInfo.open_date}>
+                    {formatIsoDate(scrollInfo.open_date)}
+                  </time>
+                </Badge>
+              )}
+              {scrollInfo.rift_season !== undefined && (
+                <Badge variant="default" size="lg">
+                  Temporal Rift season {scrollInfo.rift_season}
+                </Badge>
+              )}
+            </Group>
+          )}
           <LastUpdated timestamp={lastUpdated} />
         </Stack>
       </DetailPageHero>
@@ -226,6 +277,10 @@ export default function OracleScrollPage() {
       )}
 
       <Container size={PAGE_WIDTH.WIDE} py={{ base: 'lg', sm: 'xl' }}>
+        <TwOnlyNotice
+          isGlobal={!scrollRelics.every((relic) => relic.is_global === false)}
+          subject="This oracle scroll"
+        />
         <SectionJumpNav sections={jumpSections} hiddenFrom="md" />
         <ErrorBoundary
           scope="section"
@@ -250,7 +305,7 @@ export default function OracleScrollPage() {
                 gap="md"
               >
                 <Title order={2} size="h3">
-                  {group.type}
+                  {group.label}
                 </Title>
                 <SimpleGrid cols={{ base: 1, md: 2 }} spacing="md">
                   {group.relics.map((relic) => (
@@ -264,6 +319,18 @@ export default function OracleScrollPage() {
                 </SimpleGrid>
               </Stack>
             ))}
+
+            {scrollInfo && scrollInfo.quests.length > 0 && (
+              <Box id="oracle-scroll-quests">
+                <OracleScrollQuests scroll={scrollInfo} />
+              </Box>
+            )}
+
+            {scrollInfo && (
+              <Box id="oracle-scroll-progression">
+                <OracleScrollProgression scroll={scrollInfo} />
+              </Box>
+            )}
           </Stack>
         </ErrorBoundary>
 

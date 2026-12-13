@@ -1,6 +1,6 @@
 import type { NoblePhantasm } from './types';
 
-export const NOBLE_PHANTASM_TIER_DETAILS: Record<
+const NOBLE_PHANTASM_TIER_DETAILS: Record<
   string,
   { label: string; color: string; order: number }
 > = {

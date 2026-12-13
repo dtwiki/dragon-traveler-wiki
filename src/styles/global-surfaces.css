@@ -169,3 +169,52 @@ body {
 .dt-skip-link:focus {
   transform: none;
 }
+
+/* Quality icons have pale diamonds and white highlights that vanish on light
+   backgrounds, so they get a thin dark outline there. */
+:root[data-mantine-color-scheme='light'] img.dt-quality-icon {
+  filter: drop-shadow(0 0 0.5px rgba(0, 0, 0, 0.6))
+    drop-shadow(0 1px 1px rgba(0, 0, 0, 0.25));
+}
+
+/* Mantine's light variant is a faint tint with mid-tone text, which washes out
+   on white pages and the white header; header and page-level actions get a
+   border and darker text in light mode. Works for Button and ActionIcon. */
+:root[data-mantine-color-scheme='light']
+  .dt-accent-action:not(:disabled, [data-disabled]) {
+  --dt-accent-action-color: var(--button-color, var(--ai-color));
+  border-color: color-mix(
+    in srgb,
+    var(--dt-accent-action-color) 45%,
+    transparent
+  );
+  background-color: color-mix(
+    in srgb,
+    var(--dt-accent-action-color) 12%,
+    white
+  );
+  color: color-mix(in srgb, var(--dt-accent-action-color) 72%, black);
+}
+
+:root[data-mantine-color-scheme='light']
+  .dt-accent-action:not(:disabled, [data-disabled]):hover {
+  background-color: color-mix(
+    in srgb,
+    var(--dt-accent-action-color) 22%,
+    white
+  );
+}
+
+/* Native audio controls follow color-scheme but keep a flat gray pill; tint it
+   with the accent so players match the cards they sit in (Chromium/WebKit). */
+.dt-audio-player {
+  display: block;
+  width: 100%;
+  height: 2.5rem;
+  border-radius: 999px;
+}
+
+.dt-audio-player::-webkit-media-controls-enclosure {
+  border-radius: 999px;
+  background-color: var(--mantine-primary-color-light);
+}

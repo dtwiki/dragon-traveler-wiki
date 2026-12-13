@@ -6,17 +6,18 @@ export { useDarkMode } from './use-dark-mode';
 export { useDataFetch } from './use-data-fetch';
 export { useEntityPageTitle } from './use-entity-page-title';
 export { useAssetManifest } from './use-asset-manifest';
+export { useChipFilters } from './use-chip-filters';
 export { useFilteredPageData } from './use-filtered-page-data';
 export {
   countActiveFilters,
   useFilterPanel,
-  useFilteredData,
   useFilters,
   useViewMode,
 } from './use-filters';
 export { useGradientAccent } from './use-gradient-accent';
 export { useIsMobile } from './use-is-mobile';
 export { useMobileTooltip } from './use-mobile-tooltip';
+export { useNearViewport } from './use-near-viewport';
 export { useNullableNumber } from './use-nullable-number';
 export { usePersistedState } from './use-persisted-state';
 export {
@@ -31,6 +32,7 @@ export type { PoolLayout } from './use-pool-layout';
 export { useBuilderEditState } from './use-builder-edit-state';
 export { useDraftHydration } from './use-draft-hydration';
 export { useInputCommit } from './use-input-commit';
+export { useRegionFilter, useRegionFiltered } from './use-region-filter';
 export { useSecondaryTabList } from './use-secondary-tab-list';
 export { useEffectiveNavLayout } from './use-effective-nav-layout';
 export { useNavBadgeCounts } from './use-nav-badge-counts';

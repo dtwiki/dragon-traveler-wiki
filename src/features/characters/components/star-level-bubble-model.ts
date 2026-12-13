@@ -103,7 +103,7 @@ export interface BubblePosition {
 
 // ── D3 circle packing ────────────────────────────────────────────────────────
 
-export const PACK_SIZE = 900;
+const PACK_SIZE = 900;
 
 /**
  * Packs bubbles with d3, sorting by size in the specified direction.
@@ -194,7 +194,7 @@ export function resolveOverlaps(
 
 // ── Canvas bounds ────────────────────────────────────────────────────────────
 
-export const CANVAS_PAD = 12;
+const CANVAS_PAD = 12;
 
 export function computeCanvasDimensions(positions: BubblePosition[]) {
   let minX = Infinity,

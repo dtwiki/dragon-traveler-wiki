@@ -1,4 +1,5 @@
-﻿import ExpandableText from '@/components/ui/ExpandableText';
+﻿import DataTable from '@/components/ui/DataTable';
+import ExpandableText from '@/components/ui/ExpandableText';
 import RegionBadges from '@/components/ui/RegionBadges';
 import SafeImage from '@/components/ui/SafeImage';
 import { getWyrmPortrait } from '@/assets';
@@ -23,7 +24,6 @@ import FactionTag from '@/components/ui/FactionTag';
 import QualityIcon from '@/components/ui/QualityIcon';
 import { FACTION_SLUGS } from '@/constants/faction-colors';
 import { QUALITY_ORDER } from '@/constants/quality';
-import { getMinWidthStyle } from '@/constants/styles';
 import {
   IMAGE_SIZE,
   STORAGE_KEY,
@@ -48,7 +48,6 @@ import {
   Badge,
   Container,
   Group,
-  ScrollArea,
   SimpleGrid,
   Stack,
   Table,
@@ -231,93 +230,96 @@ export default function WyrmsListPage() {
               </SimpleGrid>
             }
             tableContent={
-              <ScrollArea type="auto" scrollbarSize={6} offsetScrollbars>
-                <Table striped highlightOnHover style={getMinWidthStyle(800)}>
-                  <Table.Thead>
-                    <Table.Tr>
-                      <Table.Th>Icon</Table.Th>
-                      <SortableTh
-                        sortKey="name"
-                        sortCol={sortCol}
-                        sortDir={sortDir}
-                        onSort={handleSort}
-                      >
-                        Name
-                      </SortableTh>
-                      <SortableTh
-                        sortKey="phase"
-                        sortCol={sortCol}
-                        sortDir={sortDir}
-                        onSort={handleSort}
-                      >
-                        Phase
-                      </SortableTh>
-                      <SortableTh
-                        sortKey="quality"
-                        sortCol={sortCol}
-                        sortDir={sortDir}
-                        onSort={handleSort}
-                      >
-                        Quality
-                      </SortableTh>
-                      <SortableTh
-                        sortKey="faction"
-                        sortCol={sortCol}
-                        sortDir={sortDir}
-                        onSort={handleSort}
-                      >
-                        Faction
-                      </SortableTh>
-                    </Table.Tr>
-                  </Table.Thead>
-                  <Table.Tbody>
-                    {pageItems.map((wyrm) => {
-                      const iconSrc = getWyrmPortrait(wyrm.slug);
-                      const phaseColor = WYRM_PHASE_COLOR[wyrm.phase];
-                      return (
-                        <Table.Tr key={wyrm.slug}>
-                          <Table.Td>
-                            {iconSrc && (
-                              <SafeImage
-                                src={iconSrc}
-                                alt={wyrm.name}
-                                w={IMAGE_SIZE.PORTRAIT_SM}
-                                h={IMAGE_SIZE.PORTRAIT_SM}
-                                fit="contain"
-                                loading="lazy"
+              <DataTable
+                scrollLabel="Wyrms"
+                minWidth={800}
+                highlightOnHover
+                stickyHeader
+              >
+                <Table.Thead>
+                  <Table.Tr>
+                    <Table.Th>Icon</Table.Th>
+                    <SortableTh
+                      sortKey="name"
+                      sortCol={sortCol}
+                      sortDir={sortDir}
+                      onSort={handleSort}
+                    >
+                      Name
+                    </SortableTh>
+                    <SortableTh
+                      sortKey="phase"
+                      sortCol={sortCol}
+                      sortDir={sortDir}
+                      onSort={handleSort}
+                    >
+                      Phase
+                    </SortableTh>
+                    <SortableTh
+                      sortKey="quality"
+                      sortCol={sortCol}
+                      sortDir={sortDir}
+                      onSort={handleSort}
+                    >
+                      Quality
+                    </SortableTh>
+                    <SortableTh
+                      sortKey="faction"
+                      sortCol={sortCol}
+                      sortDir={sortDir}
+                      onSort={handleSort}
+                    >
+                      Faction
+                    </SortableTh>
+                  </Table.Tr>
+                </Table.Thead>
+                <Table.Tbody>
+                  {pageItems.map((wyrm) => {
+                    const iconSrc = getWyrmPortrait(wyrm.slug);
+                    const phaseColor = WYRM_PHASE_COLOR[wyrm.phase];
+                    return (
+                      <Table.Tr key={wyrm.slug}>
+                        <Table.Td>
+                          {iconSrc && (
+                            <SafeImage
+                              src={iconSrc}
+                              alt={wyrm.name}
+                              w={IMAGE_SIZE.PORTRAIT_SM}
+                              h={IMAGE_SIZE.PORTRAIT_SM}
+                              fit="contain"
+                              loading="lazy"
+                            />
+                          )}
+                        </Table.Td>
+                        <EntityTableLinkCell
+                          to={`/wyrms/${wyrm.slug}`}
+                          accessory={
+                            wyrm.is_global === false && (
+                              <RegionBadges
+                                isGlobal={false}
+                                machineTranslated={wyrm.machine_translated}
                               />
-                            )}
-                          </Table.Td>
-                          <EntityTableLinkCell
-                            to={`/wyrms/${wyrm.slug}`}
-                            accessory={
-                              wyrm.is_global === false && (
-                                <RegionBadges
-                                  isGlobal={false}
-                                  machineTranslated={wyrm.machine_translated}
-                                />
-                              )
-                            }
-                          >
-                            {wyrm.name}
-                          </EntityTableLinkCell>
-                          <Table.Td>
-                            <Badge variant="light" size="sm" color={phaseColor}>
-                              {wyrm.phase}
-                            </Badge>
-                          </Table.Td>
-                          <Table.Td>
-                            <QualityIcon quality={wyrm.quality} />
-                          </Table.Td>
-                          <Table.Td>
-                            <FactionTag faction={wyrm.faction} size="sm" />
-                          </Table.Td>
-                        </Table.Tr>
-                      );
-                    })}
-                  </Table.Tbody>
-                </Table>
-              </ScrollArea>
+                            )
+                          }
+                        >
+                          {wyrm.name}
+                        </EntityTableLinkCell>
+                        <Table.Td>
+                          <Badge variant="light" size="sm" color={phaseColor}>
+                            {wyrm.phase}
+                          </Badge>
+                        </Table.Td>
+                        <Table.Td>
+                          <QualityIcon quality={wyrm.quality} />
+                        </Table.Td>
+                        <Table.Td>
+                          <FactionTag faction={wyrm.faction} size="sm" />
+                        </Table.Td>
+                      </Table.Tr>
+                    );
+                  })}
+                </Table.Tbody>
+              </DataTable>
             }
           />
         </ListPageShell>
