@@ -1,17 +1,15 @@
 import ListPageHeader from '@/components/layout/ListPageHeader';
 import DataCorrectionButton from '@/components/tools/DataCorrectionButton';
-import SectionJumpNav from '@/components/layout/SectionJumpNav';
-import CollapsibleSectionCard from '@/components/ui/CollapsibleSectionCard';
 import { StaticSurface } from '@/components/ui/Surface';
-import { useGradientAccent } from '@/hooks';
+import { useGradientAccent, useTabParam } from '@/hooks';
 import {
   Anchor,
   Container,
   Group,
   Stack,
   Text,
+  Tabs,
   ThemeIcon,
-  Title,
 } from '@mantine/core';
 import type { IconType } from 'react-icons';
 import {
@@ -40,18 +38,17 @@ type FAQItem = {
 };
 
 type FAQSection = {
+  /** `?tab=` value. */
   id: string;
-  navLabel: string;
-  title: string;
+  label: string;
   description: string;
   items: FAQItem[];
 };
 
 const FAQ_SECTIONS: FAQSection[] = [
   {
-    id: 'faq-navigation',
-    navLabel: 'Finding Pages',
-    title: 'Finding Your Way',
+    id: 'navigation',
+    label: 'Finding Your Way',
     description: 'Where to start and how to reach the page or data you need.',
     items: [
       {
@@ -163,9 +160,8 @@ const FAQ_SECTIONS: FAQSection[] = [
     ],
   },
   {
-    id: 'faq-wiki-data',
-    navLabel: 'Wiki Data',
-    title: 'Wiki Data & Technical Notes',
+    id: 'wiki-data',
+    label: 'Wiki Data',
     description: 'How data is maintained and how site behavior works.',
     items: [
       {
@@ -201,8 +197,7 @@ const FAQ_SECTIONS: FAQSection[] = [
           <>
             Use the Report issue button on mined catalog pages for corrections.
             Codes and useful links still accept suggestions. For publishing your
-            own teams and tier lists, see the Community Publishing section
-            below.
+            own teams and tier lists, see the Community tab.
           </>
         ),
         icon: IoLinkOutline,
@@ -247,9 +242,8 @@ const FAQ_SECTIONS: FAQSection[] = [
     ],
   },
   {
-    id: 'faq-community',
-    navLabel: 'Community',
-    title: 'Community Publishing',
+    id: 'community',
+    label: 'Community',
     description: 'Publishing, voting, reporting, and managing your account.',
     items: [
       {
@@ -394,73 +388,48 @@ function FAQCard({
   );
 }
 
-function FAQSectionCard({
-  section,
-  accentColor,
-}: {
-  section: FAQSection;
-  accentColor: string;
-}) {
-  return (
-    <CollapsibleSectionCard
-      id={section.id}
-      color={accentColor}
-      header={
-        <Stack gap={2}>
-          <Title order={2} size="h3">
-            {section.title}
-          </Title>
-          <Text size="sm" c="dimmed">
-            {section.description}
-          </Text>
-        </Stack>
-      }
-    >
-      <Stack gap="xs">
-        {section.items.map((item) => (
-          <FAQCard
-            key={item.question}
-            question={item.question}
-            answer={item.answer}
-            icon={item.icon}
-            color={item.color}
-            accentColor={accentColor}
-          />
-        ))}
-      </Stack>
-    </CollapsibleSectionCard>
-  );
-}
-
-const JUMP_SECTIONS = FAQ_SECTIONS.map(({ id, navLabel }) => ({
-  id,
-  label: navLabel,
-}));
+const FAQ_TABS = FAQ_SECTIONS.map(({ id }) => id);
 
 export default function FAQ() {
   const { accent } = useGradientAccent();
+  const [activeTab, setActiveTab] = useTabParam('tab', FAQ_TABS[0], FAQ_TABS);
 
   return (
     <Container size={PAGE_WIDTH.READING} py={{ base: 'lg', sm: 'xl' }}>
       <Stack gap="lg">
-        <ListPageHeader
-          title="FAQ"
-          description="Quick answers about using the wiki: finding pages, where its data comes from, and community publishing."
-        >
+        <ListPageHeader title="FAQ">
           <DataCorrectionButton entityType="FAQ" />
         </ListPageHeader>
 
-        <SectionJumpNav sections={JUMP_SECTIONS} />
+        <Tabs value={activeTab} onChange={setActiveTab}>
+          <Tabs.List>
+            {FAQ_SECTIONS.map((section) => (
+              <Tabs.Tab key={section.id} value={section.id}>
+                {section.label}
+              </Tabs.Tab>
+            ))}
+          </Tabs.List>
 
-        <Stack gap="md">
           {FAQ_SECTIONS.map((section) => (
-            <FAQSectionCard
-              key={section.id}
-              section={section}
-              accentColor={accent.primary}
-            />
+            <Tabs.Panel key={section.id} value={section.id} pt="md">
+              <Stack gap="xs">
+                <Text size="sm" c="dimmed">
+                  {section.description}
+                </Text>
+                {section.items.map((item) => (
+                  <FAQCard
+                    key={item.question}
+                    question={item.question}
+                    answer={item.answer}
+                    icon={item.icon}
+                    color={item.color}
+                    accentColor={accent.primary}
+                  />
+                ))}
+              </Stack>
+            </Tabs.Panel>
           ))}
-        </Stack>
+        </Tabs>
       </Stack>
     </Container>
   );

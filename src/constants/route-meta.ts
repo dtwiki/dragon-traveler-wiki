@@ -606,6 +606,8 @@ export const ROUTE_CATALOG = [
     pattern: '/toolbox/useful-links',
     fallback: 'useful-links',
     searchKeywords: 'links resources tools external',
+    summary:
+      'Official and community links for guides, tools and reference material.',
     meta: {
       title: 'Useful Links',
       description:
@@ -616,6 +618,9 @@ export const ROUTE_CATALOG = [
     id: 'changelog',
     pattern: '/changelog',
     fallback: 'changelog',
+    searchKeywords:
+      'changelog updates history what is new patch notes data changes',
+    summary: 'Wiki updates and changes to the game data, newest first.',
     meta: {
       title: 'Changelog',
       description:
@@ -626,6 +631,8 @@ export const ROUTE_CATALOG = [
     id: 'faq',
     pattern: '/toolbox/faq',
     searchKeywords: 'faq frequently asked questions help guide beginner',
+    summary:
+      'Quick answers about using the wiki: finding pages, where its data comes from, and community publishing.',
     meta: {
       title: 'FAQ',
       description:
@@ -636,6 +643,8 @@ export const ROUTE_CATALOG = [
     id: 'beginnerQa',
     pattern: '/toolbox/beginner-qa',
     searchKeywords: 'beginner guide faq help tutorial',
+    summary:
+      'Fast answers for early progression, spending priorities and event planning.',
     meta: {
       title: 'Beginner Q&A',
       description:
@@ -646,6 +655,8 @@ export const ROUTE_CATALOG = [
     id: 'starUpgradeCalculator',
     pattern: '/toolbox/star-upgrade-calculator',
     searchKeywords: 'calculator star upgrade cost',
+    summary:
+      'Plan your upgrade path, shard farming timeline and required resources.',
     meta: {
       title: 'Star Upgrade Calculator',
       description:
@@ -657,6 +668,8 @@ export const ROUTE_CATALOG = [
     pattern: '/toolbox/mythic-summon-calculator',
     searchKeywords:
       'mythic summon calculator pull rates rewards pity simulation',
+    summary:
+      'Forecast Mythical Summon outcomes and work out the pulls you need for your goals.',
     meta: {
       title: 'Mythic Summon Calculator',
       description:
@@ -667,6 +680,8 @@ export const ROUTE_CATALOG = [
     id: 'diamondCalculator',
     pattern: '/toolbox/diamond-calculator',
     searchKeywords: 'diamond calculator income spending budget projection',
+    summary:
+      'Estimate average Diamond gain, spend and runway, and project your balance by date.',
     meta: {
       title: 'Diamond Calculator',
       description:
@@ -678,6 +693,8 @@ export const ROUTE_CATALOG = [
     pattern: '/toolbox/shovel-event',
     searchKeywords:
       'shovel event treasure hunt digging layers efficiency bombs rockets',
+    summary:
+      'Strategy for the Treasure Hunt shovel event, which runs for 7 days about every 6 weeks: spend timing, efficiency checks and stop points.',
     meta: {
       title: 'Treasure Hunt (Shovel Event) Guide',
       description:
@@ -689,6 +706,8 @@ export const ROUTE_CATALOG = [
     pattern: '/toolbox/dtdle',
     searchKeywords:
       'dtdle daily game guess character wordle quiz quote ability illustration',
+    summary:
+      "Guess today's mystery character: one a day, with unlimited guesses.",
     meta: {
       title: 'DTdle',
       description:
