@@ -20,6 +20,7 @@ import RegionBadges from '@/components/ui/RegionBadges';
 import TwOnlyNotice from '@/components/common/TwOnlyNotice';
 import ResourceBadge from '@/components/ui/ResourceBadge';
 import SafeImage from '@/components/ui/SafeImage';
+import StatusBadge from '@/components/ui/StatusBadge';
 import { StaticSurface } from '@/components/ui/Surface';
 import { PAGE_WIDTH } from '@/constants/ui';
 import CharacterTag from '@/features/characters/components/CharacterTag';
@@ -234,11 +235,7 @@ export default function BossDetailPage() {
               <Badge variant="light" color={accent.primary}>
                 {BOSS_MODE_LABEL[boss.mode]}
               </Badge>
-              {boss.upcoming && (
-                <Badge variant="light" color="blue">
-                  Upcoming
-                </Badge>
-              )}
+              {boss.upcoming && <StatusBadge status="upcoming" size="md" />}
               {boss.character_slug && (
                 <CharacterTag slug={boss.character_slug} size="sm" />
               )}

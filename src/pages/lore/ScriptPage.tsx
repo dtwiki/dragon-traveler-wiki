@@ -112,6 +112,7 @@ export default function LoreScriptPage() {
         qualityColor={accent.primary}
         secondaryColor={accent.secondary}
         reportEntityType="lore script"
+        size={PAGE_WIDTH.READING}
         breadcrumbItems={breadcrumbItems}
       >
         <Stack gap={6}>

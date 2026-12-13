@@ -95,8 +95,24 @@
   }
 }
 
+/*
+ * Other sideways scrollers (segmented pickers, wide canvases) borrow the tab
+ * bars' edge fades. They keep their scrollbar where the fades aren't
+ * supported, as it is then the only hint that more is hidden.
+ */
+.dt-edge-fade-scroll {
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+}
+
 @supports (animation-timeline: scroll()) {
-  .mantine-Tabs-list[data-orientation='horizontal'] {
+  .dt-edge-fade-scroll {
+    scrollbar-width: none;
+  }
+
+  .mantine-Tabs-list[data-orientation='horizontal'],
+  .dt-edge-fade-scroll {
     mask-image: linear-gradient(
       to right,
       transparent,

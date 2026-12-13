@@ -1,4 +1,5 @@
 import ListPageHeader from '@/components/layout/ListPageHeader';
+import DataCorrectionButton from '@/components/tools/DataCorrectionButton';
 import { StaticSurface } from '@/components/ui/Surface';
 import { parseNumberInput } from '@/utils';
 import {
@@ -251,7 +252,9 @@ export default function DiamondCalculatorPage() {
         <ListPageHeader
           title="Diamond Calculator"
           description="Estimate average gain, spend, runway, and projected balance by date."
-        />
+        >
+          <DataCorrectionButton entityType="diamond calculator" />
+        </ListPageHeader>
 
         <Alert
           variant="light"

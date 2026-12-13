@@ -116,7 +116,7 @@ export default function RelicsTab({
         onSearchChange={(value) =>
           onFiltersChange({ ...filters, search: value })
         }
-        searchPlaceholder="Search by name, oracle scroll, or lore..."
+        searchPlaceholder="Search by name or scroll..."
         count={filtered.length}
         noun="relic"
         viewMode={viewMode}
