@@ -12,6 +12,11 @@ export type RouteMetaEntry = {
   fallback?: RouteFallbackKind;
   navigationParent?: string;
   searchKeywords?: string;
+  /**
+   * One plain sentence shown under the page title. `meta.description` is the
+   * longer search-engine and link-preview text.
+   */
+  summary?: string;
   meta: RouteMeta;
 };
 
@@ -60,10 +65,23 @@ export const ROUTE_CATALOG = [
     },
   },
   {
+    id: 'affection',
+    pattern: '/affection',
+    searchKeywords:
+      'affection friendship favorability gifts favourite gift levels total affection bonus rewards',
+    meta: {
+      title: 'Affection',
+      description:
+        'Affection gifts and the factions that favour them, the points each affection level needs, and the stat bonuses from total affection.',
+    },
+  },
+  {
     id: 'artifacts',
     pattern: '/artifacts',
     fallback: 'artifact-list',
     searchKeywords: 'artifacts database relic equipment',
+    summary:
+      'Every artifact with its quality, its effect at each level and the treasures that strengthen it.',
     meta: {
       title: 'Artifacts',
       description:
@@ -81,10 +99,45 @@ export const ROUTE_CATALOG = [
     },
   },
   {
+    id: 'banners',
+    pattern: '/banners',
+    searchKeywords:
+      'banners banner history summon limited featured return rerun wyrmspell gacha',
+    meta: {
+      title: 'Banners',
+      description:
+        'The history of every Limited Summon, Featured Return, and wyrmspell banner, with their featured characters and dates.',
+    },
+  },
+  {
+    id: 'bosses',
+    pattern: '/bosses',
+    searchKeywords:
+      'bosses boss weekly battle guild boss challenge titanborn ladon skills strategy',
+    meta: {
+      title: 'Bosses',
+      description:
+        'Every Weekly Battle, Guild Boss and Boss Challenge boss, with its skills, strategy, levels and rewards.',
+    },
+  },
+  {
+    id: 'bossDetail',
+    pattern: '/bosses/:slug',
+    kind: 'detail',
+    navigationParent: 'bosses',
+    meta: {
+      title: 'Boss',
+      description:
+        'A Dragon Traveler boss with its skills, strategy, levels and first-clear rewards.',
+    },
+  },
+  {
     id: 'characters',
     pattern: '/characters',
     fallback: 'character-list',
     searchKeywords: 'characters database hero heroes',
+    summary:
+      'Every character with their class, faction and quality, and a page each for their skills, builds and lore.',
     meta: {
       title: 'Characters',
       description:
@@ -107,11 +160,11 @@ export const ROUTE_CATALOG = [
     pattern: '/cosmetics',
     fallback: 'cosmetic-list',
     searchKeywords:
-      'cosmetics profile avatars avatar frames titles badges chat bubbles halos',
+      'cosmetics profile avatars avatar frames titles badges chat bubbles halos stickers wallpapers lobby themes steward skins guild emblems',
     meta: {
       title: 'Cosmetics',
       description:
-        'Browse profile avatars, avatar frames, titles, badges, chat bubbles, and halos with how to unlock each one.',
+        'Browse profile avatars, avatar frames, titles, badges, chat bubbles, halos, chat stickers, wallpapers, lobby themes, steward skins, and guild emblems with how to unlock each one.',
     },
   },
   {
@@ -119,11 +172,13 @@ export const ROUTE_CATALOG = [
     pattern: '/gear',
     fallback: 'gear-list',
     searchKeywords:
-      'gear equipment set headgear chestplate bracers boots weapon accessory',
+      'gear equipment set headgear chestplate bracers boots weapon accessory resonance',
+    summary:
+      'Every gear piece and gear set with their stats and set bonuses, the Gear Resonance levels, and how many characters recommend each piece.',
     meta: {
       title: 'Gear',
       description:
-        'Review gear pieces and sets with set-bonus effects and filtering tools for faster optimization.',
+        'Review gear pieces and sets with set-bonus effects, Gear Resonance levels, and filtering tools for faster optimization.',
     },
   },
   {
@@ -141,11 +196,13 @@ export const ROUTE_CATALOG = [
     id: 'howlkins',
     pattern: '/howlkins',
     fallback: 'howlkin-list',
-    searchKeywords: 'howlkins database pot howlkin refinement',
+    searchKeywords: 'howlkins database pot howlkin refinement stars star up',
+    summary:
+      'Every Howlkin with its passive, the Golden Alliances and their bonuses, and the cost of each star upgrade.',
     meta: {
       title: 'Howlkins',
       description:
-        'Browse Howlkins and Golden Alliances with passive abilities, alliance bonuses, and stat progression by membership level.',
+        'Browse Howlkins and Golden Alliances with passive abilities, alliance bonuses, star upgrade costs, and stat progression by membership level.',
     },
   },
   {
@@ -159,10 +216,77 @@ export const ROUTE_CATALOG = [
     },
   },
   {
+    id: 'lore',
+    pattern: '/lore',
+    searchKeywords:
+      'lore story chapters stages scripts dialogue glossary dates letters',
+    meta: {
+      title: 'Lore',
+      description:
+        'Read the Dragon Traveler story chapter by chapter, with every stage script, the glossary, character dates, and letters.',
+    },
+  },
+  {
+    id: 'music',
+    pattern: '/music',
+    searchKeywords: 'music soundtrack bgm songs tracks audio player',
+    meta: {
+      title: 'Music',
+      description:
+        'Listen to every track of the in-game music player, with its cover art and when it unlocks.',
+    },
+  },
+  {
+    id: 'loreScript',
+    pattern: '/lore/scripts/:slug',
+    kind: 'detail',
+    navigationParent: 'lore',
+    meta: {
+      title: 'Story Script',
+      description:
+        'The full dialogue of a Dragon Traveler story stage or character date, with every reply choice.',
+    },
+  },
+  {
+    id: 'mainStory',
+    pattern: '/main-story',
+    searchKeywords:
+      'main story campaign chapters stages enemy lineups enemies teams power boss stage rewards',
+    meta: {
+      title: 'Main Story',
+      description:
+        'Every main story chapter, with the enemy power, rewards and unlock requirements of its boss stages and the enemy lineups of its final and story stages.',
+    },
+  },
+  {
+    id: 'mainStoryDetail',
+    pattern: '/main-story/:slug',
+    kind: 'detail',
+    navigationParent: 'mainStory',
+    meta: {
+      title: 'Main Story Chapter',
+      description:
+        'A Dragon Traveler main story chapter with its boss stages, enemy power, rewards and enemy lineups.',
+    },
+  },
+  {
+    id: 'oaths',
+    pattern: '/oaths',
+    searchKeywords:
+      'oaths oath value rating class faction runes rune shards oath advanced advancement stat level luminaries deploy',
+    meta: {
+      title: 'Oaths',
+      description:
+        'The class and faction Oaths and the stats they grant, Oath ratings, the Oath Value each Luminary adds, Oath levels with their costs, and Oath Advanced stat levels.',
+    },
+  },
+  {
     id: 'noblePhantasms',
     pattern: '/noble-phantasms',
     fallback: 'noble-phantasm-list',
     searchKeywords: 'noble phantasm noble phantasms database',
+    summary:
+      'Every Noble Phantasm with its character and skills, and how many characters recommend each one.',
     meta: {
       title: 'Noble Phantasms',
       description:
@@ -185,6 +309,8 @@ export const ROUTE_CATALOG = [
     fallback: 'relic-list',
     searchKeywords:
       'relics sanctuary fated legendary ritual vessel oracle scroll',
+    summary:
+      'Every relic with its type, quality and lore, and the Oracle Scrolls that group them.',
     meta: {
       title: 'Relics',
       description:
@@ -207,6 +333,8 @@ export const ROUTE_CATALOG = [
     pattern: '/resources',
     fallback: 'resource-list',
     searchKeywords: 'resources materials currency items',
+    summary:
+      'Every item, material and currency with its category, quality and what it is used for.',
     meta: {
       title: 'Resources',
       description:
@@ -214,10 +342,45 @@ export const ROUTE_CATALOG = [
     },
   },
   {
+    id: 'runestones',
+    pattern: '/runestones',
+    searchKeywords:
+      'runestones runestone tiers artifact inlay forge mutation affixes dismantle summon odds pool level ring of inspiration',
+    meta: {
+      title: 'Runestones',
+      description:
+        'Every runestone type and tier with its stats, forge mutation, affixes, forging and dismantling, plus the Runestone Summon odds at each pool level.',
+    },
+  },
+  {
+    id: 'trials',
+    pattern: '/trials',
+    searchKeywords:
+      'trials wyrmbone ruins secret realm elemental wild arcane sanctum otherworld illusion fate modifiers faction boss floors enemy lineups',
+    meta: {
+      title: 'Trials',
+      description:
+        'Wyrmbone Ruins and the six faction Trials: when each opens, its areas, the Fate modifiers that lock factions and change battles, and the boss floors with their enemy lineups.',
+    },
+  },
+  {
+    id: 'temporalRift',
+    pattern: '/temporal-rift',
+    searchKeywords:
+      'temporal rift chrono rift weather season seasons nibelungen ring faction boost',
+    meta: {
+      title: 'Temporal Rift',
+      description:
+        'Temporal Rift weather and the faction each one boosts, plus every season with its dates and featured oracle scroll.',
+    },
+  },
+  {
     id: 'subclasses',
     pattern: '/subclasses',
     fallback: 'subclass-list',
     searchKeywords: 'subclasses class talents tier bonuses effects',
+    summary:
+      'Every subclass with its class and effects, and how many characters recommend each one.',
     meta: {
       title: 'Subclasses',
       description:
@@ -225,10 +388,34 @@ export const ROUTE_CATALOG = [
     },
   },
   {
+    id: 'wyrmProgression',
+    pattern: '/wyrm-progression',
+    searchKeywords:
+      'wyrm progression stellar power rank tier total wyrm stars dragon crown core faction level dragon soul dragonblood crown skills',
+    meta: {
+      title: 'Wyrm Progression',
+      description:
+        'Stellar Power ranks unlocked by total Wyrm stars, with their stat upgrades and rewards, and the Dragon Crown core and faction levels with their costs, requirements and skills.',
+    },
+  },
+  {
+    id: 'talentTrees',
+    pattern: '/talent-trees',
+    searchKeywords:
+      'talent trees class talents tree nodes mastery notes fragments stats subclass passives',
+    meta: {
+      title: 'Talent Trees',
+      description:
+        "Every class's talent tree, with each node's stats, subclass or passive, prerequisites and per-level costs.",
+    },
+  },
+  {
     id: 'statusEffects',
     pattern: '/status-effects',
     fallback: 'status-effect-list',
     searchKeywords: 'status effects buffs debuffs',
+    summary:
+      'Every buff, debuff and other status effect that skills can apply in battle, with what it does.',
     meta: {
       title: 'Status Effects',
       description:
@@ -240,6 +427,7 @@ export const ROUTE_CATALOG = [
     pattern: '/wyrms',
     fallback: 'wyrm-list',
     searchKeywords: 'wyrms dragons dragon companions battle faction',
+    summary: 'Every Wyrm with its type, quality and passive abilities.',
     meta: {
       title: 'Wyrms',
       description:
@@ -260,11 +448,14 @@ export const ROUTE_CATALOG = [
     id: 'wyrmspells',
     pattern: '/wyrmspells',
     fallback: 'wyrmspell-list',
-    searchKeywords: 'wyrmspells dragon spells magic',
+    searchKeywords:
+      'wyrmspells dragon spells magic magical star chart fringe master resonance',
+    summary:
+      'Every Wyrmspell with its quality, type and effect, plus the Magical Star Charts and their resonance tiers.',
     meta: {
       title: 'Wyrmspells',
       description:
-        'Browse Wyrmspells with quality, type, faction exclusivity, global availability, and max-quality effect descriptions.',
+        'Browse Wyrmspells with quality, type, faction exclusivity, global availability, and max-quality effect descriptions, plus the Magical Star Charts and their resonance tiers.',
     },
   },
   {
@@ -282,6 +473,8 @@ export const ROUTE_CATALOG = [
     pattern: '/tier-list',
     fallback: 'tier-list',
     searchKeywords: 'tier list ranking meta best',
+    summary:
+      'Character tier lists published by the community for each content type, and a builder to make your own.',
     meta: {
       title: 'Tier List',
       description:
@@ -313,6 +506,8 @@ export const ROUTE_CATALOG = [
     pattern: '/teams',
     fallback: 'team-list',
     searchKeywords: 'teams compositions squad party',
+    summary:
+      'Team compositions published by the community, with their Wyrmspells and substitutes, and a builder to make your own.',
     meta: {
       title: 'Teams',
       description:
@@ -387,6 +582,7 @@ export const ROUTE_CATALOG = [
     pattern: '/codes',
     fallback: 'code-list',
     searchKeywords: 'codes redeem rewards gifts',
+    summary: 'Redeem codes with their rewards and whether they still work.',
     meta: {
       title: 'Codes',
       description:
@@ -398,6 +594,7 @@ export const ROUTE_CATALOG = [
     pattern: '/events',
     fallback: 'event-list',
     searchKeywords: 'events special event in-game limited time active',
+    summary: 'Active and past in-game events with their dates and details.',
     meta: {
       title: 'Events',
       description:
@@ -440,7 +637,7 @@ export const ROUTE_CATALOG = [
     pattern: '/toolbox/beginner-qa',
     searchKeywords: 'beginner guide faq help tutorial',
     meta: {
-      title: 'Beginner Q&A Guide',
+      title: 'Beginner Q&A',
       description:
         'Translated beginner guide covering summoning priorities, diamond spending, progression mechanics, events, guild tips, and affection gifts.',
     },
@@ -530,6 +727,11 @@ export function getRouteMetaEntry(
       pattern !== '*' &&
       matchPath({ path: pattern, end: true }, pathname) !== null,
   );
+}
+
+export function getRouteSummary(pathname: string): string | undefined {
+  const route = getRouteMetaEntry(pathname);
+  return route && 'summary' in route ? route.summary : undefined;
 }
 
 export function isDetailRoute(pathname: string): boolean {

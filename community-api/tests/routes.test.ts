@@ -442,6 +442,250 @@ describe('suspensions', () => {
   });
 });
 
+describe('profile cosmetics', () => {
+  type Cosmetics = {
+    avatar: string | null;
+    frame: string | null;
+    title: string | null;
+  };
+
+  it('sets, keeps, and clears picks, and shows them wherever the user appears', async () => {
+    const user = await h.createUser({ name: 'Picker' });
+    const set = await h.request('/v1/me/profile', {
+      method: 'PATCH',
+      body: { avatar: 'athena', frame: 'gold_frame', title: 'dragon_slayer' },
+      user,
+    });
+    expect(set.status).toBe(200);
+    expect(await json(set)).toEqual({
+      cosmetics: {
+        avatar: 'athena',
+        frame: 'gold_frame',
+        title: 'dragon_slayer',
+      },
+    });
+
+    // An absent field is left alone; null clears it.
+    const cleared = await h.request('/v1/me/profile', {
+      method: 'PATCH',
+      body: { frame: null },
+      user,
+    });
+    const expected: Cosmetics = {
+      avatar: 'athena',
+      frame: null,
+      title: 'dragon_slayer',
+    };
+    expect(await json(cleared)).toEqual({ cosmetics: expected });
+
+    const me = await json<{ user: { cosmetics: Cosmetics } }>(
+      await h.request('/v1/auth/me', { user }),
+    );
+    expect(me.user.cosmetics).toEqual(expected);
+
+    const profile = await json<{ user: { cosmetics: Cosmetics } }>(
+      await h.request(`/v1/users/${user.id}`, { user }),
+    );
+    expect(profile.user.cosmetics).toEqual(expected);
+
+    await h.createItem({ id: 'cosmetic-item', ownerId: user.id });
+    const item = await json<{ item: { author: { cosmetics: Cosmetics } } }>(
+      await h.request('/v1/teams/cosmetic-item', { user }),
+    );
+    expect(item.item.author.cosmetics).toEqual(expected);
+    const list = await json<{
+      items: Array<{ author: { cosmetics: Cosmetics } }>;
+    }>(await h.request(`/v1/teams?owner=${user.id}`, { user }));
+    expect(list.items[0]?.author.cosmetics).toEqual(expected);
+    const mine = await json<{
+      items: Array<{ author: { cosmetics: Cosmetics } }>;
+    }>(await h.request('/v1/me/items', { user }));
+    expect(mine.items[0]?.author.cosmetics).toEqual(expected);
+  });
+
+  it('accepts hidden and unreleased catalog items', async () => {
+    const user = await h.createUser();
+    const res = await h.request('/v1/me/profile', {
+      method: 'PATCH',
+      body: { avatar: 'secret_avatar', title: 'future_title' },
+      user,
+    });
+    expect(res.status).toBe(200);
+  });
+
+  it('rejects unknown slugs, bad shapes, and requests without CSRF', async () => {
+    const user = await h.createUser();
+    const unknown = await h.request('/v1/me/profile', {
+      method: 'PATCH',
+      body: { avatar: 'athena', frame: 'no_such_frame' },
+      user,
+    });
+    expect(unknown.status).toBe(422);
+    expect(await json(unknown)).toEqual({
+      error: 'Unknown frame reference: no_such_frame',
+    });
+    // Nothing is saved when any pick is invalid.
+    const me = await json<{ user: { cosmetics: Cosmetics } }>(
+      await h.request('/v1/auth/me', { user }),
+    );
+    expect(me.user.cosmetics.avatar).toBeNull();
+
+    for (const body of [
+      { avatar: 'Not A Slug' },
+      { badge: 'athena' },
+      { title: 42 },
+    ]) {
+      const res = await h.request('/v1/me/profile', {
+        method: 'PATCH',
+        body,
+        user,
+      });
+      expect(res.status).toBe(400);
+    }
+
+    const noCsrf = await h.request('/v1/me/profile', {
+      method: 'PATCH',
+      body: { avatar: 'athena' },
+      user,
+      omitCsrf: true,
+    });
+    expect(noCsrf.status).toBe(403);
+    expect(
+      (
+        await h.request('/v1/me/profile', {
+          method: 'PATCH',
+          body: { avatar: 'athena' },
+        })
+      ).status,
+    ).toBe(401);
+  });
+
+  it('refuses suspended users', async () => {
+    const target = await h.createUser();
+    await h.request(`/v1/admin/users/${target.id}/suspend`, {
+      method: 'POST',
+      body: { duration: '7d', reason: 'spam', hideContent: false },
+      user: mod,
+    });
+    const res = await h.request('/v1/me/profile', {
+      method: 'PATCH',
+      body: { avatar: 'athena' },
+      user: target,
+    });
+    expect(res.status).toBe(403);
+    expect(await json(res)).toMatchObject({ code: 'suspended' });
+  });
+});
+
+describe('public profile list', () => {
+  type ProfileList = {
+    items: Array<{
+      id: string;
+      displayName: string;
+      cosmetics: Record<string, string | null>;
+      stats: { teams: number; tierLists: number; upvotes: number };
+    }>;
+    nextCursor: string | null;
+  };
+
+  async function listAllProfiles(limit: number) {
+    const profiles: ProfileList['items'] = [];
+    let cursor: string | null = null;
+    do {
+      const query: string = cursor
+        ? `?limit=${limit}&cursor=${encodeURIComponent(cursor)}`
+        : `?limit=${limit}`;
+      const res = await h.request(`/v1/users${query}`);
+      expect(res.status).toBe(200);
+      const page = await json<ProfileList>(res);
+      expect(page.items.length).toBeLessThanOrEqual(limit);
+      profiles.push(...page.items);
+      cursor = page.nextCursor;
+    } while (cursor);
+    return profiles;
+  }
+
+  it('lists only active people with something published, with public fields only', async () => {
+    const author = await h.createUser({
+      id: 'profiles-author',
+      name: 'Author',
+    });
+    await h.request('/v1/me/profile', {
+      method: 'PATCH',
+      body: { avatar: 'athena', title: 'dragon_slayer' },
+      user: author,
+    });
+    await h.createItem({ id: 'profiles-team', ownerId: author.id, score: 3 });
+    await h.createItem({
+      id: 'profiles-tier',
+      kind: 'tier_list',
+      ownerId: author.id,
+      score: 2,
+    });
+    await h.createItem({
+      id: 'profiles-hidden',
+      ownerId: author.id,
+      status: 'hidden',
+      score: 10,
+    });
+
+    const unpublished = await h.createUser({ id: 'profiles-unpublished' });
+    await h.createItem({
+      id: 'profiles-unpublished-item',
+      ownerId: unpublished.id,
+      status: 'hidden',
+    });
+
+    // Suspended without hiding their content, so their items stay published.
+    const suspended = await h.createUser({ id: 'profiles-suspended' });
+    await h.createItem({
+      id: 'profiles-suspended-item',
+      ownerId: suspended.id,
+    });
+    await h.request(`/v1/admin/users/${suspended.id}/suspend`, {
+      method: 'POST',
+      body: { duration: '7d', reason: 'abuse', hideContent: false },
+      user: mod,
+    });
+    const banned = await h.createUser({ id: 'profiles-banned' });
+    await h.createItem({ id: 'profiles-banned-item', ownerId: banned.id });
+    await h.request(`/v1/admin/users/${banned.id}/suspend`, {
+      method: 'POST',
+      body: { duration: 'permanent', reason: 'abuse', hideContent: false },
+      user: mod,
+    });
+
+    const expired = await h.createUser({ id: 'profiles-expired' });
+    await h.createItem({ id: 'profiles-expired-item', ownerId: expired.id });
+    await h.db
+      .prepare(
+        "UPDATE users SET suspended_until = 1, suspension_reason = 'old' WHERE id = ?",
+      )
+      .bind(expired.id)
+      .run();
+
+    const deleted = await h.createUser({ id: 'profiles-deleted' });
+    await h.createItem({ id: 'profiles-deleted-item', ownerId: deleted.id });
+    await h.db
+      .prepare('UPDATE users SET deleted_at = 1 WHERE id = ?')
+      .bind(deleted.id)
+      .run();
+
+    const profiles = await listAllProfiles(2);
+    const ids = profiles.map(({ id }) => id);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(ids).toEqual([...ids].sort());
+    const listed = ids.filter((id) => id.startsWith('profiles-'));
+    expect(listed).toEqual(['profiles-author', 'profiles-expired']);
+    expect(profiles.find(({ id }) => id === author.id)).toEqual({
+      id: author.id,
+      displayName: 'Author',
+      cosmetics: { avatar: 'athena', frame: null, title: 'dragon_slayer' },
+      stats: { teams: 1, tierLists: 1, upvotes: 5 },
+    });
+  });
+});
+
 describe('moderator roles', () => {
   it('lets moderators promote and demote others, with an audit trail', async () => {
     const person = await h.createUser();

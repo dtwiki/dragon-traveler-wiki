@@ -1,4 +1,5 @@
-﻿import ExpandableText from '@/components/ui/ExpandableText';
+﻿import DataTable from '@/components/ui/DataTable';
+import ExpandableText from '@/components/ui/ExpandableText';
 import RegionBadges from '@/components/ui/RegionBadges';
 import SafeImage from '@/components/ui/SafeImage';
 import { getArtifactIcon } from '@/assets';
@@ -20,7 +21,6 @@ import {
   EMPTY_ARTIFACT_FILTERS,
   matchesArtifactFilters,
 } from '@/features/wiki/artifacts/filters';
-import { getMinWidthStyle } from '@/constants/styles';
 import {
   IMAGE_SIZE,
   STORAGE_KEY,
@@ -38,7 +38,6 @@ import {
   Badge,
   Container,
   Group,
-  ScrollArea,
   SimpleGrid,
   Stack,
   Table,
@@ -218,100 +217,101 @@ export default function Artifacts() {
               </SimpleGrid>
             }
             tableContent={
-              <ScrollArea type="auto" scrollbarSize={6} offsetScrollbars>
-                <Table striped highlightOnHover style={getMinWidthStyle(800)}>
-                  <Table.Thead>
-                    <Table.Tr>
-                      <Table.Th>Icon</Table.Th>
-                      <SortableTh
-                        sortKey="name"
-                        sortCol={sortCol}
-                        sortDir={sortDir}
-                        onSort={handleSort}
-                      >
-                        Name
-                      </SortableTh>
-                      <SortableTh
-                        sortKey="quality"
-                        sortCol={sortCol}
-                        sortDir={sortDir}
-                        onSort={handleSort}
-                      >
-                        Quality
-                      </SortableTh>
-                      <SortableTh
-                        sortKey="size"
-                        sortCol={sortCol}
-                        sortDir={sortDir}
-                        onSort={handleSort}
-                      >
-                        Size
-                      </SortableTh>
-                      <SortableTh
-                        sortKey="treasures"
-                        sortCol={sortCol}
-                        sortDir={sortDir}
-                        onSort={handleSort}
-                      >
-                        Treasures
-                      </SortableTh>
-                    </Table.Tr>
-                  </Table.Thead>
-                  <Table.Tbody>
-                    {pageItems.map((artifact) => {
-                      const iconSrc = getArtifactIcon(artifact.slug);
-                      return (
-                        <Table.Tr key={artifact.slug}>
-                          <Table.Td>
-                            {iconSrc && (
-                              <SafeImage
-                                src={iconSrc}
-                                alt={artifact.name}
-                                w={IMAGE_SIZE.PORTRAIT_SM}
-                                h={IMAGE_SIZE.PORTRAIT_SM}
-                                fit="contain"
-                                radius="sm"
-                                loading="lazy"
+              <DataTable
+                scrollLabel="Artifacts"
+                minWidth={800}
+                highlightOnHover
+                stickyHeader
+              >
+                <Table.Thead>
+                  <Table.Tr>
+                    <Table.Th>Icon</Table.Th>
+                    <SortableTh
+                      sortKey="name"
+                      sortCol={sortCol}
+                      sortDir={sortDir}
+                      onSort={handleSort}
+                    >
+                      Name
+                    </SortableTh>
+                    <SortableTh
+                      sortKey="quality"
+                      sortCol={sortCol}
+                      sortDir={sortDir}
+                      onSort={handleSort}
+                    >
+                      Quality
+                    </SortableTh>
+                    <SortableTh
+                      sortKey="size"
+                      sortCol={sortCol}
+                      sortDir={sortDir}
+                      onSort={handleSort}
+                    >
+                      Size
+                    </SortableTh>
+                    <SortableTh
+                      sortKey="treasures"
+                      sortCol={sortCol}
+                      sortDir={sortDir}
+                      onSort={handleSort}
+                    >
+                      Treasures
+                    </SortableTh>
+                  </Table.Tr>
+                </Table.Thead>
+                <Table.Tbody>
+                  {pageItems.map((artifact) => {
+                    const iconSrc = getArtifactIcon(artifact.slug);
+                    return (
+                      <Table.Tr key={artifact.slug}>
+                        <Table.Td>
+                          {iconSrc && (
+                            <SafeImage
+                              src={iconSrc}
+                              alt={artifact.name}
+                              w={IMAGE_SIZE.PORTRAIT_SM}
+                              h={IMAGE_SIZE.PORTRAIT_SM}
+                              fit="contain"
+                              radius="sm"
+                              loading="lazy"
+                            />
+                          )}
+                        </Table.Td>
+                        <EntityTableLinkCell
+                          to={`/artifacts/${artifact.slug}`}
+                          fontWeight={500}
+                          accessory={
+                            artifact.is_global === false && (
+                              <RegionBadges
+                                isGlobal={false}
+                                machineTranslated={artifact.machine_translated}
                               />
-                            )}
-                          </Table.Td>
-                          <EntityTableLinkCell
-                            to={`/artifacts/${artifact.slug}`}
-                            fontWeight={500}
-                            accessory={
-                              artifact.is_global === false && (
-                                <RegionBadges
-                                  isGlobal={false}
-                                  machineTranslated={
-                                    artifact.machine_translated
-                                  }
-                                />
-                              )
-                            }
+                            )
+                          }
+                        >
+                          {artifact.name}
+                        </EntityTableLinkCell>
+                        <Table.Td>
+                          <QualityIcon quality={artifact.quality} />
+                        </Table.Td>
+                        <Table.Td>
+                          <Badge
+                            variant="light"
+                            size="sm"
+                            color={accent.secondary}
                           >
-                            {artifact.name}
-                          </EntityTableLinkCell>
-                          <Table.Td>
-                            <QualityIcon quality={artifact.quality} />
-                          </Table.Td>
-                          <Table.Td>
-                            <Badge
-                              variant="light"
-                              size="sm"
-                              color={accent.secondary}
-                            >
-                              {artifact.rows}x{artifact.columns}
-                            </Badge>
-                          </Table.Td>
-                          <Table.Td>
-                            <Text size="sm">{artifact.treasures.length}</Text>
-                          </Table.Td>
-                        </Table.Tr>
-                      );
-                    })}
-                  </Table.Tbody>
-                </Table>
-              </ScrollArea>
+                            {artifact.rows}x{artifact.columns}
+                          </Badge>
+                        </Table.Td>
+                        <Table.Td>
+                          <Text size="sm">{artifact.treasures.length}</Text>
+                        </Table.Td>
+                      </Table.Tr>
+                    );
+                  })}
+                </Table.Tbody>
+              </DataTable>
             }
           />
         </ListPageShell>

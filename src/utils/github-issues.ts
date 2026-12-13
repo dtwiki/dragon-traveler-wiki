@@ -1,4 +1,4 @@
-import { GITHUB_REPO_URL } from '@/constants/github';
+import { GITHUB_REPO_URL } from '../constants/github.ts';
 
 export function buildExpiredCodeUrl(code: string): string {
   const params = new URLSearchParams({
@@ -26,4 +26,25 @@ export function buildIssueUrl({
     ...(labels ? { labels } : {}),
   });
   return `${GITHUB_REPO_URL}/issues/new?${params.toString()}`;
+}
+
+interface DataCorrectionIssueOptions {
+  entityType: string;
+  entityName?: string;
+  pageUrl: string;
+}
+
+export function buildDataCorrectionIssueUrl({
+  entityType,
+  entityName,
+  pageUrl,
+}: DataCorrectionIssueOptions): string {
+  const subject = entityName
+    ? `${entityType} data: ${entityName}`
+    : `${entityType} data`;
+  return buildIssueUrl({
+    title: `[Data] Incorrect ${subject}`,
+    labels: 'data-correction',
+    body: `**Page:** ${pageUrl}\n\n**What is incorrect?**\n\n\n**What should it be?**\n\n`,
+  });
 }

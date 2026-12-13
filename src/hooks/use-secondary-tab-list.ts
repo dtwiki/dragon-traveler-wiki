@@ -1,13 +1,13 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useContext, useEffect, useMemo, useState } from 'react';
+import { PAGE_SIZES } from '@/constants/ui';
+import { RegionContext } from '@/contexts/region';
+import { filterByRegion, type RegionScoped } from '@/utils/region';
 import {
   getPageSizeStorageKey,
   usePageSize,
   usePagination,
 } from './use-pagination';
 import { useSortState } from './use-sort';
-
-const DEFAULT_PAGE_SIZE = 50;
-const DEFAULT_PAGE_SIZE_OPTIONS = [10, 20, 30, 50] as const;
 
 /**
  * Lighter sibling of useFilteredPageData for secondary list-page tabs that
@@ -32,8 +32,8 @@ export function useSecondaryTabList<T>(
     searchFn,
     sortFn,
     storageKeys,
-    pageSizeOptions = DEFAULT_PAGE_SIZE_OPTIONS,
-    pageSize = DEFAULT_PAGE_SIZE,
+    pageSizeOptions = PAGE_SIZES.TABLE.OPTIONS,
+    pageSize = PAGE_SIZES.TABLE.DEFAULT,
     extraPaginationKey,
   } = options;
 
@@ -49,15 +49,17 @@ export function useSecondaryTabList<T>(
   const { sortState, handleSort } = useSortState(storageKeys.sort ?? '');
   const { col: sortCol, dir: sortDir } = sortState;
 
+  const { regionMode } = useContext(RegionContext);
   const filtered = useMemo(() => {
+    const listed = filterByRegion(data as (T & RegionScoped)[], regionMode);
     const query = search.trim().toLowerCase();
     const searched = query
-      ? data.filter((item) => searchFn(item, query))
-      : data;
+      ? listed.filter((item) => searchFn(item, query))
+      : listed;
     return sortFn
       ? [...searched].sort((a, b) => sortFn(a, b, sortCol, sortDir))
       : searched;
-  }, [data, search, searchFn, sortFn, sortCol, sortDir]);
+  }, [data, regionMode, search, searchFn, sortFn, sortCol, sortDir]);
 
   const {
     pageSize: activePageSize,

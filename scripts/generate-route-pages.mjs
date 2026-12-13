@@ -99,6 +99,16 @@ export function cleanGameText(value) {
     .trim();
 }
 
+/** A lore script's kind and opening line, for its page description. */
+export function getLoreScriptDescription(item, fallback) {
+  const opening = (item.lines ?? []).find((line) => line.text);
+  const kind = item.kind === 'date' ? 'Date story' : 'Story stage';
+  if (!opening) return `${kind}. ${fallback}`;
+  const text = opening.text.replaceAll('{0}', 'Player');
+  const speaker = opening.player ? 'Player' : opening.speaker;
+  return `${kind}. ${speaker ? `${speaker}: ` : ''}${text}`;
+}
+
 function truncateText(value, maxLength = 200) {
   const text = cleanGameText(value);
   return text.length <= maxLength
@@ -469,10 +479,194 @@ export function getOracleScrollReference(value) {
   };
 }
 
-export function writeRoutePages() {
+const COMMUNITY_PAGE_SIZE = 50;
+const COMMUNITY_MAX_PAGES = 100;
+const COMMUNITY_REQUEST_TIMEOUT_MS = 15_000;
+// Ids and slugs become file paths, so anything outside the API's own
+// alphabets (UUIDs, `slugify`) is skipped rather than written.
+const COMMUNITY_PATH_SEGMENT = /^[a-z0-9_-]+$/i;
+
+/**
+ * Every entry of a paginated community API list, or null when the API can't
+ * be read. A build must not fail because the community API is down: those
+ * pages then fall back to 404.html until the next build. `noun` names the
+ * entries in warnings.
+ */
+async function fetchCommunityList(
+  apiBase,
+  collection,
+  { query = {}, noun, fetchImpl = fetch, warn = console.warn },
+) {
+  const entries = [];
+  let cursor = null;
+  try {
+    for (let page = 0; page < COMMUNITY_MAX_PAGES; page += 1) {
+      const params = new URLSearchParams({
+        limit: String(COMMUNITY_PAGE_SIZE),
+        ...query,
+      });
+      if (cursor) params.set('cursor', cursor);
+      const url = `${apiBase.replace(/\/$/, '')}/v1/${collection}?${params}`;
+      const response = await fetchImpl(url, {
+        signal: AbortSignal.timeout(COMMUNITY_REQUEST_TIMEOUT_MS),
+      });
+      if (!response.ok) throw new Error(`HTTP ${response.status} from ${url}`);
+      const body = await response.json();
+      if (!Array.isArray(body?.items)) {
+        throw new Error(`Unexpected response shape from ${url}`);
+      }
+      entries.push(...body.items);
+      cursor = body.nextCursor;
+      if (!cursor) return entries;
+    }
+    warn(
+      `Community ${collection}: stopped after ${COMMUNITY_MAX_PAGES} pages; later ${noun} are not prerendered.`,
+    );
+    return entries;
+  } catch (error) {
+    warn(
+      `Community ${collection}: could not fetch ${noun}, so their pages are not prerendered (${error instanceof Error ? error.message : error}).`,
+    );
+    return null;
+  }
+}
+
+/** Every published item of a community collection (teams, tier lists). */
+export function fetchCommunityItems(apiBase, collection, options = {}) {
+  return fetchCommunityList(apiBase, collection, {
+    ...options,
+    query: { sort: 'new' },
+    noun: 'published items',
+  });
+}
+
+/**
+ * Every public profile from `GET /v1/users`, which pages by user id and
+ * takes no sort.
+ */
+export function fetchCommunityUsers(apiBase, options = {}) {
+  return fetchCommunityList(apiBase, 'users', {
+    ...options,
+    noun: 'public profiles',
+  });
+}
+
+function getTierListLeadCharacter(payload) {
+  if (payload.entity_type && payload.entity_type !== 'character') return null;
+  const entries = payload.entries ?? [];
+  for (const tier of payload.tiers ?? []) {
+    const entry = entries.find((candidate) => candidate.tier === tier.name);
+    if (entry?.character_slug) return entry.character_slug;
+  }
+  return entries[0]?.character_slug ?? null;
+}
+
+const COMMUNITY_PAGE_CONFIG = {
+  team: {
+    noun: 'Team',
+    leadCharacter: (payload) => payload.members?.[0]?.character_slug ?? null,
+  },
+  tier_list: {
+    noun: 'Tier list',
+    leadCharacter: getTierListLeadCharacter,
+  },
+};
+
+/**
+ * Route path, metadata and lead character slug for each published community
+ * item that can be written as a page.
+ */
+export function getCommunityPages(kind, basePath, items, fallbackMeta) {
+  const config = COMMUNITY_PAGE_CONFIG[kind];
+  return items.flatMap((item) => {
+    if (
+      typeof item?.id !== 'string' ||
+      typeof item.slug !== 'string' ||
+      !COMMUNITY_PATH_SEGMENT.test(item.id) ||
+      !COMMUNITY_PATH_SEGMENT.test(item.slug)
+    ) {
+      return [];
+    }
+    const payload = item.payload ?? {};
+    const author = item.author?.displayName;
+    const contentType =
+      payload.content_type && payload.content_type !== 'All'
+        ? ` for ${payload.content_type}`
+        : '';
+    const intro = `${config.noun}${contentType}${author ? ` by ${author}` : ''}.`;
+    return [
+      {
+        routePath: `${basePath}/${item.id}/${item.slug}`,
+        meta: {
+          title: String(payload.name || fallbackMeta.title),
+          description: truncateText(
+            `${intro} ${payload.description || fallbackMeta.description}`,
+          ),
+        },
+        characterSlug: config.leadCharacter(payload),
+      },
+    ];
+  });
+}
+
+function pluralize(count, noun) {
+  return `${count} ${noun}${count === 1 ? '' : 's'}`;
+}
+
+/**
+ * Route path, metadata and picked avatar slug for each public profile. The
+ * API only lists people with something published who aren't suspended, and
+ * these pages show nothing the profile page doesn't already show publicly.
+ */
+export function getProfilePages(basePath, users, fallbackMeta) {
+  return users.flatMap((user) => {
+    if (typeof user?.id !== 'string' || !COMMUNITY_PATH_SEGMENT.test(user.id)) {
+      return [];
+    }
+    const name =
+      typeof user.displayName === 'string'
+        ? user.displayName.replace(/\s+/g, ' ').trim()
+        : '';
+    const teams = Number(user.stats?.teams) || 0;
+    const tierLists = Number(user.stats?.tierLists) || 0;
+    const avatarSlug = user.cosmetics?.avatar;
+    return [
+      {
+        routePath: `${basePath}/${user.id}`,
+        meta: {
+          title: name || fallbackMeta.title,
+          description: name
+            ? `${name}'s teams and tier lists on the ${SITE_NAME}: ${pluralize(teams, 'team')} and ${pluralize(tierLists, 'tier list')}.`
+            : fallbackMeta.description,
+        },
+        avatarSlug:
+          typeof avatarSlug === 'string' &&
+          COMMUNITY_PATH_SEGMENT.test(avatarSlug)
+            ? avatarSlug
+            : null,
+      },
+    ];
+  });
+}
+
+export async function writeRoutePages() {
   if (!existsSync(indexHtmlPath)) {
     throw new Error(
       'dist/index.html not found. Run vite build before generating route pages.',
+    );
+  }
+
+  const communityApiBase = env.VITE_API_BASE_URL;
+  const communityCollections = communityApiBase
+    ? await Promise.all([
+        fetchCommunityItems(communityApiBase, 'teams'),
+        fetchCommunityItems(communityApiBase, 'tier-lists'),
+        fetchCommunityUsers(communityApiBase),
+      ])
+    : [null, null, null];
+  if (!communityApiBase) {
+    console.warn(
+      'VITE_API_BASE_URL is not set, so published teams, tier lists and profiles are not prerendered.',
     );
   }
 
@@ -586,6 +780,7 @@ export function writeRoutePages() {
     {
       pattern: ROUTE_PATH.gearSetDetail,
       file: 'enUS/gear-sets.json',
+      getTitle: (item) => `${item.name} Set`,
       getDescription: (item, fallback) =>
         truncateText(
           item.set_bonus?.description
@@ -647,6 +842,31 @@ export function writeRoutePages() {
         );
       },
     },
+    {
+      pattern: ROUTE_PATH.bossDetail,
+      file: 'enUS/bosses.json',
+      getImage: (item) =>
+        makeSquareImage(
+          `boss/portrait/${item.slug}.png`,
+          `${item.name} portrait`,
+        ),
+      getDescription: (item, fallback) =>
+        truncateText(item.description ?? fallback),
+    },
+    {
+      pattern: ROUTE_PATH.loreScript,
+      file: 'enUS/lore-scripts.json',
+      getDescription: (item, fallback) =>
+        truncateText(getLoreScriptDescription(item, fallback)),
+    },
+    {
+      pattern: ROUTE_PATH.mainStoryDetail,
+      file: 'enUS/main-story.json',
+      getDescription: (item) =>
+        truncateText(
+          `Chapter ${item.chapter} of the Dragon Traveler main story: ${item.stage_count} stages, with boss stage enemy power, rewards and enemy lineups.`,
+        ),
+    },
   ];
 
   for (const config of dynamicRouteConfigs) {
@@ -657,7 +877,11 @@ export function writeRoutePages() {
       const slug = item.slug ?? toEntitySlug(item.name);
       if (!slug) continue;
       const meta = {
-        title: String(item.name ?? fallbackMeta.title),
+        title: String(
+          item.name && config.getTitle
+            ? config.getTitle(item)
+            : (item.name ?? fallbackMeta.title),
+        ),
         description: config.getDescription(item, fallbackMeta.description),
       };
       const image = config.getImage?.(item) ?? null;
@@ -692,6 +916,68 @@ export function writeRoutePages() {
         null,
         { pattern: ROUTE_PATH.oracleScrollDetail },
       );
+    }
+  }
+
+  const charactersBySlug = new Map();
+  for (const character of characterItems) {
+    for (const slug of [character.slug, character.legacy_slug]) {
+      if (slug) charactersBySlug.set(slug, character);
+    }
+  }
+  const [teamItems, tierListItems, profileUsers] = communityCollections;
+  for (const [kind, items, basePath, pattern] of [
+    ['team', teamItems, ROUTE_PATH.teams, ROUTE_PATH.teamDetail],
+    [
+      'tier_list',
+      tierListItems,
+      ROUTE_PATH.tierList,
+      ROUTE_PATH.tierListDetail,
+    ],
+  ]) {
+    const communityMeta = routeMetaByPattern.get(pattern);
+    if (!items || !communityMeta) continue;
+    const pages = getCommunityPages(kind, basePath, items, communityMeta);
+    if (pages.length < items.length) {
+      console.warn(
+        `Community ${kind}: skipped ${items.length - pages.length} item(s) without a usable id and slug.`,
+      );
+    }
+    for (const { routePath, meta, characterSlug } of pages) {
+      const character = charactersBySlug.get(characterSlug);
+      writePage(
+        routePath,
+        meta,
+        character ? makeCharacterImage(character) : null,
+        {
+          pattern,
+        },
+      );
+    }
+  }
+
+  const profileMeta = routeMetaByPattern.get(ROUTE_PATH.profile);
+  if (profileUsers && profileMeta) {
+    const pages = getProfilePages(
+      ROUTE_PATH.profile.replace(/\/:[^/]+$/, ''),
+      profileUsers,
+      profileMeta,
+    );
+    if (pages.length < profileUsers.length) {
+      console.warn(
+        `Community profiles: skipped ${profileUsers.length - pages.length} user(s) without a usable id.`,
+      );
+    }
+    for (const { routePath, meta, avatarSlug } of pages) {
+      const avatar = avatarSlug
+        ? makeSquareImage(
+            `cosmetic/avatar/${avatarSlug}.png`,
+            `${meta.title}'s avatar`,
+          )
+        : null;
+      writePage(routePath, meta, avatar ?? DEFAULT_SOCIAL_IMAGE, {
+        pattern: ROUTE_PATH.profile,
+      });
     }
   }
 
@@ -745,5 +1031,5 @@ export function writeRoutePages() {
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === __filename) {
-  writeRoutePages();
+  await writeRoutePages();
 }

@@ -1,4 +1,5 @@
 ﻿import SafeImage from '@/components/ui/SafeImage';
+import TabCount from '@/components/ui/TabCount';
 import { GEAR_TYPE_ICON_MAP } from '@/assets';
 import type { ChipFilterGroup } from '@/components/common/EntityFilter';
 import { createQualityFilterGroup } from '@/components/common/EntityFilterGroups';
@@ -8,8 +9,14 @@ import DataCorrectionButton from '@/components/tools/DataCorrectionButton';
 import { useCharacters } from '@/features/characters/hooks/use-characters-data';
 import type { Character } from '@/features/characters/types';
 import { GEAR_TYPE_ORDER } from '@/constants/gear-colors';
-import { IMAGE_SIZE, STORAGE_KEY, PAGE_SIZE, PAGE_WIDTH } from '@/constants/ui';
+import {
+  IMAGE_SIZE,
+  STORAGE_KEY,
+  PAGE_SIZES,
+  PAGE_WIDTH,
+} from '@/constants/ui';
 import GearTab from '@/features/wiki/gear/components/GearTab';
+import GearResonanceTab from '@/features/wiki/gear/components/GearResonanceTab';
 import GearSetsTab from '@/features/wiki/gear/components/GearSetsTab';
 import GearUsageTab from '@/features/wiki/gear/components/GearUsageTab';
 import {
@@ -17,6 +24,7 @@ import {
   EMPTY_GEAR_FILTERS,
   matchesGearFilters,
 } from '@/features/wiki/gear/filters';
+import { getGearSetName } from '@/features/wiki/gear/utils';
 import type { Gear, GearSet, GearType } from '@/features/wiki/gear/types';
 import {
   compareEntityUsage,
@@ -27,6 +35,7 @@ import {
 import { useEntityUsage } from '@/features/wiki/usage/use-entity-usage';
 import {
   useGear,
+  useGearResonance,
   useGearSets,
   useStatusEffects,
 } from '@/features/wiki/hooks/use-wiki-data';
@@ -34,6 +43,7 @@ import {
   useFilterPanel,
   useFilteredPageData,
   useMobileTooltip,
+  useRegionFilter,
   useSecondaryTabList,
   useTabParam,
 } from '@/hooks';
@@ -82,10 +92,12 @@ export default function GearPage() {
   const [activeTab, handleTabChange] = useTabParam('tab', 'gear', [
     'gear',
     'gear-sets',
+    'resonance',
     'usage',
   ]);
 
   const { data: gear, loading, error, retry: retryGear } = useGear();
+  const { filterRegion } = useRegionFilter();
   const {
     data: gearSets,
     loading: gearSetsLoading,
@@ -99,6 +111,12 @@ export default function GearPage() {
     retry: retryCharacters,
   } = useCharacters();
   const { data: statusEffects } = useStatusEffects();
+  const {
+    data: resonanceLevels,
+    loading: resonanceLoading,
+    error: resonanceError,
+    retry: retryResonance,
+  } = useGearResonance();
 
   const gearSetBySlug = useMemo(
     () => new Map(gearSets.map((entry) => [entry.slug, entry])),
@@ -142,6 +160,7 @@ export default function GearPage() {
   const gearItemsBySet = useMemo(() => {
     const map = new Map<string, Gear[]>();
     for (const item of gear) {
+      if (!item.set) continue;
       const list = map.get(item.set) ?? []; // item.set is a slug
       list.push(item);
       map.set(item.set, list);
@@ -159,10 +178,10 @@ export default function GearPage() {
 
   const usageSearchFn = useCallback(
     (entry: { item: Gear }, query: string) => {
-      const setName = gearSetBySlug.get(entry.item.set)?.name ?? entry.item.set;
+      const setName = getGearSetName(entry.item, gearSetBySlug);
       return (
         entry.item.name.toLowerCase().includes(query) ||
-        entry.item.set.toLowerCase().includes(query) ||
+        (entry.item.set ?? '').toLowerCase().includes(query) ||
         setName.toLowerCase().includes(query)
       );
     },
@@ -186,10 +205,8 @@ export default function GearPage() {
         }
         if (column === 'set') {
           return (
-            (
-              gearSetBySlug.get(left.item.set)?.name ?? left.item.set
-            ).localeCompare(
-              gearSetBySlug.get(right.item.set)?.name ?? right.item.set,
+            getGearSetName(left.item, gearSetBySlug).localeCompare(
+              getGearSetName(right.item, gearSetBySlug),
             ) || left.item.name.localeCompare(right.item.name)
           );
         }
@@ -229,7 +246,7 @@ export default function GearPage() {
       search: STORAGE_KEY.GEAR_USAGE_SEARCH,
       sort: STORAGE_KEY.GEAR_USAGE_SORT,
     },
-    pageSize: PAGE_SIZE,
+    pageSize: PAGE_SIZES.TABLE.DEFAULT,
   });
 
   const usageFilterCount =
@@ -269,13 +286,18 @@ export default function GearPage() {
     searchFn: gearSetSearchFn,
     sortFn: gearSetSortFn,
     storageKeys: { search: STORAGE_KEY.GEAR_SET_SEARCH },
-    pageSize: PAGE_SIZE,
+    pageSize: PAGE_SIZES.CARD.DEFAULT,
+    pageSizeOptions: PAGE_SIZES.CARD.OPTIONS,
   });
 
   const mostRecentUpdate = useMemo(() => getLatestTimestamp(gear), [gear]);
   const mostRecentSetUpdate = useMemo(
     () => getLatestTimestamp(gearSets),
     [gearSets],
+  );
+  const mostRecentResonanceUpdate = useMemo(
+    () => getLatestTimestamp(resonanceLevels),
+    [resonanceLevels],
   );
 
   return (
@@ -284,13 +306,25 @@ export default function GearPage() {
         <ListPageHeader
           title="Gear"
           timestamp={
-            activeTab === 'gear-sets' ? mostRecentSetUpdate : mostRecentUpdate
+            activeTab === 'gear-sets'
+              ? mostRecentSetUpdate
+              : activeTab === 'resonance'
+                ? mostRecentResonanceUpdate
+                : mostRecentUpdate
           }
         >
           {activeTab === 'gear-sets' ? (
             <Group gap="xs">
               <ExportButton data={gearSets} filename="gear-sets.json" />
               <DataCorrectionButton entityType="gear set" />
+            </Group>
+          ) : activeTab === 'resonance' ? (
+            <Group gap="xs">
+              <ExportButton
+                data={resonanceLevels}
+                filename="gear-resonance.json"
+              />
+              <DataCorrectionButton entityType="gear resonance" />
             </Group>
           ) : activeTab === 'usage' ? null : (
             <Group gap="xs">
@@ -302,8 +336,29 @@ export default function GearPage() {
 
         <Tabs value={activeTab} onChange={handleTabChange}>
           <Tabs.List>
-            <Tabs.Tab value="gear">Gear</Tabs.Tab>
-            <Tabs.Tab value="gear-sets">Gear Sets</Tabs.Tab>
+            <Tabs.Tab
+              value="gear"
+              rightSection={
+                <TabCount
+                  count={loading ? undefined : filterRegion(gear).length}
+                />
+              }
+            >
+              Gear
+            </Tabs.Tab>
+            <Tabs.Tab
+              value="gear-sets"
+              rightSection={
+                <TabCount
+                  count={
+                    gearSetsLoading ? undefined : filterRegion(gearSets).length
+                  }
+                />
+              }
+            >
+              Gear Sets
+            </Tabs.Tab>
+            <Tabs.Tab value="resonance">Gear Resonance</Tabs.Tab>
             <Tabs.Tab value="usage">Usage</Tabs.Tab>
           </Tabs.List>
 
@@ -355,6 +410,15 @@ export default function GearPage() {
               pageSizeOptions={gearSetPageSizeOptions}
               onPageSizeChange={setGearSetPageSize}
               gearItemsBySet={gearItemsBySet}
+            />
+          </Tabs.Panel>
+
+          <Tabs.Panel value="resonance" pt="md">
+            <GearResonanceTab
+              loading={resonanceLoading}
+              error={resonanceError}
+              onRetry={retryResonance}
+              levels={resonanceLevels}
             />
           </Tabs.Panel>
 

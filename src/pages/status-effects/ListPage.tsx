@@ -2,12 +2,12 @@
   Badge,
   Container,
   Group,
-  ScrollArea,
   SimpleGrid,
   Stack,
   Table,
   Text,
 } from '@mantine/core';
+import DataTable from '@/components/ui/DataTable';
 import RegionBadges from '@/components/ui/RegionBadges';
 import { useMemo } from 'react';
 import { getStatusEffectIcon } from '@/assets';
@@ -23,7 +23,6 @@ import { ViewModeLoading } from '@/components/layout/PageLoadingSkeleton';
 import ExportButton from '@/components/tools/ExportButton';
 import DataCorrectionButton from '@/components/tools/DataCorrectionButton';
 import { STATE_COLOR, STATE_ORDER } from '@/constants/status-effect-colors';
-import { getMinWidthStyle } from '@/constants/styles';
 import {
   STORAGE_KEY,
   PAGE_WIDTH,
@@ -201,97 +200,95 @@ export default function StatusEffects() {
               </SimpleGrid>
             }
             tableContent={
-              <ScrollArea type="auto" scrollbarSize={6} offsetScrollbars>
-                <Table striped highlightOnHover style={getMinWidthStyle(720)}>
-                  <Table.Thead>
-                    <Table.Tr>
-                      <Table.Th>Icon</Table.Th>
-                      <SortableTh
-                        sortKey="name"
-                        sortCol={sortCol}
-                        sortDir={sortDir}
-                        onSort={handleSort}
-                      >
-                        Name
-                      </SortableTh>
-                      <SortableTh
-                        sortKey="type"
-                        sortCol={sortCol}
-                        sortDir={sortDir}
-                        onSort={handleSort}
-                      >
-                        Type
-                      </SortableTh>
-                      <Table.Th>Effect</Table.Th>
-                      <Table.Th>Remark</Table.Th>
-                    </Table.Tr>
-                  </Table.Thead>
-                  <Table.Tbody>
-                    {pageItems.map((effect) => {
-                      const iconSrc =
-                        effect.icon !== false
-                          ? getStatusEffectIcon(effect.slug, effect.type)
-                          : undefined;
-                      return (
-                        <Table.Tr key={effect.slug}>
-                          <Table.Td>
-                            <SafeImage
-                              src={iconSrc}
-                              alt={effect.name}
-                              w={IMAGE_SIZE.PORTRAIT_SM}
-                              h={IMAGE_SIZE.PORTRAIT_SM}
-                              fit="contain"
-                              loading="lazy"
+              <DataTable minWidth={720} highlightOnHover stickyHeader>
+                <Table.Thead>
+                  <Table.Tr>
+                    <Table.Th>Icon</Table.Th>
+                    <SortableTh
+                      sortKey="name"
+                      sortCol={sortCol}
+                      sortDir={sortDir}
+                      onSort={handleSort}
+                    >
+                      Name
+                    </SortableTh>
+                    <SortableTh
+                      sortKey="type"
+                      sortCol={sortCol}
+                      sortDir={sortDir}
+                      onSort={handleSort}
+                    >
+                      Type
+                    </SortableTh>
+                    <Table.Th>Effect</Table.Th>
+                    <Table.Th>Remark</Table.Th>
+                  </Table.Tr>
+                </Table.Thead>
+                <Table.Tbody>
+                  {pageItems.map((effect) => {
+                    const iconSrc =
+                      effect.icon !== false
+                        ? getStatusEffectIcon(effect.slug, effect.type)
+                        : undefined;
+                    return (
+                      <Table.Tr key={effect.slug}>
+                        <Table.Td>
+                          <SafeImage
+                            src={iconSrc}
+                            alt={effect.name}
+                            w={IMAGE_SIZE.PORTRAIT_SM}
+                            h={IMAGE_SIZE.PORTRAIT_SM}
+                            fit="contain"
+                            loading="lazy"
+                          />
+                        </Table.Td>
+                        <Table.Td>
+                          <Group gap="xs" wrap="nowrap">
+                            <Text fw={600} size="sm">
+                              {effect.name}
+                            </Text>
+                            <RegionBadges
+                              isGlobal={effect.is_global}
+                              machineTranslated={effect.machine_translated}
                             />
-                          </Table.Td>
-                          <Table.Td>
-                            <Group gap="xs" wrap="nowrap">
-                              <Text fw={600} size="sm">
-                                {effect.name}
-                              </Text>
-                              <RegionBadges
-                                isGlobal={effect.is_global}
-                                machineTranslated={effect.machine_translated}
-                              />
-                            </Group>
-                          </Table.Td>
-                          <Table.Td>
-                            <Badge
-                              variant="light"
-                              color={STATE_COLOR[effect.type]}
-                              size="sm"
+                          </Group>
+                        </Table.Td>
+                        <Table.Td>
+                          <Badge
+                            variant="light"
+                            color={STATE_COLOR[effect.type]}
+                            size="sm"
+                          >
+                            {effect.type}
+                          </Badge>
+                        </Table.Td>
+                        <Table.Td>
+                          <RichText
+                            text={effect.effect}
+                            statusEffects={effects}
+                          />
+                        </Table.Td>
+                        <Table.Td>
+                          {effect.remark ? (
+                            <Text
+                              size="xs"
+                              c="dimmed"
+                              fs="italic"
+                              lineClamp={3}
                             >
-                              {effect.type}
-                            </Badge>
-                          </Table.Td>
-                          <Table.Td>
-                            <RichText
-                              text={effect.effect}
-                              statusEffects={effects}
-                            />
-                          </Table.Td>
-                          <Table.Td>
-                            {effect.remark ? (
-                              <Text
-                                size="xs"
-                                c="dimmed"
-                                fs="italic"
-                                lineClamp={3}
-                              >
-                                {effect.remark}
-                              </Text>
-                            ) : (
-                              <Text size="xs" c="dimmed">
-                                -
-                              </Text>
-                            )}
-                          </Table.Td>
-                        </Table.Tr>
-                      );
-                    })}
-                  </Table.Tbody>
-                </Table>
-              </ScrollArea>
+                              {effect.remark}
+                            </Text>
+                          ) : (
+                            <Text size="xs" c="dimmed">
+                              -
+                            </Text>
+                          )}
+                        </Table.Td>
+                      </Table.Tr>
+                    );
+                  })}
+                </Table.Tbody>
+              </DataTable>
             }
           />
         </ListPageShell>

@@ -8,9 +8,13 @@ export interface ArtifactEffect {
 
 export interface ArtifactTreasure {
   name: string;
+  /** Same in every locale (from the English name); names the icon file. */
+  slug?: string;
   lore: string;
   character_class: CharacterClass;
   effect: ArtifactEffect[];
+  /** Slugs in `item-sources.json` naming where this item comes from. */
+  sources?: string[];
 }
 
 export interface Artifact {

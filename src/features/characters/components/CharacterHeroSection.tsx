@@ -2,6 +2,7 @@
 import RegionBadges from '@/components/ui/RegionBadges';
 import LastUpdated from '@/components/common/LastUpdated';
 import Breadcrumbs from '@/components/layout/Breadcrumbs';
+import DataCorrectionButton from '@/components/tools/DataCorrectionButton';
 import ClassTag from '@/components/ui/ClassTag';
 import FactionTag from '@/components/ui/FactionTag';
 import QualityIcon from '@/components/ui/QualityIcon';
@@ -29,18 +30,7 @@ import { useContext } from 'react';
 import CharacterPortrait from './CharacterPortrait';
 import CharacterFullBodyArtwork from './CharacterFullBodyArtwork';
 import CharacterCombatMetadata from './CharacterCombatMetadata';
-
-function formatReleaseDate(value: string): string {
-  const date = new Date(`${value}T00:00:00Z`);
-  if (Number.isNaN(date.getTime())) return value;
-
-  return new Intl.DateTimeFormat(undefined, {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-    timeZone: 'UTC',
-  }).format(date);
-}
+import { formatIsoDate } from '@/utils/timestamps';
 
 interface CharacterPageHeroSectionProps {
   character: Character;
@@ -140,6 +130,24 @@ export default function CharacterPageHeroSection({
         style={{ position: 'relative', zIndex: 1 }}
         py={{ base: 'xl', sm: 50 }}
       >
+        <Group
+          justify="space-between"
+          align="flex-start"
+          wrap="nowrap"
+          gap="sm"
+          style={{ position: 'relative', zIndex: 1 }}
+        >
+          <Breadcrumbs
+            items={[
+              { label: 'Characters', path: '/characters' },
+              { label: character.name },
+            ]}
+          />
+          <DataCorrectionButton
+            entityType="character"
+            entityName={character.name}
+          />
+        </Group>
         <Grid
           gap={{ base: 'md', sm: 'xl' }}
           align="center"
@@ -169,13 +177,6 @@ export default function CharacterPageHeroSection({
           <Grid.Col span={{ base: 12, sm: 'auto' }}>
             <Stack gap="md">
               <Stack gap={4}>
-                <Breadcrumbs
-                  items={[
-                    { label: 'Characters', path: '/characters' },
-                    { label: character.name },
-                  ]}
-                />
-
                 <Group gap="md" align="center" wrap="wrap">
                   <Title
                     order={1}
@@ -215,6 +216,7 @@ export default function CharacterPageHeroSection({
                   />
                   <RegionBadges
                     isGlobal={character.is_global}
+                    globalReleaseDate={character.release_date}
                     machineTranslated={character.machine_translated}
                     context="detail"
                   />
@@ -248,13 +250,21 @@ export default function CharacterPageHeroSection({
                     )}
                     {character.release_date && (
                       <Text size="sm" c="dimmed">
-                        Released: {formatReleaseDate(character.release_date)}
+                        {character.is_global === false
+                          ? 'Global release'
+                          : 'Released'}
+                        :{' '}
+                        <time dateTime={character.release_date}>
+                          {formatIsoDate(character.release_date)}
+                        </time>
                       </Text>
                     )}
                     {character.tw_release_date && (
                       <Text size="sm" c="dimmed">
                         TW release:{' '}
-                        {formatReleaseDate(character.tw_release_date)}
+                        <time dateTime={character.tw_release_date}>
+                          {formatIsoDate(character.tw_release_date)}
+                        </time>
                       </Text>
                     )}
                   </Group>

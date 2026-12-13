@@ -3,6 +3,7 @@ import { useMemo } from 'react';
 import { useNavigate } from 'react-router';
 import { CommunityCardsLoading } from '@/components/layout/PageLoadingSkeleton';
 import DataFetchError from '@/components/ui/DataFetchError';
+import TabCount from '@/components/ui/TabCount';
 import { useCharacterResolution } from '@/features/characters/hooks/use-character-resolution';
 import { useCharacters } from '@/features/characters/hooks/use-characters-data';
 import TeamCard from '@/features/teams/components/TeamCard';
@@ -11,7 +12,6 @@ import { getTeamRoutePath } from '@/features/teams/utils/team-route';
 import TierListCard from '@/features/tier-list/components/TierListCard';
 import type { TierList } from '@/features/tier-list/types';
 import { getTierListRoutePath } from '@/features/tier-list/utils/tier-list-route';
-import { useGradientAccent } from '@/hooks';
 import CommunityActions from './CommunityActions';
 import { toDisplayItems } from './hooks';
 import PagedGrid from './PagedGrid';
@@ -35,7 +35,6 @@ export default function MyPublications({
   onRetry,
   onRemoved,
 }: MyPublicationsProps) {
-  const { accent } = useGradientAccent();
   const navigate = useNavigate();
   const { data: characters } = useCharacters();
   const { preferredByName: charMap, byIdentity: characterByIdentity } =
@@ -101,12 +100,6 @@ export default function MyPublications({
     );
   };
 
-  const countBadge = (count: number) => (
-    <Badge size="xs" variant="light" color={accent.primary}>
-      {count}
-    </Badge>
-  );
-
   return (
     <Stack>
       <Title order={2}>Your publications</Title>
@@ -121,12 +114,15 @@ export default function MyPublications({
       ) : (
         <Tabs defaultValue="teams">
           <Tabs.List>
-            <Tabs.Tab value="teams" rightSection={countBadge(teams.length)}>
+            <Tabs.Tab
+              value="teams"
+              rightSection={<TabCount count={teams.length} />}
+            >
               Teams
             </Tabs.Tab>
             <Tabs.Tab
               value="tier-lists"
-              rightSection={countBadge(tierLists.length)}
+              rightSection={<TabCount count={tierLists.length} />}
             >
               Tier Lists
             </Tabs.Tab>

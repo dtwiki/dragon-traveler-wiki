@@ -3,6 +3,7 @@ import test from 'node:test';
 import {
   compareCosmetics,
   EMPTY_COSMETIC_FILTERS,
+  filterChatStickers,
   isUpcoming,
   matchesCosmeticFilters,
   parseTitleText,
@@ -106,4 +107,64 @@ test('isUpcoming compares the release date with today', () => {
     !isUpcoming(makeCosmetic({ release_date: '2026-12-06' }), '2026-12-06'),
   );
   assert.ok(!isUpcoming(makeCosmetic(), '2026-12-06'));
+  assert.ok(
+    !isUpcoming(
+      makeCosmetic({ release_date: null, tw_release_date: '2026-12-31' }),
+      '2026-12-06',
+    ),
+  );
+});
+
+test('filterChatStickers matches the name within the chosen kinds', () => {
+  const stickers = [
+    { slug: 'thumbs_up', name: 'Thumbs Up', kind: 'sticker', last_updated: 0 },
+    { slug: 'sorrow', name: 'Sorrow', kind: 'sticker', last_updated: 0 },
+    { slug: 'emoji_01', name: 'Emoji 1', kind: 'emoji', last_updated: 0 },
+  ];
+  const slugs = (items) => items.map((item) => item.slug);
+  assert.deepEqual(slugs(filterChatStickers(stickers, '', [])), [
+    'thumbs_up',
+    'sorrow',
+    'emoji_01',
+  ]);
+  assert.deepEqual(slugs(filterChatStickers(stickers, ' thumbs ', [])), [
+    'thumbs_up',
+  ]);
+  assert.deepEqual(slugs(filterChatStickers(stickers, '', ['emoji'])), [
+    'emoji_01',
+  ]);
+  assert.deepEqual(
+    slugs(filterChatStickers(stickers, 'sorrow', ['emoji'])),
+    [],
+  );
+  assert.deepEqual(
+    slugs(filterChatStickers(stickers, '', ['sticker', 'emoji'])),
+    ['thumbs_up', 'sorrow', 'emoji_01'],
+  );
+});
+
+test('matchesCosmeticFilters handles collectibles without description or hidden', () => {
+  const wallpaper = {
+    slug: 'showtime_68',
+    name: 'Showtime',
+    unlock: 'Event - Buff 101 Limited Unlock',
+    animated: true,
+    last_updated: 0,
+  };
+  const filters = (overrides) => ({ ...EMPTY_COSMETIC_FILTERS, ...overrides });
+  assert.equal(
+    matchesCosmeticFilters(wallpaper, filters({ search: 'buff' })),
+    true,
+  );
+  assert.equal(
+    matchesCosmeticFilters(wallpaper, filters({ search: 'gone' })),
+    false,
+  );
+  assert.equal(
+    matchesCosmeticFilters(
+      wallpaper,
+      filters({ visibility: ['In collection'] }),
+    ),
+    true,
+  );
 });

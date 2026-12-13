@@ -1,4 +1,7 @@
+import UpcomingReleaseBadge from '@/components/ui/UpcomingReleaseBadge';
+import DataTable from '@/components/ui/DataTable';
 import type { ChipFilterGroup } from '@/components/common/EntityFilter';
+import EntitySummaryCard from '@/components/common/EntitySummaryCard';
 import EntityFilter from '@/components/common/EntityFilter';
 import FilteredListShell from '@/components/layout/FilteredListShell';
 import ListPageShell from '@/components/layout/ListPageShell';
@@ -7,15 +10,11 @@ import InlineMarkup from '@/components/ui/InlineMarkup';
 import QualityIcon from '@/components/ui/QualityIcon';
 import RegionBadges from '@/components/ui/RegionBadges';
 import SortableTh from '@/components/ui/SortableTh';
-import { StaticSurface } from '@/components/ui/Surface';
-import { getMinWidthStyle } from '@/constants/styles';
 import { STORAGE_KEY } from '@/constants/ui';
 import { useFilteredPageData, useSearchParamFilter } from '@/hooks';
 import {
   Badge,
-  Center,
   Group,
-  ScrollArea,
   SimpleGrid,
   Stack,
   Table,
@@ -23,7 +22,7 @@ import {
   type SimpleGridProps,
 } from '@mantine/core';
 import type { ReactNode } from 'react';
-import type { CosmeticBase, CosmeticTabId } from '../types';
+import type { CollectibleBase, CosmeticTabId } from '../types';
 import {
   compareCosmetics,
   EMPTY_COSMETIC_FILTERS,
@@ -31,15 +30,20 @@ import {
   matchesCosmeticFilters,
   type CosmeticFilters,
 } from '../utils';
+import { formatIsoDate, todayIsoDate } from '@/utils/timestamps';
 
-const TODAY = new Date().toISOString().slice(0, 10);
-
-function CosmeticStatusBadges({ item }: { item: CosmeticBase }) {
+function CosmeticStatusBadges({ item }: { item: CollectibleBase }) {
   return (
     <>
-      {isUpcoming(item, TODAY) && (
-        <Badge variant="light" color="blue" size="sm">
-          Releases {item.release_date}
+      {item.release_date && isUpcoming(item, todayIsoDate()) && (
+        <UpcomingReleaseBadge label="Releases" date={item.release_date} />
+      )}
+      {item.tw_release_date && (
+        <Badge variant="light" color="gray" size="sm">
+          TW release{' '}
+          <time dateTime={item.tw_release_date}>
+            {formatIsoDate(item.tw_release_date)}
+          </time>
         </Badge>
       )}
       {item.hidden && (
@@ -56,7 +60,7 @@ function CosmeticStatusBadges({ item }: { item: CosmeticBase }) {
   );
 }
 
-interface CosmeticTabProps<T extends CosmeticBase> {
+interface CosmeticTabProps<T extends CollectibleBase> {
   tab: CosmeticTabId;
   noun: string;
   items: T[];
@@ -73,7 +77,7 @@ interface CosmeticTabProps<T extends CosmeticBase> {
 }
 
 /** One cosmetic type as a filterable gallery and table. */
-export default function CosmeticTab<T extends CosmeticBase>({
+export default function CosmeticTab<T extends CollectibleBase>({
   tab,
   noun,
   items,
@@ -121,6 +125,7 @@ export default function CosmeticTab<T extends CosmeticBase>({
 
   const showQuality = items.some((item) => item.quality);
   const showUnlock = items.some((item) => item.unlock);
+  const showDescription = items.some((item) => item.description);
 
   return (
     <ListPageShell
@@ -143,7 +148,7 @@ export default function CosmeticTab<T extends CosmeticBase>({
       <FilteredListShell
         search={filters.search}
         onSearchChange={(value) => setFilters({ ...filters, search: value })}
-        searchPlaceholder="Search by name, description or unlock..."
+        searchPlaceholder="Search by name or unlock..."
         count={filtered.length}
         noun={noun}
         viewMode={viewMode}
@@ -174,112 +179,127 @@ export default function CosmeticTab<T extends CosmeticBase>({
         onPageSizeChange={setPageSize}
         gridContent={
           <SimpleGrid cols={gridCols} spacing="sm">
-            {pageItems.map((item) => (
-              <StaticSurface key={item.slug} p="sm">
-                <Stack gap={6} align="center">
-                  <Center h={previewHeight}>
-                    {renderPreview(item, 'grid')}
-                  </Center>
-                  <Group gap={6} justify="center" wrap="nowrap">
-                    {item.quality && (
-                      <QualityIcon quality={item.quality} size={16} />
-                    )}
-                    <Text fw={700} ta="center" lineClamp={2}>
-                      {item.name}
-                    </Text>
-                  </Group>
-                  <Group gap={4} justify="center">
-                    {renderMetadata?.(item)}
-                    <RegionBadges
-                      isGlobal={item.is_global}
-                      machineTranslated={item.machine_translated}
-                    />
-                    <CosmeticStatusBadges item={item} />
-                  </Group>
-                  {item.description && (
-                    <Text size="xs" c="dimmed" ta="center" lineClamp={3}>
-                      <InlineMarkup text={item.description} />
-                    </Text>
-                  )}
-                  {item.unlock && item.unlock !== item.description && (
-                    <Text size="xs" ta="center" lineClamp={2}>
-                      {item.unlock}
-                    </Text>
-                  )}
-                </Stack>
-              </StaticSurface>
-            ))}
+            {pageItems.map((item) => {
+              const extraUnlock =
+                item.unlock && item.unlock !== item.description
+                  ? item.unlock
+                  : undefined;
+              return (
+                <EntitySummaryCard
+                  key={item.slug}
+                  title={item.name}
+                  media={renderPreview(item, 'grid')}
+                  mediaHeight={previewHeight}
+                  titleAccessory={
+                    <Group gap={6} wrap="wrap">
+                      {item.quality && <QualityIcon quality={item.quality} />}
+                      <RegionBadges
+                        isGlobal={item.is_global}
+                        machineTranslated={item.machine_translated}
+                      />
+                    </Group>
+                  }
+                  metadata={
+                    <Group gap={4} wrap="wrap">
+                      {renderMetadata?.(item)}
+                      <CosmeticStatusBadges item={item} />
+                    </Group>
+                  }
+                  description={
+                    (item.description || extraUnlock) && (
+                      <Stack gap={4}>
+                        {item.description && (
+                          <Text size="xs" c="dimmed" lineClamp={3}>
+                            <InlineMarkup text={item.description} />
+                          </Text>
+                        )}
+                        {extraUnlock && (
+                          <Text size="xs" lineClamp={2}>
+                            {extraUnlock}
+                          </Text>
+                        )}
+                      </Stack>
+                    )
+                  }
+                />
+              );
+            })}
           </SimpleGrid>
         }
         tableContent={
-          <ScrollArea type="auto" scrollbarSize={6} offsetScrollbars>
-            <Table striped highlightOnHover style={getMinWidthStyle(700)}>
-              <Table.Thead>
-                <Table.Tr>
-                  <Table.Th>Preview</Table.Th>
+          <DataTable
+            scrollLabel="Cosmetics"
+            minWidth={700}
+            highlightOnHover
+            stickyHeader
+          >
+            <Table.Thead>
+              <Table.Tr>
+                <Table.Th>Preview</Table.Th>
+                <SortableTh
+                  sortKey="name"
+                  sortCol={sortCol}
+                  sortDir={sortDir}
+                  onSort={handleSort}
+                >
+                  Name
+                </SortableTh>
+                {showQuality && (
                   <SortableTh
-                    sortKey="name"
+                    sortKey="quality"
                     sortCol={sortCol}
                     sortDir={sortDir}
                     onSort={handleSort}
                   >
-                    Name
+                    Quality
                   </SortableTh>
+                )}
+                {showDescription && <Table.Th>Description</Table.Th>}
+                {showUnlock && <Table.Th>How to unlock</Table.Th>}
+              </Table.Tr>
+            </Table.Thead>
+            <Table.Tbody>
+              {pageItems.map((item) => (
+                <Table.Tr key={item.slug}>
+                  <Table.Td>{renderPreview(item, 'table')}</Table.Td>
+                  <Table.Td>
+                    <Stack gap={4}>
+                      <Text fw={600} size="sm">
+                        {item.name}
+                      </Text>
+                      <Group gap={4}>
+                        {renderMetadata?.(item)}
+                        <RegionBadges
+                          isGlobal={item.is_global}
+                          machineTranslated={item.machine_translated}
+                        />
+                        <CosmeticStatusBadges item={item} />
+                      </Group>
+                    </Stack>
+                  </Table.Td>
                   {showQuality && (
-                    <SortableTh
-                      sortKey="quality"
-                      sortCol={sortCol}
-                      sortDir={sortDir}
-                      onSort={handleSort}
-                    >
-                      Quality
-                    </SortableTh>
-                  )}
-                  <Table.Th>Description</Table.Th>
-                  {showUnlock && <Table.Th>How to unlock</Table.Th>}
-                </Table.Tr>
-              </Table.Thead>
-              <Table.Tbody>
-                {pageItems.map((item) => (
-                  <Table.Tr key={item.slug}>
-                    <Table.Td>{renderPreview(item, 'table')}</Table.Td>
                     <Table.Td>
-                      <Stack gap={4}>
-                        <Text fw={600} size="sm">
-                          {item.name}
-                        </Text>
-                        <Group gap={4}>
-                          {renderMetadata?.(item)}
-                          <RegionBadges
-                            isGlobal={item.is_global}
-                            machineTranslated={item.machine_translated}
-                          />
-                          <CosmeticStatusBadges item={item} />
-                        </Group>
-                      </Stack>
+                      {item.quality && <QualityIcon quality={item.quality} />}
                     </Table.Td>
-                    {showQuality && (
-                      <Table.Td>
-                        {item.quality && <QualityIcon quality={item.quality} />}
-                      </Table.Td>
-                    )}
+                  )}
+                  {showDescription && (
                     <Table.Td>
                       <Text size="sm" c="dimmed" lineClamp={3}>
-                        <InlineMarkup text={item.description} />
+                        <InlineMarkup text={item.description ?? ''} />
                       </Text>
                     </Table.Td>
-                    {showUnlock && (
-                      <Table.Td>
-                        <Text size="sm" lineClamp={3}>
-                          {item.unlock}
-                        </Text>
-                      </Table.Td>
-                    )}
-                  </Table.Tr>
-                ))}
-              </Table.Tbody>
-            </Table>
-          </ScrollArea>
+                  )}
+                  {showUnlock && (
+                    <Table.Td>
+                      <Text size="sm" lineClamp={3}>
+                        {item.unlock}
+                      </Text>
+                    </Table.Td>
+                  )}
+                </Table.Tr>
+              ))}
+            </Table.Tbody>
+          </DataTable>
         }
       />
     </ListPageShell>

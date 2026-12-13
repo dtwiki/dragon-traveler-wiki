@@ -2,10 +2,18 @@ import type { ReportStatus } from './report-status';
 
 export type CommunityKind = 'team' | 'tier_list';
 
+/** Slugs into the avatars, avatar-frames and titles data files. */
+export interface ProfileCosmetics {
+  avatar: string | null;
+  frame: string | null;
+  title: string | null;
+}
+
 export interface CommunityAuthor {
   id: string;
   displayName: string;
   avatarUrl: string | null;
+  cosmetics?: ProfileCosmetics;
 }
 
 export interface CommunityMeta {
@@ -51,6 +59,7 @@ export interface CommunityUser {
   id: string;
   displayName: string;
   avatarUrl: string | null;
+  cosmetics?: ProfileCosmetics;
   role: 'user' | 'moderator';
   primaryProvider: 'discord' | 'github' | null;
   identities: CommunityIdentity[];
@@ -71,6 +80,7 @@ export interface PublicProfile {
   id: string;
   displayName: string;
   avatarUrl: string | null;
+  cosmetics?: ProfileCosmetics;
   stats: CommunityStats;
   /** Only present when the viewer is a moderator. */
   moderation?: {

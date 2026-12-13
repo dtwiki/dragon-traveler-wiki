@@ -1,6 +1,13 @@
 import type { Quality } from '../../../types/quality.ts';
+import { matchesChips } from '../../../utils/chip-filters.ts';
 import { compareQuality } from '../../../utils/quality.ts';
-import type { AvatarKind, CosmeticBase, CosmeticTabId } from './types.ts';
+import type {
+  AvatarKind,
+  ChatSticker,
+  ChatStickerKind,
+  CollectibleBase,
+  CosmeticTabId,
+} from './types.ts';
 
 export const COSMETIC_TABS: readonly {
   id: CosmeticTabId;
@@ -13,6 +20,11 @@ export const COSMETIC_TABS: readonly {
   { id: 'badges', label: 'Badges', noun: 'badge' },
   { id: 'chat-bubbles', label: 'Chat Bubbles', noun: 'chat bubble' },
   { id: 'halos', label: 'Halos', noun: 'halo' },
+  { id: 'stickers', label: 'Chat Stickers', noun: 'chat sticker' },
+  { id: 'wallpapers', label: 'Wallpapers', noun: 'wallpaper' },
+  { id: 'lobby-themes', label: 'Lobby Themes', noun: 'lobby theme' },
+  { id: 'steward-skins', label: 'Steward Skins', noun: 'steward skin' },
+  { id: 'guild-emblems', label: 'Guild Emblems', noun: 'guild emblem' },
 ];
 
 /** The avatar every player starts with, used to preview frames. */
@@ -51,7 +63,7 @@ export const EMPTY_COSMETIC_FILTERS: CosmeticFilters = {
   visibility: [],
 };
 
-type FilterableCosmetic = CosmeticBase & { kind?: AvatarKind };
+type FilterableCosmetic = CollectibleBase & { kind?: AvatarKind };
 
 export function matchesCosmeticFilters(
   item: FilterableCosmetic,
@@ -63,7 +75,7 @@ export function matchesCosmeticFilters(
     : 'In collection';
   return (
     (!query ||
-      [item.name, item.description, item.unlock ?? ''].some((text) =>
+      [item.name, item.description ?? '', item.unlock ?? ''].some((text) =>
         text.toLocaleLowerCase().includes(query),
       )) &&
     (filters.qualities.length === 0 ||
@@ -80,8 +92,8 @@ export function matchesCosmeticFilters(
  * which already groups tiers of a series together.
  */
 export function compareCosmetics(
-  left: CosmeticBase,
-  right: CosmeticBase,
+  left: CollectibleBase,
+  right: CollectibleBase,
   column: string | null,
   direction: 'asc' | 'desc',
 ): number {
@@ -95,9 +107,32 @@ export function compareCosmetics(
   return direction === 'desc' ? -comparison : comparison;
 }
 
+export const CHAT_STICKER_KIND_ORDER: readonly ChatStickerKind[] = [
+  'sticker',
+  'emoji',
+];
+
+export const CHAT_STICKER_KIND_LABEL: Record<ChatStickerKind, string> = {
+  sticker: 'Stickers',
+  emoji: 'Emoji',
+};
+
+export function filterChatStickers(
+  items: readonly ChatSticker[],
+  search: string,
+  kinds: readonly ChatStickerKind[],
+): ChatSticker[] {
+  const query = search.trim().toLocaleLowerCase();
+  return items.filter(
+    (item) =>
+      matchesChips(kinds, item.kind) &&
+      (!query || item.name.toLocaleLowerCase().includes(query)),
+  );
+}
+
 /** True when the game schedules the item for a day after `today` (YYYY-MM-DD). */
-export function isUpcoming(item: CosmeticBase, today: string): boolean {
-  return item.release_date !== undefined && item.release_date > today;
+export function isUpcoming(item: CollectibleBase, today: string): boolean {
+  return item.release_date != null && item.release_date > today;
 }
 
 export interface TitleTextSegment {

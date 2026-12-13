@@ -38,6 +38,7 @@ export default function CharacterList({
     handleSort,
     effectOptions,
     combatTagOptions,
+    skillTagOptions,
     tierOptions,
     selectedTierListName,
     getTierLabel,
@@ -61,6 +62,8 @@ export default function CharacterList({
           name={char.name}
           quality={char.quality}
           tierLabel={getTierLabel(char)}
+          isGlobal={char.is_global}
+          globalReleaseDate={char.release_date}
           routePath={getCharacterRoutePath(char)}
           isNew={newCharacterKeys?.has(getCharacterIdentityKey(char))}
           isUpdated={updatedCharacterKeys?.has(getCharacterIdentityKey(char))}
@@ -108,6 +111,7 @@ export default function CharacterList({
           onChange={setFilters}
           effectOptions={effectOptions}
           combatTagOptions={combatTagOptions}
+          skillTagOptions={skillTagOptions}
           showTierFilter={Boolean(selectedTierListName)}
           tierOptions={tierOptions}
           starLevelOptions={starLevelOptions}

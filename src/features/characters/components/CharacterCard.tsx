@@ -6,6 +6,7 @@ import type { Quality } from '@/types/quality';
 import { getCharacterRoutePathByName } from '@/features/characters/utils/character-route';
 import NoteTooltipIcon from '@/components/ui/NoteTooltipIcon';
 import TierBadge from '@/components/ui/TierBadge';
+import TwOnlyBadge from '@/components/ui/TwOnlyBadge';
 import CharacterPortrait from './CharacterPortrait';
 
 interface CharacterCardProps {
@@ -21,6 +22,10 @@ interface CharacterCardProps {
   clampName?: boolean;
   isNew?: boolean;
   isUpdated?: boolean;
+  /** Shows the TW / CN badge when false. */
+  isGlobal?: boolean;
+  /** Announced global release date; shows "Coming to Global" instead. */
+  globalReleaseDate?: string | null;
 }
 
 export default function CharacterCard({
@@ -35,6 +40,8 @@ export default function CharacterCard({
   clampName = true,
   isNew = false,
   isUpdated = false,
+  isGlobal,
+  globalReleaseDate,
 }: CharacterCardProps) {
   const portrait = (
     <div style={{ position: 'relative', display: 'inline-block' }}>
@@ -89,6 +96,9 @@ export default function CharacterCard({
           <TierBadge tier={tierLabel} size="xs" style={{ flexShrink: 0 }} />
         )}
       </Group>
+      {isGlobal === false && (
+        <TwOnlyBadge size="xs" globalReleaseDate={globalReleaseDate} />
+      )}
     </Stack>
   );
 

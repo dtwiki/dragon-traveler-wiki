@@ -1,0 +1,183 @@
+/* --dt-data-table-sticky-top is not declared here so an ancestor (e.g. a page
+   with its own sticky toolbar) can push sticky headers further down. */
+.root {
+  position: relative;
+  --dt-data-table-shadow: light-dark(rgb(0 0 0 / 14%), rgb(0 0 0 / 55%));
+}
+
+/* Edge shadows mark a side that has more columns scrolled out of view. */
+.root::before,
+.root::after {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  width: 1.25rem;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 150ms ease;
+  z-index: 4;
+}
+
+.root::before {
+  left: 0;
+  background: linear-gradient(
+    to right,
+    var(--dt-data-table-shadow),
+    transparent
+  );
+}
+
+.root::after {
+  right: 0;
+  background: linear-gradient(
+    to left,
+    var(--dt-data-table-shadow),
+    transparent
+  );
+}
+
+.root[data-hidden-start]::before,
+.root[data-hidden-end]::after {
+  opacity: 1;
+}
+
+/* A table that fits keeps overflow visible: a horizontal scroll container
+   would also capture position: sticky, so the header could not stick to the
+   page. Overflowing tables shift their header from script instead. */
+.scroller {
+  overflow-x: visible;
+}
+
+.root[data-overflowing] .scroller {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+}
+
+.table {
+  min-width: var(--dt-data-table-min-width, 0);
+}
+
+.probe {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: var(--dt-data-table-sticky-top, var(--app-shell-header-offset, 0px));
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.root[data-sticky-header] .table thead {
+  position: sticky;
+  top: var(--dt-data-table-sticky-top, var(--app-shell-header-offset, 0px));
+  z-index: 3;
+}
+
+.root[data-sticky-header][data-overflowing] .table thead {
+  position: relative;
+  top: auto;
+  will-change: transform;
+}
+
+/* With the header detached from the rows the row border would scroll away,
+   so the cells draw it instead. */
+.root[data-sticky-header] .table thead tr {
+  border-bottom: none;
+}
+
+.root[data-sticky-header] .table thead th {
+  background-color: var(--mantine-color-body);
+  box-shadow: inset 0 -1px 0 var(--table-border-color);
+}
+
+@media (max-width: 48em) {
+  .root[data-pin-first-column]::before {
+    left: var(--dt-data-table-pin-width, 0px);
+  }
+
+  /* Footer totals usually span several columns, so they stay unpinned. */
+  .root[data-pin-first-column] .table :is(thead, tbody) > tr > :first-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background-color: var(--mantine-color-body);
+    box-shadow: inset -1px 0 0 var(--table-border-color);
+  }
+
+  .root[data-pin-first-column] .table thead th:first-child {
+    z-index: 2;
+  }
+
+  .root[data-pin-first-column][data-sticky-header] .table thead th:first-child {
+    box-shadow:
+      inset -1px 0 0 var(--table-border-color),
+      inset 0 -1px 0 var(--table-border-color);
+  }
+
+  /* Opaque cells hide the row's stripe, so paint it over the body colour. */
+  .root[data-pin-first-column]
+    .table[data-striped='odd']
+    tbody
+    tr:nth-of-type(odd)
+    td:first-child {
+    background-image: linear-gradient(
+      var(--table-striped-color),
+      var(--table-striped-color)
+    );
+  }
+}
+
+/* Phones: each row becomes a card of label / value lines. The first cell is
+   the card title; other cells carry their column name in data-label. */
+@media (max-width: 36em) {
+  .root[data-stack-on-mobile] .table {
+    display: block;
+    min-width: 0;
+  }
+
+  .root[data-stack-on-mobile] .table thead {
+    display: none;
+  }
+
+  .root[data-stack-on-mobile] .table tbody {
+    display: flex;
+    flex-direction: column;
+    gap: var(--mantine-spacing-xs);
+  }
+
+  .root[data-stack-on-mobile] .table tbody tr {
+    display: block;
+    padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
+    border: 1px solid var(--table-border-color);
+    border-radius: var(--mantine-radius-md);
+    background-color: transparent;
+  }
+
+  /* !important: cells often set text-align with an inline style prop. */
+  .root[data-stack-on-mobile] .table tbody td {
+    display: block;
+    padding: 4px 0;
+    border: none;
+    text-align: start !important;
+  }
+
+  .root[data-stack-on-mobile] .table tbody td:first-child {
+    font-weight: 600;
+  }
+
+  .root[data-stack-on-mobile] .table tbody td[data-label] {
+    display: grid;
+    grid-template-columns: minmax(6rem, 38%) minmax(0, 1fr);
+    gap: var(--mantine-spacing-xs);
+    align-items: baseline;
+    justify-items: start;
+  }
+
+  .root[data-stack-on-mobile] .table tbody td[data-label]::before {
+    content: attr(data-label);
+    color: var(--mantine-color-dimmed);
+    font-size: var(--mantine-font-size-xs);
+    font-weight: 600;
+  }
+}

@@ -9,14 +9,30 @@ import type { WyrmspellType } from '@/features/wiki/wyrmspells/types';
 import type { FactionSlug } from '@/types/faction';
 import type { Quality } from '@/types/quality';
 import type { ResourceCategory } from '@/features/wiki/resources/types';
-import { normalizeKey, normalizeQualityKey } from '@/utils/asset-utils';
+import {
+  entityIconKey,
+  normalizeKey,
+  normalizeQualityKey,
+  type IconKeySource,
+} from '@/utils/asset-utils';
+import { assetManifestPath } from '@/utils/asset-manifest';
 
 const rawBase: string =
   import.meta.env.VITE_ASSETS_BASE ?? import.meta.env.BASE_URL;
 const BASE = rawBase.endsWith('/') ? rawBase : `${rawBase}/`;
 
-export function getAssetUrl(path: string): string {
+function getAssetUrl(path: string): string {
   return `${BASE}${path.replace(/^\/+/, '')}`;
+}
+
+/**
+ * The manifest key of a URL built by these helpers. Without a separate asset
+ * base the site's own files share the base, so no URL is treated as an asset.
+ */
+export function getAssetManifestPath(src: string): string | undefined {
+  return import.meta.env.VITE_ASSETS_BASE
+    ? assetManifestPath(src, BASE)
+    : undefined;
 }
 
 export function getVersionedAssetUrl(
@@ -91,11 +107,12 @@ export function getWyrmIllustration(name: string): string | undefined {
 }
 
 export function getWyrmSkillIcon(
-  wyrmName: string,
-  skillName: string,
+  wyrmSlug: string,
+  skill: IconKeySource,
 ): string | undefined {
-  if (!wyrmName || !skillName) return undefined;
-  return `${BASE}wyrm/${normalizeKey(wyrmName)}/skills/${normalizeKey(skillName)}.png`;
+  const key = entityIconKey(skill);
+  if (!wyrmSlug || !key) return undefined;
+  return `${BASE}wyrm/${normalizeKey(wyrmSlug)}/skills/${key}.png`;
 }
 
 export const FACTION_WYRM_MAP: Record<FactionSlug, string> = {
@@ -115,11 +132,12 @@ export function getArtifactIcon(name: string): string | undefined {
 }
 
 export function getTreasureIcon(
-  artifactName: string,
-  treasureName: string,
+  artifactSlug: string,
+  treasure: IconKeySource,
 ): string | undefined {
-  if (!artifactName || !treasureName) return undefined;
-  return `${BASE}artifacts/${normalizeKey(artifactName)}/treasures/${normalizeKey(treasureName)}.png`;
+  const key = entityIconKey(treasure);
+  if (!artifactSlug || !key) return undefined;
+  return `${BASE}artifacts/${normalizeKey(artifactSlug)}/treasures/${key}.png`;
 }
 
 // ── Gear ─────────────────────────────────────────────────────────────────────
@@ -231,6 +249,131 @@ export function getChatBubbleImage(slug: string): string {
 
 export function getHaloImage(slug: string): string {
   return `${BASE}cosmetic/halo/${slug}.png`;
+}
+
+export function getChatStickerImage(slug: string): string {
+  return `${BASE}chat_sticker/${slug}.png`;
+}
+
+export function getWallpaperImage(slug: string): string {
+  return `${BASE}cosmetic/wallpaper/${slug}.png`;
+}
+
+export function getLobbyThemeImage(slug: string): string {
+  return `${BASE}cosmetic/lobby_theme/${slug}.png`;
+}
+
+export function getStewardSkinImage(slug: string): string {
+  return `${BASE}cosmetic/steward_skin/${slug}.png`;
+}
+
+export function getGuildEmblemImage(slug: string): string {
+  return `${BASE}cosmetic/guild_emblem/${slug}.png`;
+}
+
+export function getMusicCover(slug: string): string {
+  return `${BASE}music/cover/${slug}.png`;
+}
+
+/** One pass of the track's seamless in-game loop. */
+export function getMusicTrack(slug: string): string {
+  return `${BASE}music/${slug}.m4a`;
+}
+
+// ── Boss ─────────────────────────────────────────────────────────────────────
+
+export function getBossPortrait(slug: string): string {
+  return `${BASE}boss/portrait/${slug}.png`;
+}
+
+/** Key art of a Weekly Battle or Guild boss. */
+export function getBossArt(slug: string): string {
+  return `${BASE}boss/art/${slug}.png`;
+}
+
+export function getBossSkillIcon(icon: string): string {
+  return `${BASE}boss/skill/${icon}.png`;
+}
+
+/** Stat and skill node icons; subclass nodes use {@link getSubclassIcon}. */
+export function getTalentNodeIcon(icon: string): string {
+  return `${BASE}talent_tree/${icon}.png`;
+}
+
+/** Trial icons, named by the trial's `icon` field. */
+export function getTrialIcon(icon: string): string {
+  return `${BASE}trial/${icon}.png`;
+}
+
+/** Trial Fate modifier icons, named by the fate's `icon` field. */
+export function getTrialFateIcon(icon: string): string {
+  return `${BASE}trial/fate/${icon}.png`;
+}
+
+/** The battle file a monster portrait was extracted for; each has its own folder. */
+export type MonsterIconFolder = 'main_story' | 'trial';
+
+/** Monster enemy portraits, named by the enemy's `icon` field. */
+export function getMonsterIcon(
+  folder: MonsterIconFolder,
+  icon: string,
+): string {
+  return `${BASE}monster/${folder}/${icon}.png`;
+}
+
+/** Temporal Rift weather icons, named by the weather's `icon` field. */
+export function getRiftWeatherIcon(icon: string): string {
+  return `${BASE}temporal_rift/weather/${icon}.png`;
+}
+
+/** Gear Resonance tier badges, named by the level's `icon` field. */
+export function getGearResonanceIcon(icon: string): string {
+  return `${BASE}gear_resonance/${icon}.png`;
+}
+
+/** Runestone type and tier icons, named by their `icon` field. */
+export function getRunestoneIcon(icon: string): string {
+  return `${BASE}runestone/${icon}.png`;
+}
+
+/** Oath emblems, named by the Oath's `icon` field. */
+export function getOathIcon(icon: string): string {
+  return `${BASE}oath/${icon}.png`;
+}
+
+/** Oath rating badges, named by the rating's `icon` field. */
+export function getOathRatingIcon(icon: string): string {
+  return `${BASE}oath_rating/${icon}.png`;
+}
+
+// ── Banner ───────────────────────────────────────────────────────────────────
+
+/** Banner posters are named by the banner's `poster`, which reruns share. */
+export function getBannerPoster(poster: string): string {
+  return `${BASE}banner/${poster}.png`;
+}
+
+// ── Lore ─────────────────────────────────────────────────────────────────────
+
+export function getLoreChapterIcon(slug: string): string {
+  return `${BASE}lore/chapters/icon/${slug}.png`;
+}
+
+export function getLoreIllustration(slug: string): string {
+  return `${BASE}lore/chapters/illustration/${slug}.png`;
+}
+
+export function getLoreGlossaryImage(slug: string): string {
+  return `${BASE}lore/glossary/${slug}.png`;
+}
+
+/** Only special (tier 3) dates have a cover. */
+export function getLoreDateCover(slug: string): string {
+  return `${BASE}lore/dates/${slug}.png`;
+}
+
+export function getLoreLetterImage(slug: string): string {
+  return `${BASE}lore/letters/${slug}.png`;
 }
 
 // ── Skill ────────────────────────────────────────────────────────────────────

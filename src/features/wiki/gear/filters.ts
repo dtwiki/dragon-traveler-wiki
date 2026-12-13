@@ -2,7 +2,8 @@ import { GEAR_TYPE_ORDER } from '@/constants/gear-colors';
 import { applyDir } from '@/hooks/use-sort';
 import type { Quality } from '@/types/quality';
 import { compareQuality } from '@/utils/quality';
-import type { Gear, GearSet, GearType } from './types';
+import type { Gear, GearType } from './types';
+import { getGearSetName, type GearSetLookup } from './utils';
 
 export interface GearFilters {
   search: string;
@@ -16,12 +17,6 @@ export const EMPTY_GEAR_FILTERS: GearFilters = {
   qualities: [],
 };
 
-type GearSetLookup = ReadonlyMap<string, Pick<GearSet, 'name'>>;
-
-function getGearSetName(item: Gear, gearSetBySlug: GearSetLookup): string {
-  return gearSetBySlug.get(item.set)?.name ?? item.set;
-}
-
 export function matchesGearFilters(
   item: Gear,
   filters: GearFilters,
@@ -31,7 +26,7 @@ export function matchesGearFilters(
   return (
     (!query ||
       item.name.toLocaleLowerCase().includes(query) ||
-      item.set.toLocaleLowerCase().includes(query) ||
+      (item.set ?? '').toLocaleLowerCase().includes(query) ||
       getGearSetName(item, gearSetBySlug)
         .toLocaleLowerCase()
         .includes(query)) &&

@@ -4,7 +4,7 @@ export type ContentType = (typeof CONTENT_TYPE_OPTIONS)[number];
 
 export const DEFAULT_CONTENT_TYPE: ContentType = 'PvE';
 
-export const CONTENT_TYPE_COLOR: Record<ContentType, string> = {
+const CONTENT_TYPE_COLOR: Record<ContentType, string> = {
   All: 'gray',
   PvP: 'red',
   PvE: 'teal',

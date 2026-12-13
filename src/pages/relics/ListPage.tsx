@@ -2,11 +2,17 @@
 import { RELIC_TYPE_ICON_MAP } from '@/assets';
 import { createQualityFilterGroup } from '@/components/common/EntityFilterGroups';
 import SafeImage from '@/components/ui/SafeImage';
+import TabCount from '@/components/ui/TabCount';
 import ListPageHeader from '@/components/layout/ListPageHeader';
 import ExportButton from '@/components/tools/ExportButton';
 import DataCorrectionButton from '@/components/tools/DataCorrectionButton';
 import { RELIC_TYPE_ORDER } from '@/constants/relic-colors';
-import { IMAGE_SIZE, PAGE_SIZE, STORAGE_KEY, PAGE_WIDTH } from '@/constants/ui';
+import {
+  IMAGE_SIZE,
+  PAGE_SIZES,
+  STORAGE_KEY,
+  PAGE_WIDTH,
+} from '@/constants/ui';
 import RelicsTab from '@/features/wiki/relics/components/RelicsTab';
 import OracleScrollsTab from '@/features/wiki/relics/components/OracleScrollsTab';
 import type {
@@ -19,13 +25,17 @@ import {
   EMPTY_RELIC_FILTERS,
   matchesRelicFilters,
 } from '@/features/wiki/relics/filters';
-import { getRelicTypeOrder } from '@/features/wiki/relics/utils';
+import {
+  getRelicTypeLabels,
+  getRelicTypeOrder,
+} from '@/features/wiki/relics/utils';
 import {
   useRelics,
   useStatusEffects,
 } from '@/features/wiki/hooks/use-wiki-data';
 import {
   useFilteredPageData,
+  useRegionFiltered,
   useSearchParamFilter,
   useSecondaryTabList,
   useTabParam,
@@ -34,23 +44,21 @@ import { getLatestTimestamp } from '@/utils';
 import { Container, Group, Stack, Tabs } from '@mantine/core';
 import { useCallback, useMemo } from 'react';
 
-const FILTER_GROUPS: ChipFilterGroup[] = [
-  {
-    key: 'types',
-    label: 'Type',
-    options: [...RELIC_TYPE_ORDER],
-    icon: (value) => (
-      <SafeImage
-        src={RELIC_TYPE_ICON_MAP[value as RelicType]}
-        alt=""
-        w={IMAGE_SIZE.ICON_SM}
-        h={IMAGE_SIZE.ICON_SM}
-        fit="contain"
-      />
-    ),
-  },
-  createQualityFilterGroup(),
-];
+const TYPE_FILTER_GROUP: ChipFilterGroup = {
+  key: 'types',
+  label: 'Type',
+  options: [...RELIC_TYPE_ORDER],
+  icon: (value) => (
+    <SafeImage
+      src={RELIC_TYPE_ICON_MAP[value as RelicType]}
+      alt=""
+      w={IMAGE_SIZE.ICON_SM}
+      h={IMAGE_SIZE.ICON_SM}
+      fit="contain"
+    />
+  ),
+};
+const QUALITY_FILTER_GROUP = createQualityFilterGroup();
 
 export default function RelicPage() {
   const [activeTab, handleTabChange] = useTabParam('tab', 'relics', [
@@ -59,16 +67,27 @@ export default function RelicPage() {
   ]);
 
   const { data: relics, loading, error, retry } = useRelics();
+  const filterGroups = useMemo(() => {
+    const labels = getRelicTypeLabels(relics);
+    return [
+      {
+        ...TYPE_FILTER_GROUP,
+        labelFn: (value: string) => labels.get(value as RelicType) ?? value,
+      },
+      QUALITY_FILTER_GROUP,
+    ];
+  }, [relics]);
   const { data: statusEffects } = useStatusEffects();
+  const listedRelics = useRegionFiltered(relics);
   const oracleScrolls = useMemo(() => {
     const bySlug = new Map<string, OracleScrollRef>();
-    for (const relic of relics) {
+    for (const relic of listedRelics) {
       if (relic.oracle_scroll) {
         bySlug.set(relic.oracle_scroll.slug, relic.oracle_scroll);
       }
     }
     return [...bySlug.values()].sort((a, b) => a.name.localeCompare(b.name));
-  }, [relics]);
+  }, [listedRelics]);
   const {
     filters,
     setFilters,
@@ -105,7 +124,7 @@ export default function RelicPage() {
   // Oracle Scrolls tab
   const relicsByOracle = useMemo(() => {
     const map = new Map<string, Relic[]>();
-    for (const relic of relics) {
+    for (const relic of listedRelics) {
       const slug = relic.oracle_scroll?.slug;
       if (!slug) continue;
       const list = map.get(slug) ?? [];
@@ -122,7 +141,7 @@ export default function RelicPage() {
       });
     }
     return map;
-  }, [relics]);
+  }, [listedRelics]);
 
   const oracleSearchFn = useCallback(
     (scroll: OracleScrollRef, query: string) => {
@@ -149,7 +168,8 @@ export default function RelicPage() {
   } = useSecondaryTabList(oracleScrolls, {
     searchFn: oracleSearchFn,
     storageKeys: { search: STORAGE_KEY.RELIC_ORACLE_SCROLL_SEARCH },
-    pageSize: PAGE_SIZE,
+    pageSize: PAGE_SIZES.CARD.DEFAULT,
+    pageSizeOptions: PAGE_SIZES.CARD.OPTIONS,
   });
 
   const mostRecentUpdate = useMemo(() => getLatestTimestamp(relics), [relics]);
@@ -176,8 +196,22 @@ export default function RelicPage() {
 
         <Tabs value={activeTab} onChange={handleTabChange}>
           <Tabs.List>
-            <Tabs.Tab value="relics">Relics</Tabs.Tab>
-            <Tabs.Tab value="oracle-scrolls">Oracle Scrolls</Tabs.Tab>
+            <Tabs.Tab
+              value="relics"
+              rightSection={
+                <TabCount count={loading ? undefined : listedRelics.length} />
+              }
+            >
+              Relics
+            </Tabs.Tab>
+            <Tabs.Tab
+              value="oracle-scrolls"
+              rightSection={
+                <TabCount count={loading ? undefined : oracleScrolls.length} />
+              }
+            >
+              Oracle Scrolls
+            </Tabs.Tab>
           </Tabs.List>
 
           <Tabs.Panel value="relics" pt="md">
@@ -201,7 +235,7 @@ export default function RelicPage() {
               onPageSizeChange={setRelicPageSize}
               filters={filters}
               onFiltersChange={setFilters}
-              filterGroups={FILTER_GROUPS}
+              filterGroups={filterGroups}
               sortCol={sortCol}
               sortDir={sortDir}
               onSort={handleSort}

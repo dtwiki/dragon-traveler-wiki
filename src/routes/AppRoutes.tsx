@@ -24,8 +24,12 @@ import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes, useLocation, useParams } from 'react-router';
 
 const Home = lazy(() => import('@/pages/home/Page'));
+const Affection = lazy(() => import('@/pages/affection/Page'));
 const Artifacts = lazy(() => import('@/pages/artifacts/ListPage'));
 const ArtifactPage = lazy(() => import('@/pages/artifacts/DetailPage'));
+const Banners = lazy(() => import('@/pages/banners/Page'));
+const Bosses = lazy(() => import('@/pages/bosses/Page'));
+const BossDetail = lazy(() => import('@/pages/bosses/DetailPage'));
 const Characters = lazy(() => import('@/pages/characters/ListPage'));
 const CharacterPage = lazy(() => import('@/pages/characters/DetailPage'));
 const GearPage = lazy(() => import('@/pages/gear/ListPage'));
@@ -35,12 +39,23 @@ const OracleScrollPage = lazy(() => import('@/pages/relics/DetailPage'));
 const Howlkins = lazy(() => import('@/pages/howlkins/ListPage'));
 const GoldenAlliancePage = lazy(() => import('@/pages/howlkins/DetailPage'));
 const NoblePhantasms = lazy(() => import('@/pages/noble-phantasms/ListPage'));
+const Oaths = lazy(() => import('@/pages/oaths/Page'));
 const NoblePhantasmPage = lazy(
   () => import('@/pages/noble-phantasms/DetailPage'),
 );
 const Resources = lazy(() => import('@/pages/resources/Page'));
 const Cosmetics = lazy(() => import('@/pages/cosmetics/Page'));
+const Lore = lazy(() => import('@/pages/lore/Page'));
+const Music = lazy(() => import('@/pages/music/Page'));
+const LoreScript = lazy(() => import('@/pages/lore/ScriptPage'));
+const MainStory = lazy(() => import('@/pages/main-story/Page'));
+const WyrmProgression = lazy(() => import('@/pages/wyrm-progression/Page'));
+const MainStoryDetail = lazy(() => import('@/pages/main-story/DetailPage'));
 const Subclasses = lazy(() => import('@/pages/subclasses/ListPage'));
+const TalentTrees = lazy(() => import('@/pages/talent-trees/Page'));
+const Runestones = lazy(() => import('@/pages/runestones/Page'));
+const Trials = lazy(() => import('@/pages/trials/Page'));
+const TemporalRift = lazy(() => import('@/pages/temporal-rift/Page'));
 const StatusEffects = lazy(() => import('@/pages/status-effects/ListPage'));
 const DragonSpells = lazy(() => import('@/pages/wyrmspells/ListPage'));
 const WyrmspellPage = lazy(() => import('@/pages/wyrmspells/DetailPage'));
@@ -401,8 +416,12 @@ export default function AppRoutes() {
     <Suspense fallback={<RouteFallback />}>
       <Routes>
         <Route path={ROUTE_PATH.home} element={<Home />} />
+        <Route path={ROUTE_PATH.affection} element={<Affection />} />
         <Route path={ROUTE_PATH.artifacts} element={<Artifacts />} />
         <Route path={ROUTE_PATH.artifactDetail} element={<ArtifactPage />} />
+        <Route path={ROUTE_PATH.banners} element={<Banners />} />
+        <Route path={ROUTE_PATH.bosses} element={<Bosses />} />
+        <Route path={ROUTE_PATH.bossDetail} element={<BossDetail />} />
         <Route path={ROUTE_PATH.characters} element={<Characters />} />
         <Route path={ROUTE_PATH.characterDetail} element={<CharacterPage />} />
         <Route path={ROUTE_PATH.cosmetics} element={<Cosmetics />} />
@@ -414,17 +433,34 @@ export default function AppRoutes() {
           element={<OracleScrollPage />}
         />
         <Route path={ROUTE_PATH.howlkins} element={<Howlkins />} />
+        <Route path={ROUTE_PATH.lore} element={<Lore />} />
+        <Route path={ROUTE_PATH.music} element={<Music />} />
+        <Route path={ROUTE_PATH.loreScript} element={<LoreScript />} />
+        <Route path={ROUTE_PATH.mainStory} element={<MainStory />} />
+        <Route
+          path={ROUTE_PATH.wyrmProgression}
+          element={<WyrmProgression />}
+        />
+        <Route
+          path={ROUTE_PATH.mainStoryDetail}
+          element={<MainStoryDetail />}
+        />
         <Route
           path={ROUTE_PATH.howlkinDetail}
           element={<GoldenAlliancePage />}
         />
         <Route path={ROUTE_PATH.noblePhantasms} element={<NoblePhantasms />} />
+        <Route path={ROUTE_PATH.oaths} element={<Oaths />} />
         <Route
           path={ROUTE_PATH.noblePhantasmDetail}
           element={<NoblePhantasmPage />}
         />
         <Route path={ROUTE_PATH.resources} element={<Resources />} />
         <Route path={ROUTE_PATH.subclasses} element={<Subclasses />} />
+        <Route path={ROUTE_PATH.talentTrees} element={<TalentTrees />} />
+        <Route path={ROUTE_PATH.runestones} element={<Runestones />} />
+        <Route path={ROUTE_PATH.trials} element={<Trials />} />
+        <Route path={ROUTE_PATH.temporalRift} element={<TemporalRift />} />
         <Route path={ROUTE_PATH.statusEffects} element={<StatusEffects />} />
         <Route path={ROUTE_PATH.wyrmspells} element={<DragonSpells />} />
         <Route path={ROUTE_PATH.wyrmspellDetail} element={<WyrmspellPage />} />

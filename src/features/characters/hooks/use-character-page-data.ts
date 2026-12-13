@@ -6,7 +6,7 @@ import {
   CharacterOwnershipContext,
   TierListReferenceContext,
 } from '@/contexts';
-import type { ChangesFile } from '@/types/changes';
+import type { ChangeIndexFile } from '@/types/changes';
 import type {
   ActivatedSetBonus,
   Character,
@@ -34,7 +34,7 @@ import {
 } from '@/features/characters/utils/character-route';
 import { compareCharactersByQualityThenName } from '@/features/characters/filters';
 import { useCharacterResolution } from './use-character-resolution';
-import { useCharacterChanges, useCharacters } from './use-characters-data';
+import { useCharacterChangeIndex, useCharacters } from './use-characters-data';
 import { useTeams } from '@/features/teams/hooks/use-teams-data';
 import {
   useGear,
@@ -43,6 +43,8 @@ import {
   useStatusEffects,
   useSubclasses,
 } from '@/features/wiki/hooks/use-wiki-data';
+import { useRegionFilter } from '@/hooks/use-region-filter';
+import { filterRelatedByRegion } from '@/utils/region';
 
 const GEAR_SLOT_CONFIG: Array<{
   slot: RecommendedGearSlot;
@@ -106,7 +108,8 @@ export interface CharacterPageData {
   recommendedSubclassEntries: RecommendedSubclassEntry[];
   teams: Team[];
   statusEffects: StatusEffect[];
-  changesData: ChangesFile;
+  /** Lifecycle-only index of character change histories; see `useCharacterChangeIndex`. */
+  changeIndex: ChangeIndexFile;
   previousCharacter: Character | null;
   nextCharacter: Character | null;
   orderedCharacters: Character[];
@@ -125,11 +128,12 @@ export function useCharacterPageData(
   const { data: characters, loading, error, retry } = useCharacters();
   const { data: statusEffects } = useStatusEffects();
   const { data: noblePhantasms } = useNoblePhantasms();
+  const { regionMode } = useRegionFilter();
   const { data: subclasses } = useSubclasses();
   const { data: gear } = useGear();
   const { data: gearSets } = useGearSets();
   const { data: teams } = useTeams();
-  const { data: changesData } = useCharacterChanges();
+  const { data: changeIndex } = useCharacterChangeIndex();
 
   const {
     preferredByName: preferredCharacterByName,
@@ -269,11 +273,12 @@ export function useCharacterPageData(
       ]),
     );
 
-    return references.flatMap((reference) => {
+    const linked = references.flatMap((reference) => {
       const noblePhantasm = noblePhantasmByReference.get(reference);
       return noblePhantasm ? [noblePhantasm] : [];
     });
-  }, [character, noblePhantasms]);
+    return filterRelatedByRegion(linked, regionMode, character);
+  }, [character, noblePhantasms, regionMode]);
 
   const subclassBySlug = useMemo(() => {
     const map = new Map<string, Subclass>();
@@ -441,7 +446,7 @@ export function useCharacterPageData(
     recommendedSubclassEntries,
     teams,
     statusEffects,
-    changesData,
+    changeIndex,
     previousCharacter,
     nextCharacter,
     orderedCharacters,

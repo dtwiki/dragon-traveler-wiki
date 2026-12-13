@@ -5,23 +5,26 @@ import EventBanner from '@/features/wiki/events/components/EventBanner';
 import EventCharacterAvatars from '@/features/wiki/events/components/EventCharacterAvatars';
 import { EventCardsLoading } from '@/components/layout/PageLoadingSkeleton';
 import { useEvents } from '@/features/wiki/hooks/use-wiki-data';
+import { useRegionFiltered } from '@/hooks/use-region-filter';
 import { useGradientAccent } from '@/hooks';
 import type { GameEvent } from '@/features/wiki/events/types';
 import { getEventTypeColor, isGameEventActive } from '@/utils/event-utils';
 import { Badge, Card, Group, SimpleGrid, Stack, Text } from '@mantine/core';
 import { useMemo } from 'react';
 import HomeSectionError from './HomeSectionError';
+import { formatDateRange, formatIsoDate } from '@/utils/timestamps';
 
 export default function ActiveEventsSection() {
   const { accent } = useGradientAccent();
   const { data: events, loading, error, retry } = useEvents();
+  const listedEvents = useRegionFiltered(events);
 
   const activeEvents = useMemo<GameEvent[]>(() => {
-    return events
+    return listedEvents
       .filter(isGameEventActive)
       .sort((a, b) => (b.start_date ?? '').localeCompare(a.start_date ?? ''))
       .slice(0, 3);
-  }, [events]);
+  }, [listedEvents]);
 
   if (loading) {
     return <EventCardsLoading cards={3} bannerHeight={130} spacing="sm" />;
@@ -100,19 +103,31 @@ export default function ActiveEventsSection() {
               {event.description && (
                 <ExpandableText size="xs">{event.description}</ExpandableText>
               )}
-              {(event.start_date || event.end_date) && (
-                <Stack gap={2} mt="auto">
-                  {event.start_date && (
-                    <Text size="xs" c="dimmed">
-                      Started: {event.start_date}
-                    </Text>
-                  )}
-                  {event.end_date && (
-                    <Text size="xs" c="dimmed">
-                      Ends: {event.end_date}
-                    </Text>
-                  )}
-                </Stack>
+              {event.start_date && event.end_date ? (
+                <Text size="xs" c="dimmed" mt="auto">
+                  {formatDateRange(event.start_date, event.end_date)}
+                </Text>
+              ) : (
+                (event.start_date || event.end_date) && (
+                  <Stack gap={2} mt="auto">
+                    {event.start_date && (
+                      <Text size="xs" c="dimmed">
+                        Started:{' '}
+                        <time dateTime={event.start_date}>
+                          {formatIsoDate(event.start_date)}
+                        </time>
+                      </Text>
+                    )}
+                    {event.end_date && (
+                      <Text size="xs" c="dimmed">
+                        Ends:{' '}
+                        <time dateTime={event.end_date}>
+                          {formatIsoDate(event.end_date)}
+                        </time>
+                      </Text>
+                    )}
+                  </Stack>
+                )
               )}
             </Stack>
           </Card>

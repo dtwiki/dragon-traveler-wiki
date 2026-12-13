@@ -20,12 +20,13 @@ import { ListPageLoading } from '@/components/layout/PageLoadingSkeleton';
 import FilterPopoverButton from '@/components/layout/FilterPopoverButton';
 import DataFetchError from '@/components/ui/DataFetchError';
 import PaginationControl from '@/components/ui/PaginationControl';
-import { IMAGE_SIZE } from '@/constants/ui';
+import { IMAGE_SIZE, PAGE_SIZES } from '@/constants/ui';
 import { useFilterPanel, useGradientAccent, usePageSize } from '@/hooks';
 import { getPageSizeStorageKey, usePagination } from '@/hooks/use-pagination';
 import { LocaleContext } from '@/contexts/locale';
 import { changesPath, dataPath } from '@/utils/data-paths';
 import type { SupportedLocale } from '@/utils/data-paths';
+import { formatShortDate } from '@/utils/timestamps';
 import type { ChangesFile, FieldDiff } from '@/types/changes';
 import { useToggleSet } from './use-toggle-set';
 
@@ -40,12 +41,12 @@ interface DataEvent {
   fields?: Record<string, FieldDiff>;
 }
 
-// Keep in sync with LOCALE_FILE_SET / GLOBAL_FILE_SET in utils/data-paths.ts.
+// Every data file a hook loads belongs here, except changelog.json (not entity
+// data) and lore-scripts.json (its history is mostly whole dialogue scripts, and
+// the 4 MB file would be fetched just to resolve names). A unit test enforces this.
 const DATA_FILES: { file: string; label: string }[] = [
   { file: 'characters', label: 'Characters' },
   { file: 'artifacts', label: 'Artifacts' },
-  { file: 'tier-lists', label: 'Tier Lists' },
-  { file: 'teams', label: 'Teams' },
   { file: 'noble-phantasm', label: 'Noble Phantasms' },
   { file: 'relic', label: 'Relics' },
   { file: 'golden-alliances', label: 'Golden Alliances' },
@@ -54,7 +55,9 @@ const DATA_FILES: { file: string; label: string }[] = [
   { file: 'factions', label: 'Factions' },
   { file: 'gear', label: 'Gear' },
   { file: 'gear-sets', label: 'Gear Sets' },
+  { file: 'gear-resonance', label: 'Gear Resonance' },
   { file: 'howlkins', label: 'Howlkins' },
+  { file: 'howlkin-stars', label: 'Howlkin Stars' },
   { file: 'resources', label: 'Resources' },
   { file: 'status-effects', label: 'Status Effects' },
   { file: 'subclasses', label: 'Subclasses' },
@@ -67,11 +70,49 @@ const DATA_FILES: { file: string; label: string }[] = [
   { file: 'badges', label: 'Badges' },
   { file: 'chat-bubbles', label: 'Chat Bubbles' },
   { file: 'halos', label: 'Halos' },
+  { file: 'chat-stickers', label: 'Chat Stickers' },
+  { file: 'wallpapers', label: 'Wallpapers' },
+  { file: 'lobby-themes', label: 'Lobby Themes' },
+  { file: 'steward-skins', label: 'Steward Skins' },
+  { file: 'guild-emblems', label: 'Guild Emblems' },
+  { file: 'music', label: 'Music' },
+  { file: 'lore-chapters', label: 'Story Chapters' },
+  { file: 'lore-glossary', label: 'Glossary' },
+  { file: 'lore-dates', label: 'Date Stories' },
+  { file: 'lore-letters', label: 'Letters' },
+  { file: 'banners', label: 'Banners' },
+  { file: 'bosses', label: 'Bosses' },
+  { file: 'talent-trees', label: 'Talent Trees' },
+  { file: 'star-charts', label: 'Star Charts' },
+  { file: 'runestones', label: 'Runestones' },
+  { file: 'runestone-summons', label: 'Runestone Summon' },
+  { file: 'oracle-scrolls', label: 'Oracle Scrolls' },
+  { file: 'trials', label: 'Trials' },
+  { file: 'trial-battles', label: 'Trial Boss Floors' },
+  { file: 'rift-weather', label: 'Temporal Rift Weather' },
+  { file: 'rift-seasons', label: 'Temporal Rift Seasons' },
+  { file: 'affection-rewards', label: 'Affection Rewards' },
+  { file: 'affection-gifts', label: 'Affection Gifts' },
+  { file: 'affection-levels', label: 'Affection Levels' },
+  { file: 'affection-bonuses', label: 'Total Affection' },
+  { file: 'heart-trials', label: 'Heart Trials' },
+  { file: 'heart-trial-battles', label: 'Heart Trial Battles' },
+  { file: 'awakening-quests', label: 'Awakening Quests' },
+  { file: 'main-story', label: 'Main Story' },
+  { file: 'oaths', label: 'Oaths' },
+  { file: 'oath-ratings', label: 'Oath Ratings' },
+  { file: 'oath-values', label: 'Oath Values' },
+  { file: 'oath-levels', label: 'Oath Levels' },
+  { file: 'oath-advancement', label: 'Oath Advanced' },
+  { file: 'stellar-power', label: 'Stellar Power' },
+  { file: 'dragon-crown', label: 'Dragon Crown' },
+  { file: 'item-sources', label: 'Item Sources' },
+  { file: 'star-levels', label: 'Star Levels' },
 ];
 
 // Categories keyed by `slug` in their changes file, with a separate `name` field
-// in their data file to resolve for display. Categories not listed here (teams,
-// tier-lists, codes, useful-links) are already keyed by their display identifier.
+// in their data file to resolve for display. Categories not listed here (codes,
+// useful-links) are already keyed by their display identifier.
 const SLUG_KEYED_FILES = new Set([
   'characters',
   'artifacts',
@@ -82,7 +123,9 @@ const SLUG_KEYED_FILES = new Set([
   'factions',
   'gear',
   'gear-sets',
+  'gear-resonance',
   'howlkins',
+  'howlkin-stars',
   'resources',
   'status-effects',
   'subclasses',
@@ -94,15 +137,50 @@ const SLUG_KEYED_FILES = new Set([
   'badges',
   'chat-bubbles',
   'halos',
+  'chat-stickers',
+  'wallpapers',
+  'lobby-themes',
+  'steward-skins',
+  'guild-emblems',
+  'music',
+  'lore-chapters',
+  'lore-glossary',
+  'lore-dates',
+  'lore-letters',
+  'banners',
+  'bosses',
+  'talent-trees',
+  'star-charts',
+  'runestones',
+  'runestone-summons',
+  'oracle-scrolls',
+  'trials',
+  'trial-battles',
+  'rift-weather',
+  'rift-seasons',
+  'affection-rewards',
+  'affection-gifts',
+  'affection-levels',
+  'affection-bonuses',
+  'heart-trials',
+  'stellar-power',
+  'dragon-crown',
+  'heart-trial-battles',
+  'awakening-quests',
+  'main-story',
+  'oaths',
+  'oath-ratings',
+  'oath-values',
+  'oath-levels',
+  'oath-advancement',
+  'item-sources',
+  'star-levels',
 ]);
 
 interface CategoryResult {
   events: DataEvent[];
   failed?: string;
 }
-
-const DATA_PAGE_SIZE = 15;
-const CHANGELOG_PAGE_SIZE_OPTIONS = [10, 20, 30, 50] as const;
 
 const EVENT_TYPE_COLOR: Record<DataEvent['eventType'], string> = {
   updated: 'blue',
@@ -115,14 +193,6 @@ const EVENT_TYPE_LABEL: Record<DataEvent['eventType'], string> = {
   removed: 'Removed',
   readded: 'Re-added',
 };
-
-function formatShortDate(date: Date): string {
-  return date.toLocaleDateString('en-US', {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-  });
-}
 
 function formatEntityName(entityId: string): string {
   if (entityId.includes('__')) {
@@ -240,9 +310,9 @@ export default function DataHistoryTab() {
 
   const filterKey = selectedCategories.join(',');
   const { pageSize, setPageSize, pageSizeOptions } = usePageSize(
-    CHANGELOG_PAGE_SIZE_OPTIONS,
+    PAGE_SIZES.FEED.OPTIONS,
     {
-      defaultSize: DATA_PAGE_SIZE,
+      defaultSize: PAGE_SIZES.FEED.DEFAULT,
       storageKey: getPageSizeStorageKey('changelog:data'),
     },
   );
@@ -313,7 +383,8 @@ export default function DataHistoryTab() {
       {/* Filter bar */}
       <Group justify="space-between" align="center" wrap="wrap" gap="xs">
         <Text size="sm" c="dimmed">
-          {filtered.length} change{filtered.length !== 1 ? 's' : ''}
+          {filtered.length.toLocaleString()} change
+          {filtered.length !== 1 ? 's' : ''}
         </Text>
         <FilterPopoverButton
           filterCount={selectedCategories.length}
@@ -369,7 +440,7 @@ export default function DataHistoryTab() {
                       </Group>
                       <Group gap="xs">
                         <Text size="xs" c="dimmed">
-                          {formatShortDate(new Date(event.timestamp * 1000))}
+                          {formatShortDate(event.timestamp)}
                         </Text>
                         {hasFields && (
                           <Button

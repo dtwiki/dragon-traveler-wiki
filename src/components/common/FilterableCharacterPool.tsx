@@ -2,6 +2,7 @@ import { Group, Text } from '@mantine/core';
 import { useDisclosure, useMediaQuery } from '@mantine/hooks';
 import { useContext, useEffect, useMemo, useState } from 'react';
 import { BREAKPOINTS } from '@/constants/ui';
+import { useRegionFilter } from '@/hooks/use-region-filter';
 import { TierListReferenceContext } from '@/contexts';
 import type { PoolLayout } from '@/hooks';
 import {
@@ -61,6 +62,7 @@ export default function FilterableCharacterPool({
   const { selectedTierList } = useContext(TierListReferenceContext);
   const selectedTierListName = selectedTierList?.name ?? null;
   const { data: statusEffects } = useStatusEffects();
+  const { filterRegion } = useRegionFilter();
   const [filters, setFilters] = useState<CharacterFilters>(
     EMPTY_CHARACTER_FILTERS,
   );
@@ -161,12 +163,12 @@ export default function FilterableCharacterPool({
 
   const filtered = useMemo(() => {
     const filteredChars = filterCharacters(
-      characters,
+      filterRegion(characters),
       filters,
       selectedTierListName ? tierLookup : undefined,
     );
     return sortCharactersByQuality(filteredChars);
-  }, [characters, filters, tierLookup, selectedTierListName]);
+  }, [characters, filterRegion, filters, tierLookup, selectedTierListName]);
 
   const filterKey = useMemo(
     () => JSON.stringify({ filters, selectedTierListName }),

@@ -94,12 +94,14 @@ publish and report also need an `X-Turnstile-Token`.
 | Auth        | `GET /auth/:provider/start` / `callback`, `GET /auth/me`, `POST /auth/logout`, `DELETE /auth/me`, `DELETE /auth/:provider/unlink`, `PATCH /auth/primary`                                                    |
 | Content     | `GET/POST /teams`, `/tier-lists`; `GET/PATCH/DELETE /:collection/:id`; `GET /:collection/:id/revisions`                                                                                                     |
 | Interaction | `PUT/DELETE /:collection/:id/upvote`, `POST /:collection/:id/reports`                                                                                                                                       |
-| Profiles    | `GET /users/:id`, `GET /me/items`, `GET/DELETE /me/reports`                                                                                                                                                 |
+| Profiles    | `GET /users` (active people with something published), `GET /users/:id`, `PATCH /me/profile` (cosmetics), `GET /me/items`, `GET/DELETE /me/reports`                                                         |
 | Site        | `GET /health`, `GET /settings` (pinned reference tier list)                                                                                                                                                 |
 | Moderation  | `POST /:collection/:id/moderate`, `GET /admin/reports`, `PATCH /admin/reports/:id`, `POST /admin/users/:id/suspend` / `unsuspend` / `role`, `GET /admin/actions`, `PUT /admin/settings/reference-tier-list` |
 
 List endpoints take `limit` (max 50), `cursor`, `sort` (`top`/`new`), `q`, `owner`,
 and (moderators) `status=hidden`; the first page also returns `total`.
+`GET /users` takes `limit` (max 50) and `cursor`, and leaves out deleted and
+currently suspended or banned accounts, whose items can stay published.
 
 ## Behavior notes
 
@@ -113,7 +115,7 @@ and (moderators) `status=hidden`; the first page also returns `total`.
   on publish, edit, vote, and report (`requireActiveUser`, `403` with `code: 'suspended'`).
   They also can't delete their account or unlink identities.
 - The public read routes — `GET /teams`, `/tier-lists` (list and single item), `GET
-/users/:id`, and `GET /settings` — are served from Cloudflare's edge cache
+/users` and `/users/:id`, and `GET /settings` — are served from Cloudflare's edge cache
   (`withEdgeCache` in `helpers.ts`, 30-60s TTL) whenever the request has no session
   cookie, so repeat anonymous requests don't reach the Worker or D1 at all. Any
   request carrying a session cookie always runs fresh and is never read from or
