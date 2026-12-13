@@ -27,7 +27,9 @@ export type LoreChapterKind = 'main' | 'side';
 export interface LoreChapter extends LoreEntryBase {
   number: string;
   kind: LoreChapterKind;
-  release_date?: string;
+  release_date?: string | null;
+  /** ISO date a TW-only chapter was released in the TW client. */
+  tw_release_date?: string | null;
   stages: LoreStage[];
   illustrations: LoreIllustration[];
 }

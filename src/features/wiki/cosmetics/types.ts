@@ -13,7 +13,9 @@ export interface CollectibleBase {
    */
   hidden?: boolean;
   /** ISO date, set only for items the game schedules for a specific day. */
-  release_date?: string;
+  release_date?: string | null;
+  /** ISO date a TW-only item is scheduled for in the TW client. */
+  tw_release_date?: string | null;
   /** Animated in game; the wiki shows the static art. */
   animated?: boolean;
   quality?: Quality;
