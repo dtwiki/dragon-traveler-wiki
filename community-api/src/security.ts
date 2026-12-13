@@ -1,4 +1,5 @@
 import type { Context } from 'hono';
+import { cosmeticsFromRow, type CosmeticColumns } from './cosmetics';
 import { activeSuspension, suspensionMessage } from './suspension';
 import type { Env, SessionUser } from './types';
 import { nowSeconds } from './time';
@@ -68,28 +69,32 @@ export async function getSessionUser(
   const tokenHash = await sha256(token);
   const now = nowSeconds();
   const row = await c.env.DB.prepare(
-    `SELECT u.id, u.display_name, u.avatar_url, u.role, u.primary_provider, u.suspended_until,
-            u.suspension_permanent, u.suspension_reason, s.csrf_token
+    `SELECT u.id, u.display_name, u.avatar_url, u.avatar_slug, u.frame_slug, u.title_slug,
+            u.role, u.primary_provider, u.suspended_until, u.suspension_permanent,
+            u.suspension_reason, s.csrf_token
        FROM sessions s JOIN users u ON u.id = s.user_id
       WHERE s.token_hash = ? AND s.expires_at > ? AND u.deleted_at IS NULL`,
   )
     .bind(tokenHash, now)
-    .first<{
-      id: string;
-      display_name: string;
-      avatar_url: string | null;
-      role: 'user' | 'moderator';
-      primary_provider: 'github' | 'discord' | null;
-      suspended_until: number | null;
-      suspension_permanent: number;
-      suspension_reason: string;
-      csrf_token: string;
-    }>();
+    .first<
+      CosmeticColumns & {
+        id: string;
+        display_name: string;
+        avatar_url: string | null;
+        role: 'user' | 'moderator';
+        primary_provider: 'github' | 'discord' | null;
+        suspended_until: number | null;
+        suspension_permanent: number;
+        suspension_reason: string;
+        csrf_token: string;
+      }
+    >();
   if (!row) return null;
   return {
     id: row.id,
     displayName: row.display_name,
     avatarUrl: row.avatar_url,
+    cosmetics: cosmeticsFromRow(row),
     role: row.role,
     primaryProvider: row.primary_provider,
     suspension: activeSuspension(row, now),

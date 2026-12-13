@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { CommunityKind, Env } from './types';
+import type { CommunityKind, Env, ProfileCosmetics } from './types';
 
 const slug = z
   .string()
@@ -227,4 +227,48 @@ export async function validateCatalogReferences(
         `Unknown Noble Phantasm reference: ${entry.noble_phantasm_slug}`,
       );
   });
+}
+
+const cosmeticSlug = slug.nullable().optional();
+
+/** Each field is optional; null clears a pick and an absent field keeps it. */
+const profileSchema = z
+  .object({
+    avatar: cosmeticSlug,
+    frame: cosmeticSlug,
+    title: cosmeticSlug,
+  })
+  .strict();
+
+export type ProfilePayload = Partial<ProfileCosmetics>;
+
+export function parseProfile(value: unknown): ProfilePayload {
+  return profileSchema.parse(value);
+}
+
+const COSMETIC_CATALOGS = {
+  avatar: 'enUS/avatars.json',
+  frame: 'enUS/avatar-frames.json',
+  title: 'enUS/titles.json',
+} as const;
+
+/**
+ * Every catalog entry can be picked, hidden and unreleased ones included, so
+ * the only check is that the slug exists.
+ */
+export async function validateCosmeticReferences(
+  env: Env,
+  payload: ProfilePayload,
+): Promise<void> {
+  await Promise.all(
+    (Object.keys(COSMETIC_CATALOGS) as (keyof ProfilePayload)[]).map(
+      async (field) => {
+        const value = payload[field];
+        if (!value) return;
+        const entries = await fetchCatalog(env, COSMETIC_CATALOGS[field]);
+        if (!entries.some((entry) => entry.slug === value))
+          throw new Error(`Unknown ${field} reference: ${value}`);
+      },
+    ),
+  );
 }

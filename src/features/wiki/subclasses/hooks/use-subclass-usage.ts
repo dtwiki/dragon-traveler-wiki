@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { CLASS_ORDER } from '@/constants/class-colors';
-import { PAGE_SIZE, STORAGE_KEY } from '@/constants/ui';
+import { PAGE_SIZES, STORAGE_KEY } from '@/constants/ui';
 import type { Character, CharacterClass } from '@/features/characters/types';
 import type { Subclass } from '@/features/wiki/subclasses/types';
 import {
@@ -93,7 +93,7 @@ export function useSubclassUsage(
       search: STORAGE_KEY.SUBCLASS_USAGE_SEARCH,
       sort: STORAGE_KEY.SUBCLASS_USAGE_SORT,
     },
-    pageSize: PAGE_SIZE,
+    pageSize: PAGE_SIZES.TABLE.DEFAULT,
     extraPaginationKey: classes.join(','),
   });
 

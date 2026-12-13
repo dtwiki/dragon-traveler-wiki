@@ -9,7 +9,7 @@ import {
 
 export const CAMERA_FIT_MARGIN = 1.12;
 export const CAMERA_VIEW_DIRECTION = new Vector3(0, 0.08, 1).normalize();
-export const CAMERA_CORE_JOINT_WEIGHT = 0.5;
+const CAMERA_CORE_JOINT_WEIGHT = 0.5;
 
 export function isDescendantOf(node: Object3D, ancestor: Object3D): boolean {
   for (let current: Object3D | null = node; current; current = current.parent) {
@@ -74,7 +74,7 @@ export function skeletonBranchLayout(
 }
 
 /** The common-ancestor joints plus the largest limb branch, treated as "the core body". */
-export function primarySkeletonJoints(mesh: SkinnedMesh): Set<number> | null {
+function primarySkeletonJoints(mesh: SkinnedMesh): Set<number> | null {
   const layout = skeletonBranchLayout(mesh);
   const primaryBranch = layout?.branches[0];
   if (!layout || !primaryBranch) return null;

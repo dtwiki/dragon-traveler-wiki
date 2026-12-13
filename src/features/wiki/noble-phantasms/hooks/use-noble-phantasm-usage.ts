@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { PAGE_SIZE, STORAGE_KEY } from '@/constants/ui';
+import { PAGE_SIZES, STORAGE_KEY } from '@/constants/ui';
 import type { Character } from '@/features/characters/types';
 import type { NoblePhantasm } from '@/features/wiki/noble-phantasms/types';
 import {
@@ -135,7 +135,7 @@ export function useNoblePhantasmUsage(
       search: STORAGE_KEY.NOBLE_PHANTASM_USAGE_SEARCH,
       sort: STORAGE_KEY.NOBLE_PHANTASM_USAGE_SORT,
     },
-    pageSize: PAGE_SIZE,
+    pageSize: PAGE_SIZES.TABLE.DEFAULT,
     extraPaginationKey: linkedCharacterSlugs.join(','),
   });
   const filterCount =

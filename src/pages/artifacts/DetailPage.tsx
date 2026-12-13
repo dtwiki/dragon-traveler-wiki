@@ -1,5 +1,6 @@
 ﻿import SafeImage from '@/components/ui/SafeImage';
 import RegionBadges from '@/components/ui/RegionBadges';
+import TwOnlyNotice from '@/components/common/TwOnlyNotice';
 import { getArtifactIcon } from '@/assets';
 import ChangeHistory from '@/components/common/ChangeHistory';
 import DetailPageHero from '@/components/common/DetailPageHero';
@@ -21,6 +22,7 @@ import { StaticSurface } from '@/components/ui/Surface';
 import { IMAGE_SIZE, PAGE_WIDTH } from '@/constants/ui';
 import EffectTable from '@/features/wiki/artifacts/components/EffectTable';
 import TreasureCard from '@/features/wiki/artifacts/components/TreasureCard';
+import type { ArtifactTreasure } from '@/features/wiki/artifacts/types';
 import {
   useArtifactChanges,
   useArtifacts,
@@ -36,6 +38,7 @@ import {
   findEntityByParam,
   shouldRedirectToEntitySlug,
 } from '@/utils/entity-slug';
+import { entityIconKey } from '@/utils/asset-utils';
 import { compareQualityThenName } from '@/utils/quality';
 import {
   Badge,
@@ -50,8 +53,8 @@ import {
 import { useEffect, useMemo } from 'react';
 import { useNavigate, useParams } from 'react-router';
 
-function getTreasureSectionId(treasureName: string) {
-  return `treasure-${treasureName.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
+function getTreasureSectionId(treasure: ArtifactTreasure) {
+  return `treasure-${entityIconKey(treasure).replace(/_/g, '-')}`;
 }
 
 export default function ArtifactPage() {
@@ -105,7 +108,7 @@ export default function ArtifactPage() {
     () => [
       { id: 'artifact-effects', label: 'Effects' },
       ...(artifact?.treasures ?? []).map((treasure) => ({
-        id: getTreasureSectionId(treasure.name),
+        id: getTreasureSectionId(treasure),
         label: treasure.name,
       })),
       { id: 'artifact-history', label: 'History' },
@@ -146,6 +149,7 @@ export default function ArtifactPage() {
       <DetailPageHero
         isDark={isDark}
         qualityColor={qualityColor}
+        reportEntityType="artifact"
         breadcrumbItems={[
           { label: 'Artifacts', path: '/artifacts' },
           { label: artifact.name },
@@ -209,6 +213,7 @@ export default function ArtifactPage() {
       </DetailPageHero>
 
       <Container size={PAGE_WIDTH.WIDE} py={{ base: 'lg', sm: 'xl' }}>
+        <TwOnlyNotice isGlobal={artifact.is_global} subject="This artifact" />
         <SectionJumpNav sections={jumpSections} hiddenFrom="md" />
         <ErrorBoundary
           scope="section"
@@ -243,7 +248,7 @@ export default function ArtifactPage() {
                   {artifact.treasures.map((treasure) => (
                     <TreasureCard
                       key={treasure.name}
-                      id={getTreasureSectionId(treasure.name)}
+                      id={getTreasureSectionId(treasure)}
                       treasure={treasure}
                       artifactSlug={artifact.slug}
                       isDark={isDark}

@@ -1,28 +1,102 @@
 import { isModerator } from '../auth';
-import { presentItem, withEdgeCache } from '../helpers';
+import { cosmeticsFromRow, type CosmeticColumns } from '../cosmetics';
+import { presentItem, rateLimit, readJson, withEdgeCache } from '../helpers';
 import type { App, ItemRow } from '../helpers';
-import { getSessionUser, isResponse, requireUser } from '../security';
+import {
+  getSessionUser,
+  isResponse,
+  requireActiveUser,
+  requireUser,
+} from '../security';
 import { activeSuspension } from '../suspension';
 import type { Provider } from '../types';
 import { nowSeconds } from '../time';
+import { parseProfile, validateCosmeticReferences } from '../validation';
+
+const COSMETIC_COLUMNS = {
+  avatar: 'avatar_slug',
+  frame: 'frame_slug',
+  title: 'title_slug',
+} as const;
+
+const PUBLIC_PROFILE_PAGE_SIZE = 50;
 
 export function registerProfileRoutes(app: App) {
+  // Everyone whose profile is worth a page: people with something published
+  // who aren't deleted or suspended. The site build prerenders one page each.
+  // A suspension can leave a person's items published, so the item lists alone
+  // would include suspended people.
+  app.get('/v1/users', (c) =>
+    withEdgeCache(c, 60, async () => {
+      const limit = Math.min(
+        PUBLIC_PROFILE_PAGE_SIZE,
+        Math.max(
+          1,
+          Number.parseInt(c.req.query('limit') ?? '', 10) ||
+            PUBLIC_PROFILE_PAGE_SIZE,
+        ),
+      );
+      const cursor = c.req.query('cursor');
+      const result = await c.env.DB.prepare(
+        `SELECT u.id, u.display_name, u.avatar_slug, u.frame_slug, u.title_slug,
+            SUM(i.kind = 'team') AS teams,
+            SUM(i.kind = 'tier_list') AS tier_lists,
+            SUM(i.score) AS upvotes
+           FROM users u
+           JOIN community_items i ON i.owner_user_id = u.id AND i.status = 'published'
+          WHERE u.deleted_at IS NULL
+            AND u.suspension_permanent = 0
+            AND (u.suspended_until IS NULL OR u.suspended_until <= ?)
+            ${cursor ? 'AND u.id > ?' : ''}
+          GROUP BY u.id ORDER BY u.id LIMIT ?`,
+      )
+        .bind(nowSeconds(), ...(cursor ? [cursor] : []), limit + 1)
+        .all<
+          CosmeticColumns & {
+            id: string;
+            display_name: string;
+            teams: number;
+            tier_lists: number;
+            upvotes: number;
+          }
+        >();
+      const rows = result.results;
+      const visible = rows.slice(0, limit);
+      return c.json({
+        items: visible.map((row) => ({
+          id: row.id,
+          displayName: row.display_name,
+          cosmetics: cosmeticsFromRow(row),
+          stats: {
+            teams: row.teams,
+            tierLists: row.tier_lists,
+            upvotes: row.upvotes,
+          },
+        })),
+        nextCursor: rows.length > limit ? (visible.at(-1)?.id ?? null) : null,
+      });
+    }),
+  );
+
   app.get('/v1/users/:id', (c) =>
     withEdgeCache(c, 60, async () => {
       const row = await c.env.DB.prepare(
-        `SELECT id, display_name, avatar_url, role, suspended_until, suspension_permanent,
-            suspension_reason FROM users WHERE id = ? AND deleted_at IS NULL`,
+        `SELECT id, display_name, avatar_url, avatar_slug, frame_slug, title_slug, role,
+            suspended_until, suspension_permanent, suspension_reason
+           FROM users WHERE id = ? AND deleted_at IS NULL`,
       )
         .bind(c.req.param('id'))
-        .first<{
-          id: string;
-          display_name: string;
-          avatar_url: string | null;
-          role: 'user' | 'moderator';
-          suspended_until: number | null;
-          suspension_permanent: number;
-          suspension_reason: string;
-        }>();
+        .first<
+          CosmeticColumns & {
+            id: string;
+            display_name: string;
+            avatar_url: string | null;
+            role: 'user' | 'moderator';
+            suspended_until: number | null;
+            suspension_permanent: number;
+            suspension_reason: string;
+          }
+        >();
       if (!row) return c.json({ error: 'Not found' }, 404);
       const viewer = await getSessionUser(c);
       // Suspension details are only visible to moderators.
@@ -66,6 +140,7 @@ export function registerProfileRoutes(app: App) {
           id: row.id,
           displayName: row.display_name,
           avatarUrl: row.avatar_url,
+          cosmetics: cosmeticsFromRow(row),
           stats: {
             teams: stats?.teams ?? 0,
             tierLists: stats?.tier_lists ?? 0,
@@ -77,11 +152,41 @@ export function registerProfileRoutes(app: App) {
     }),
   );
 
+  // Cosmetics show next to everything the user has published, so a suspended
+  // account can't change them.
+  app.patch('/v1/me/profile', async (c) => {
+    const user = await requireActiveUser(c);
+    if (isResponse(user)) return user;
+    const limited = await rateLimit(c, user, 'profile');
+    if (limited) return limited;
+    const payload = parseProfile(await readJson(c));
+    await validateCosmeticReferences(c.env, payload);
+    const fields = (
+      Object.keys(COSMETIC_COLUMNS) as (keyof typeof COSMETIC_COLUMNS)[]
+    ).filter((field) => payload[field] !== undefined);
+    if (fields.length > 0) {
+      await c.env.DB.prepare(
+        `UPDATE users SET ${fields.map((field) => `${COSMETIC_COLUMNS[field]} = ?`).join(', ')},
+            updated_at = ? WHERE id = ?`,
+      )
+        .bind(
+          ...fields.map((field) => payload[field] ?? null),
+          nowSeconds(),
+          user.id,
+        )
+        .run();
+    }
+    return c.json({
+      cosmetics: { ...user.cosmetics, ...payload },
+    });
+  });
+
   app.get('/v1/me/items', async (c) => {
     const user = await getSessionUser(c);
     if (!user) return c.json({ error: 'Authentication required' }, 401);
     const result = await c.env.DB.prepare(
-      `SELECT i.*, u.display_name, u.avatar_url, 0 AS viewer_voted
+      `SELECT i.*, u.display_name, u.avatar_url, u.avatar_slug, u.frame_slug, u.title_slug,
+      0 AS viewer_voted
     FROM community_items i JOIN users u ON u.id = i.owner_user_id
     WHERE i.owner_user_id = ? AND i.status != 'deleted' ORDER BY i.updated_at DESC`,
     )

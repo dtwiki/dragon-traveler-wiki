@@ -3,7 +3,8 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 
 interface EntityTableLinkCellProps {
-  to: string;
+  /** Null renders plain text, e.g. when the entity has no page. */
+  to: string | null;
   children: ReactNode;
   fontWeight?: number;
   /** Rendered after the link, outside it (e.g. a status badge). */
@@ -17,7 +18,7 @@ export default function EntityTableLinkCell({
   fontWeight = 600,
   accessory,
 }: EntityTableLinkCellProps) {
-  const link = (
+  const link = to ? (
     <Text
       component={Link}
       to={to}
@@ -26,6 +27,10 @@ export default function EntityTableLinkCell({
       className="dt-link-text"
       style={{ textDecoration: 'none' }}
     >
+      {children}
+    </Text>
+  ) : (
+    <Text size="sm" fw={fontWeight}>
       {children}
     </Text>
   );

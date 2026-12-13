@@ -1,6 +1,7 @@
 import { Container, Group, Stack, Tabs } from '@mantine/core';
 import { useMemo } from 'react';
 import ListPageHeader from '@/components/layout/ListPageHeader';
+import TabCount from '@/components/ui/TabCount';
 import ExportButton from '@/components/tools/ExportButton';
 import DataCorrectionButton from '@/components/tools/DataCorrectionButton';
 import { useCharacters } from '@/features/characters/hooks/use-characters-data';
@@ -13,7 +14,13 @@ import {
   useNoblePhantasms,
   useStatusEffects,
 } from '@/features/wiki/hooks/use-wiki-data';
-import { useGradientAccent, useMobileTooltip, useTabParam } from '@/hooks';
+import RegionNote from '@/components/common/RegionNote';
+import {
+  useGradientAccent,
+  useMobileTooltip,
+  useRegionFiltered,
+  useTabParam,
+} from '@/hooks';
 import { getLatestTimestamp } from '@/utils';
 import { retryFailedDataSources } from '@/utils/retry-failed-data-sources';
 import { PAGE_WIDTH } from '@/constants/ui';
@@ -33,6 +40,8 @@ export default function NoblePhantasms() {
     retry: retryCharacters,
   } = useCharacters();
   const { data: statusEffects } = useStatusEffects();
+  const listedNoblePhantasms = useRegionFiltered(noblePhantasms);
+  const listedCharacters = useRegionFiltered(characters);
   const characterIndex = useNoblePhantasmCharacterIndex(characters);
   const catalog = useNoblePhantasmCatalog(
     noblePhantasms,
@@ -40,8 +49,8 @@ export default function NoblePhantasms() {
     characterIndex.names,
   );
   const usage = useNoblePhantasmUsage(
-    noblePhantasms,
-    characters,
+    listedNoblePhantasms,
+    listedCharacters,
     characterIndex.byIdentity,
     characterIndex.names,
   );
@@ -65,9 +74,20 @@ export default function NoblePhantasms() {
           )}
         </ListPageHeader>
 
+        <RegionNote items={noblePhantasms} noun="noble phantasms" />
+
         <Tabs value={activeTab} onChange={handleTabChange}>
           <Tabs.List>
-            <Tabs.Tab value="noble-phantasms">Noble Phantasms</Tabs.Tab>
+            <Tabs.Tab
+              value="noble-phantasms"
+              rightSection={
+                <TabCount
+                  count={loading ? undefined : listedNoblePhantasms.length}
+                />
+              }
+            >
+              Noble Phantasms
+            </Tabs.Tab>
             <Tabs.Tab value="usage">Usage</Tabs.Tab>
           </Tabs.List>
 

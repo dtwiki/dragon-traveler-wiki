@@ -3,6 +3,7 @@ import { StaticSurface } from '@/components/ui/Surface';
 import { LoadingRegion } from '@/components/layout/PageLoadingSkeleton';
 import { useChangelog } from '@/features/wiki/hooks/use-wiki-data';
 import HomeSectionError from './HomeSectionError';
+import { formatIsoDate } from '@/utils/timestamps';
 
 const TYPE_COLORS: Record<string, string> = {
   added: 'green',
@@ -59,7 +60,9 @@ export default function RecentUpdatesSection() {
         <StaticSurface key={entry.version ?? entry.date} p="xs">
           <Group justify="space-between" mb={4} wrap="wrap" gap={4}>
             <Text size="xs" fw={600}>
-              {entry.version || entry.date}
+              {entry.version || (
+                <time dateTime={entry.date}>{formatIsoDate(entry.date)}</time>
+              )}
             </Text>
             <Group gap="xs" wrap="nowrap">
               <Badge size="xs" variant="light" color="gray">
@@ -67,7 +70,7 @@ export default function RecentUpdatesSection() {
               </Badge>
               {entry.version && (
                 <Text size="xs" c="dimmed">
-                  {entry.date}
+                  <time dateTime={entry.date}>{formatIsoDate(entry.date)}</time>
                 </Text>
               )}
             </Group>

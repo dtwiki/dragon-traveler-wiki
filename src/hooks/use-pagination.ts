@@ -5,6 +5,7 @@ import {
   type Dispatch,
   type SetStateAction,
 } from 'react';
+import { PAGE_SIZES } from '@/constants/ui';
 import type { ViewMode } from './use-filters';
 
 export type PageSizeOptionsByViewMode = Partial<
@@ -15,9 +16,6 @@ interface UsePageSizeOptions {
   defaultSize?: number;
   storageKey?: string;
 }
-
-const DEFAULT_GRID_PAGE_SIZES = [12, 24, 36, 48] as const;
-const DEFAULT_LIST_PAGE_SIZES = [10, 25, 50, 100] as const;
 
 export function buildRowAlignedPageSizeOptions(
   itemsPerRow: number,
@@ -39,11 +37,11 @@ function normalizePageSizeOptions(options: readonly number[]) {
     .filter((option) => Number.isFinite(option) && option > 0)
     .sort((a, b) => a - b);
 
-  return normalized.length > 0 ? normalized : [...DEFAULT_LIST_PAGE_SIZES];
+  return normalized.length > 0 ? normalized : [...PAGE_SIZES.TABLE.OPTIONS];
 }
 
 function pickClosestPageSize(value: number, options: readonly number[]) {
-  const fallback = options[0] ?? DEFAULT_LIST_PAGE_SIZES[0];
+  const fallback = options[0] ?? PAGE_SIZES.TABLE.DEFAULT;
 
   if (!Number.isFinite(value) || value <= 0) {
     return fallback;
@@ -86,7 +84,7 @@ export function resolvePageSizeOptions(
   pageSizeOptions?: readonly number[] | PageSizeOptionsByViewMode,
 ) {
   const fallbackOptions =
-    viewMode === 'grid' ? DEFAULT_GRID_PAGE_SIZES : DEFAULT_LIST_PAGE_SIZES;
+    viewMode === 'grid' ? PAGE_SIZES.GRID.OPTIONS : PAGE_SIZES.TABLE.OPTIONS;
 
   if (Array.isArray(pageSizeOptions)) {
     return normalizePageSizeOptions(pageSizeOptions);

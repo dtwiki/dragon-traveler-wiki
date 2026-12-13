@@ -4,7 +4,7 @@ import { Badge, Group, SimpleGrid, Stack, Table, Text } from '@mantine/core';
 import { InteractiveSurface } from '@/components/ui/Surface';
 import ListPageShell from '@/components/layout/ListPageShell';
 import { CardGridLoading } from '@/components/layout/PageLoadingSkeleton';
-import SearchableGridPanel from '@/components/layout/SearchableGridPanel';
+import FilteredListShell from '@/components/layout/FilteredListShell';
 import HowlkinBadge from '@/features/wiki/howlkins/components/HowlkinBadge';
 import type { GoldenAlliance, Howlkin } from '@/features/wiki/howlkins/types';
 import { LINK_BLOCK_RESET_STYLE } from '@/constants/styles';
@@ -70,18 +70,18 @@ export default function GoldenAlliancesTab({
       errorTitle="Could not load golden alliances"
       loadingFallback={<CardGridLoading cardHeight={180} showPagination />}
     >
-      <SearchableGridPanel
+      <FilteredListShell
+        count={filtered.length}
+        noun="alliance"
         search={search}
         onSearchChange={onSearchChange}
         searchPlaceholder="Search by name or member..."
-        hasResults={filtered.length > 0}
-        noResultsTitle="No alliances found"
-        noResultsMessage="No alliances match the search."
-        onResetSearch={() => onSearchChange('')}
-        currentPage={page}
+        emptyMessage="No alliances match the search."
+        onResetFilters={() => onSearchChange('')}
+        resetLabel="Clear search"
+        page={page}
         totalPages={totalPages}
         onPageChange={onPageChange}
-        totalItems={filtered.length}
         pageSize={pageSize}
         pageSizeOptions={pageSizeOptions}
         onPageSizeChange={onPageSizeChange}
@@ -194,7 +194,7 @@ export default function GoldenAlliancesTab({
             </InteractiveSurface>
           ))}
         </SimpleGrid>
-      </SearchableGridPanel>
+      </FilteredListShell>
     </ListPageShell>
   );
 }

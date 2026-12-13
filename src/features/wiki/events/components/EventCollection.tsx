@@ -1,6 +1,7 @@
 import { Badge, Card, Group, SimpleGrid, Stack, Text } from '@mantine/core';
 import ExpandableText from '@/components/ui/ExpandableText';
 import GlobalBadge from '@/components/ui/GlobalBadge';
+import StatusBadge from '@/components/ui/StatusBadge';
 import {
   STATIC_SURFACE_CLASS_NAME,
   StaticSurface,
@@ -14,6 +15,7 @@ import type { GameEvent } from '@/features/wiki/events/types';
 import type { ViewMode } from '@/hooks';
 import { useGradientAccent } from '@/hooks';
 import { getEventTypeColor } from '@/utils/event-utils';
+import { formatDateRange, formatIsoDate } from '@/utils/timestamps';
 
 function EventBadges({
   event,
@@ -36,14 +38,7 @@ function EventBadges({
           {event.type}
         </Badge>
       ) : null}
-      <Badge
-        size="xs"
-        variant="light"
-        color={active ? 'green' : 'gray'}
-        radius="sm"
-      >
-        {active ? 'Active' : 'Ended'}
-      </Badge>
+      <StatusBadge status={active ? 'live' : 'ended'} size="xs" />
     </Group>
   );
 }
@@ -57,6 +52,13 @@ function EventDates({
   active: boolean;
   size?: 'xs' | 'sm';
 }) {
+  if (event.start_date && event.end_date) {
+    return (
+      <Text size={size} mt="auto">
+        {formatDateRange(event.start_date, event.end_date)}
+      </Text>
+    );
+  }
   return (
     <Group gap="md" wrap="wrap" mt="auto">
       {event.start_date ? (
@@ -64,7 +66,9 @@ function EventDates({
           <Text span c="dimmed">
             Started:
           </Text>{' '}
-          {event.start_date}
+          <time dateTime={event.start_date}>
+            {formatIsoDate(event.start_date)}
+          </time>
         </Text>
       ) : null}
       {event.end_date ? (
@@ -72,7 +76,7 @@ function EventDates({
           <Text span c="dimmed">
             {active ? 'Ends:' : 'Ended:'}
           </Text>{' '}
-          {event.end_date}
+          <time dateTime={event.end_date}>{formatIsoDate(event.end_date)}</time>
         </Text>
       ) : null}
     </Group>

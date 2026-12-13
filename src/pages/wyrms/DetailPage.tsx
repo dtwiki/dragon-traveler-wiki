@@ -1,4 +1,5 @@
 ﻿import SafeImage from '@/components/ui/SafeImage';
+import ItemSourcesSection from '@/features/wiki/item-sources/components/ItemSourcesSection';
 import RegionBadges from '@/components/ui/RegionBadges';
 import {
   getWyrmIcon,
@@ -15,6 +16,7 @@ import DetailPageTitle from '@/components/common/DetailPageTitle';
 import LastUpdated from '@/components/common/LastUpdated';
 import RichText from '@/components/common/RichText';
 import { DetailPageLoading } from '@/components/layout/PageLoadingSkeleton';
+import SectionJumpNav from '@/components/layout/SectionJumpNav';
 import PageFetchError from '@/components/ui/PageFetchError';
 import EntityNotFound from '@/components/ui/EntityNotFound';
 import ErrorBoundary from '@/components/ui/ErrorBoundary';
@@ -28,10 +30,12 @@ import { BREAKPOINTS, IMAGE_SIZE, PAGE_WIDTH } from '@/constants/ui';
 import { WYRM_PHASE_COLOR } from '@/constants/wyrm-colors';
 import type { WyrmPhase } from '@/features/wiki/wyrms/types';
 import { WYRM_PHASE_ORDER } from '@/features/wiki/wyrms/types';
+import BondsSection from '@/features/wiki/wyrms/components/BondsSection';
 import EvolutionSection from '@/features/wiki/wyrms/components/EvolutionSection';
 import SkillCard from '@/features/wiki/wyrms/components/SkillCard';
 import StarUpgradesTable from '@/features/wiki/wyrms/components/StarUpgradesTable';
 import {
+  useArtifacts,
   useStatusEffects,
   useWyrmChanges,
   useWyrms,
@@ -60,6 +64,15 @@ import { useMediaQuery } from '@mantine/hooks';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 
+const WYRM_SECTIONS = [
+  { id: 'wyrm-star-upgrades', label: 'Star Upgrades' },
+  { id: 'wyrm-evolution', label: 'Evolution' },
+  { id: 'wyrm-skills', label: 'Skills' },
+  { id: 'wyrm-bonds', label: 'Bonds' },
+  { id: 'obtain-section', label: 'Obtain' },
+  { id: 'wyrm-history', label: 'History' },
+];
+
 function phaseIndex(phase: WyrmPhase): number {
   return WYRM_PHASE_ORDER.indexOf(phase);
 }
@@ -75,6 +88,7 @@ export default function WyrmPage() {
 
   const { data: wyrms, loading, error, retry } = useWyrms();
   const { data: statusEffects } = useStatusEffects();
+  const { data: artifacts } = useArtifacts();
   const { data: changesData } = useWyrmChanges();
 
   const wyrm = useMemo(
@@ -146,6 +160,7 @@ export default function WyrmPage() {
         isDark={isDark}
         qualityColor={qualityColor}
         secondaryColor={accent.secondary}
+        reportEntityType="wyrm"
         breadcrumbItems={[
           { label: 'Wyrms', path: '/wyrms' },
           { label: wyrm.name },
@@ -206,6 +221,7 @@ export default function WyrmPage() {
       </DetailPageHero>
 
       <Container size={PAGE_WIDTH.WIDE} py={{ base: 'lg', sm: 'xl' }}>
+        <SectionJumpNav sections={WYRM_SECTIONS} hiddenFrom="md" />
         <ErrorBoundary
           scope="section"
           name="wyrm details"
@@ -246,7 +262,11 @@ export default function WyrmPage() {
                   </>
                 )}
 
-                <StarUpgradesTable wyrm={wyrm} statusEffects={statusEffects} />
+                <StarUpgradesTable
+                  id="wyrm-star-upgrades"
+                  wyrm={wyrm}
+                  statusEffects={statusEffects}
+                />
               </Stack>
             </Grid.Col>
 
@@ -254,13 +274,14 @@ export default function WyrmPage() {
             <Grid.Col span={{ base: 12, md: 8 }}>
               <Stack gap="xl">
                 <EvolutionSection
+                  id="wyrm-evolution"
                   wyrm={wyrm}
                   allWyrms={wyrms}
                   isDark={isDark}
                 />
 
                 {wyrm.skills.length > 0 && (
-                  <Stack gap="md">
+                  <Stack gap="md" id="wyrm-skills">
                     <Title order={2} size="h3">
                       Skills
                     </Title>
@@ -276,12 +297,24 @@ export default function WyrmPage() {
                     </SimpleGrid>
                   </Stack>
                 )}
+
+                <BondsSection
+                  id="wyrm-bonds"
+                  bonds={wyrm.bonds}
+                  artifacts={artifacts}
+                  statusEffects={statusEffects}
+                />
+                <ItemSourcesSection slugs={wyrm.sources} />
               </Stack>
             </Grid.Col>
           </Grid>
         </ErrorBoundary>
 
-        <ChangeHistory history={changesData[wyrm.slug]} />
+        {changesData[wyrm.slug] && (
+          <Box id="wyrm-history">
+            <ChangeHistory history={changesData[wyrm.slug]} />
+          </Box>
+        )}
 
         <DetailPageNavigation previousItem={previousItem} nextItem={nextItem} />
       </Container>

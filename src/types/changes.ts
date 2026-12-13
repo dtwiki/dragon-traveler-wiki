@@ -21,3 +21,11 @@ export interface EntityChangeHistory {
 }
 
 export type ChangesFile = Record<string, EntityChangeHistory>;
+
+/** An entry of a change index (`changes/index/*.json`) from the data pipeline. */
+export interface ChangeIndexEntry extends EntityChangeHistory {
+  /** Number of records in the full history; absent from older data. */
+  update_count?: number;
+}
+
+export type ChangeIndexFile = Record<string, ChangeIndexEntry>;

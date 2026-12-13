@@ -1,10 +1,12 @@
-import GlobalBadge from '@/components/ui/GlobalBadge';
 import MachineTranslatedBadge from '@/components/ui/MachineTranslatedBadge';
+import TwOnlyBadge from '@/components/ui/TwOnlyBadge';
 
 const SIZE_BY_CONTEXT = { list: 'sm', detail: 'lg' } as const;
 
 interface RegionBadgesProps {
   isGlobal?: boolean | null;
+  /** Announced global release date of a TW/CN-only entry, if any. */
+  globalReleaseDate?: string | null;
   machineTranslated?: boolean | null;
   /** `list` for cards and table rows, `detail` for page heroes. */
   context?: keyof typeof SIZE_BY_CONTEXT;
@@ -16,18 +18,23 @@ interface RegionBadgesProps {
  */
 export default function RegionBadges({
   isGlobal,
+  globalReleaseDate,
   machineTranslated,
   context = 'list',
 }: RegionBadgesProps) {
   const size = SIZE_BY_CONTEXT[context];
+  const interactive = context === 'detail';
   return (
     <>
-      {isGlobal === false && <GlobalBadge isGlobal={false} size={size} />}
-      {machineTranslated && (
-        <MachineTranslatedBadge
+      {isGlobal === false && (
+        <TwOnlyBadge
           size={size}
-          interactive={context === 'detail'}
+          interactive={interactive}
+          globalReleaseDate={globalReleaseDate}
         />
+      )}
+      {machineTranslated && (
+        <MachineTranslatedBadge size={size} interactive={interactive} />
       )}
     </>
   );

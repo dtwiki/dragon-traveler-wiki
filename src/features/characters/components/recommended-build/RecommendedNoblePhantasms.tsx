@@ -2,6 +2,7 @@ import { Link } from 'react-router';
 import { Group, SimpleGrid, Stack, Text } from '@mantine/core';
 import ExpandableText from '@/components/ui/ExpandableText';
 import RichText from '@/components/common/RichText';
+import RegionBadges from '@/components/ui/RegionBadges';
 import SafeImage from '@/components/ui/SafeImage';
 import { getNoblePhantasmIcon } from '@/assets';
 import { StaticSurface } from '@/components/ui/Surface';
@@ -49,9 +50,15 @@ export default function RecommendedNoblePhantasms({
                     />
                   )}
                   <Stack gap={2} style={{ flex: 1, minWidth: 0 }}>
-                    <Text size="sm" fw={600} truncate>
-                      {noblePhantasm.name}
-                    </Text>
+                    <Group gap={6} wrap="nowrap">
+                      <Text size="sm" fw={600} truncate>
+                        {noblePhantasm.name}
+                      </Text>
+                      <RegionBadges
+                        isGlobal={noblePhantasm.is_global}
+                        machineTranslated={noblePhantasm.machine_translated}
+                      />
+                    </Group>
                     {previewDescription && (
                       <ExpandableText size="xs">
                         <RichText
