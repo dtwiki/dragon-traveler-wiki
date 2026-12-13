@@ -1,3 +1,4 @@
+import DataTable from '@/components/ui/DataTable';
 import { StaticSurface } from '@/components/ui/Surface';
 import {
   CHARACTER_CARD,
@@ -14,7 +15,6 @@ import {
   Grid,
   Group,
   Paper,
-  ScrollArea,
   SimpleGrid,
   Skeleton,
   type SimpleGridProps,
@@ -79,30 +79,28 @@ function ListItemSkeleton() {
 
 function TableRowsSkeleton({ rows = 5 }: { rows?: number }) {
   return (
-    <ScrollArea type="auto" scrollbarSize={6} offsetScrollbars>
-      <Table style={{ minWidth: 640 }}>
-        <Table.Thead>
-          <Table.Tr>
-            {[20, 35, 25, 20].map((width, index) => (
-              <Table.Th key={index}>
-                <Skeleton height={14} width={`${width}%`} radius="sm" />
-              </Table.Th>
+    <DataTable minWidth={640} striped={false}>
+      <Table.Thead>
+        <Table.Tr>
+          {[20, 35, 25, 20].map((width, index) => (
+            <Table.Th key={index}>
+              <Skeleton height={14} width={`${width}%`} radius="sm" />
+            </Table.Th>
+          ))}
+        </Table.Tr>
+      </Table.Thead>
+      <Table.Tbody>
+        {Array.from({ length: rows }, (_, row) => (
+          <Table.Tr key={row}>
+            {[42, 72, 56, 64].map((width, column) => (
+              <Table.Td key={column}>
+                <Skeleton height={14} width={width} radius="sm" />
+              </Table.Td>
             ))}
           </Table.Tr>
-        </Table.Thead>
-        <Table.Tbody>
-          {Array.from({ length: rows }, (_, row) => (
-            <Table.Tr key={row}>
-              {[42, 72, 56, 64].map((width, column) => (
-                <Table.Td key={column}>
-                  <Skeleton height={14} width={width} radius="sm" />
-                </Table.Td>
-              ))}
-            </Table.Tr>
-          ))}
-        </Table.Tbody>
-      </Table>
-    </ScrollArea>
+        ))}
+      </Table.Tbody>
+    </DataTable>
   );
 }
 

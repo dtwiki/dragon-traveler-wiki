@@ -11,7 +11,6 @@ export { useFilteredPageData } from './use-filtered-page-data';
 export {
   countActiveFilters,
   useFilterPanel,
-  useFilteredData,
   useFilters,
   useViewMode,
 } from './use-filters';

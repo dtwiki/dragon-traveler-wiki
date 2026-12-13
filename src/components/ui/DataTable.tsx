@@ -31,6 +31,11 @@ export interface DataTableProps extends Omit<
    * cell's content in one element so the label and value line up.
    */
   stackOnMobile?: boolean;
+  /**
+   * Names the scroll region keyboard users focus when the table overflows.
+   * Defaults to the table's `aria-label`, then "Scrollable table".
+   */
+  scrollLabel?: string;
 }
 
 function useDataTableLayout(pinFirstColumn: boolean, stickyHeader: boolean) {
@@ -137,6 +142,7 @@ export default function DataTable({
   stickyHeader = false,
   pinFirstColumn = false,
   stackOnMobile = false,
+  scrollLabel,
   striped = true,
   verticalSpacing = 'xs',
   className,
@@ -145,6 +151,7 @@ export default function DataTable({
 }: DataTableProps) {
   const { rootRef, scrollerRef, tableRef, probeRef, overflowing, edges } =
     useDataTableLayout(pinFirstColumn, stickyHeader);
+  const tableLabel = tableProps['aria-label'];
 
   return (
     <div
@@ -168,8 +175,15 @@ export default function DataTable({
       <div
         ref={scrollerRef}
         className={classes.scroller}
-        // Lets keyboard users scroll the hidden columns into view.
+        // Lets keyboard users scroll the hidden columns into view; a focusable
+        // container needs a role and name for screen readers to announce it.
         tabIndex={overflowing ? 0 : undefined}
+        role={overflowing ? 'region' : undefined}
+        aria-label={
+          overflowing
+            ? (scrollLabel ?? tableLabel ?? 'Scrollable table')
+            : undefined
+        }
       >
         <Table
           ref={tableRef}

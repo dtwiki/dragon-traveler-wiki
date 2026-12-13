@@ -1,3 +1,5 @@
+import UpcomingReleaseBadge from '@/components/ui/UpcomingReleaseBadge';
+import DataTable from '@/components/ui/DataTable';
 import type { ChipFilterGroup } from '@/components/common/EntityFilter';
 import EntitySummaryCard from '@/components/common/EntitySummaryCard';
 import EntityFilter from '@/components/common/EntityFilter';
@@ -8,13 +10,11 @@ import InlineMarkup from '@/components/ui/InlineMarkup';
 import QualityIcon from '@/components/ui/QualityIcon';
 import RegionBadges from '@/components/ui/RegionBadges';
 import SortableTh from '@/components/ui/SortableTh';
-import { getMinWidthStyle } from '@/constants/styles';
 import { STORAGE_KEY } from '@/constants/ui';
 import { useFilteredPageData, useSearchParamFilter } from '@/hooks';
 import {
   Badge,
   Group,
-  ScrollArea,
   SimpleGrid,
   Stack,
   Table,
@@ -30,20 +30,13 @@ import {
   matchesCosmeticFilters,
   type CosmeticFilters,
 } from '../utils';
-import { formatIsoDate } from '@/utils/timestamps';
-
-const TODAY = new Date().toISOString().slice(0, 10);
+import { formatIsoDate, todayIsoDate } from '@/utils/timestamps';
 
 function CosmeticStatusBadges({ item }: { item: CollectibleBase }) {
   return (
     <>
-      {isUpcoming(item, TODAY) && (
-        <Badge variant="light" color="blue" size="sm">
-          Releases{' '}
-          <time dateTime={item.release_date ?? undefined}>
-            {formatIsoDate(item.release_date ?? '')}
-          </time>
-        </Badge>
+      {item.release_date && isUpcoming(item, todayIsoDate()) && (
+        <UpcomingReleaseBadge label="Releases" date={item.release_date} />
       )}
       {item.tw_release_date && (
         <Badge variant="light" color="gray" size="sm">
@@ -155,7 +148,7 @@ export default function CosmeticTab<T extends CollectibleBase>({
       <FilteredListShell
         search={filters.search}
         onSearchChange={(value) => setFilters({ ...filters, search: value })}
-        searchPlaceholder="Search by name, description or unlock..."
+        searchPlaceholder="Search by name or unlock..."
         count={filtered.length}
         noun={noun}
         viewMode={viewMode}
@@ -234,76 +227,79 @@ export default function CosmeticTab<T extends CollectibleBase>({
           </SimpleGrid>
         }
         tableContent={
-          <ScrollArea type="auto" scrollbarSize={6} offsetScrollbars>
-            <Table striped highlightOnHover style={getMinWidthStyle(700)}>
-              <Table.Thead>
-                <Table.Tr>
-                  <Table.Th>Preview</Table.Th>
+          <DataTable
+            scrollLabel="Cosmetics"
+            minWidth={700}
+            highlightOnHover
+            stickyHeader
+          >
+            <Table.Thead>
+              <Table.Tr>
+                <Table.Th>Preview</Table.Th>
+                <SortableTh
+                  sortKey="name"
+                  sortCol={sortCol}
+                  sortDir={sortDir}
+                  onSort={handleSort}
+                >
+                  Name
+                </SortableTh>
+                {showQuality && (
                   <SortableTh
-                    sortKey="name"
+                    sortKey="quality"
                     sortCol={sortCol}
                     sortDir={sortDir}
                     onSort={handleSort}
                   >
-                    Name
+                    Quality
                   </SortableTh>
+                )}
+                {showDescription && <Table.Th>Description</Table.Th>}
+                {showUnlock && <Table.Th>How to unlock</Table.Th>}
+              </Table.Tr>
+            </Table.Thead>
+            <Table.Tbody>
+              {pageItems.map((item) => (
+                <Table.Tr key={item.slug}>
+                  <Table.Td>{renderPreview(item, 'table')}</Table.Td>
+                  <Table.Td>
+                    <Stack gap={4}>
+                      <Text fw={600} size="sm">
+                        {item.name}
+                      </Text>
+                      <Group gap={4}>
+                        {renderMetadata?.(item)}
+                        <RegionBadges
+                          isGlobal={item.is_global}
+                          machineTranslated={item.machine_translated}
+                        />
+                        <CosmeticStatusBadges item={item} />
+                      </Group>
+                    </Stack>
+                  </Table.Td>
                   {showQuality && (
-                    <SortableTh
-                      sortKey="quality"
-                      sortCol={sortCol}
-                      sortDir={sortDir}
-                      onSort={handleSort}
-                    >
-                      Quality
-                    </SortableTh>
-                  )}
-                  {showDescription && <Table.Th>Description</Table.Th>}
-                  {showUnlock && <Table.Th>How to unlock</Table.Th>}
-                </Table.Tr>
-              </Table.Thead>
-              <Table.Tbody>
-                {pageItems.map((item) => (
-                  <Table.Tr key={item.slug}>
-                    <Table.Td>{renderPreview(item, 'table')}</Table.Td>
                     <Table.Td>
-                      <Stack gap={4}>
-                        <Text fw={600} size="sm">
-                          {item.name}
-                        </Text>
-                        <Group gap={4}>
-                          {renderMetadata?.(item)}
-                          <RegionBadges
-                            isGlobal={item.is_global}
-                            machineTranslated={item.machine_translated}
-                          />
-                          <CosmeticStatusBadges item={item} />
-                        </Group>
-                      </Stack>
+                      {item.quality && <QualityIcon quality={item.quality} />}
                     </Table.Td>
-                    {showQuality && (
-                      <Table.Td>
-                        {item.quality && <QualityIcon quality={item.quality} />}
-                      </Table.Td>
-                    )}
-                    {showDescription && (
-                      <Table.Td>
-                        <Text size="sm" c="dimmed" lineClamp={3}>
-                          <InlineMarkup text={item.description ?? ''} />
-                        </Text>
-                      </Table.Td>
-                    )}
-                    {showUnlock && (
-                      <Table.Td>
-                        <Text size="sm" lineClamp={3}>
-                          {item.unlock}
-                        </Text>
-                      </Table.Td>
-                    )}
-                  </Table.Tr>
-                ))}
-              </Table.Tbody>
-            </Table>
-          </ScrollArea>
+                  )}
+                  {showDescription && (
+                    <Table.Td>
+                      <Text size="sm" c="dimmed" lineClamp={3}>
+                        <InlineMarkup text={item.description ?? ''} />
+                      </Text>
+                    </Table.Td>
+                  )}
+                  {showUnlock && (
+                    <Table.Td>
+                      <Text size="sm" lineClamp={3}>
+                        {item.unlock}
+                      </Text>
+                    </Table.Td>
+                  )}
+                </Table.Tr>
+              ))}
+            </Table.Tbody>
+          </DataTable>
         }
       />
     </ListPageShell>

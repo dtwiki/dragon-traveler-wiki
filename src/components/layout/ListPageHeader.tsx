@@ -9,7 +9,7 @@ interface ListPageHeaderProps {
   timestamp?: number | null;
   /** Subtitle shown under the title; defaults to the route's `summary` */
   description?: ReactNode;
-  /** Right-side content, typically a SuggestModal */
+  /** Page actions (export, data correction, …) kept on the title row */
   children?: ReactNode;
 }
 

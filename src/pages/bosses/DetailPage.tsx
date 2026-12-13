@@ -1,3 +1,4 @@
+import DataTable from '@/components/ui/DataTable';
 import {
   getBossArt,
   getBossPortrait,
@@ -127,38 +128,36 @@ function SkillList({
 
 function LevelTable({ boss }: { boss: Boss }) {
   return (
-    <Table.ScrollContainer minWidth={480}>
-      <Table striped verticalSpacing="xs">
-        <Table.Thead>
-          <Table.Tr>
-            <Table.Th>Level</Table.Th>
-            <Table.Th>Recommended level</Table.Th>
-            <Table.Th>Boss power</Table.Th>
-            <Table.Th>First-clear rewards</Table.Th>
+    <DataTable minWidth={480} stickyHeader pinFirstColumn>
+      <Table.Thead>
+        <Table.Tr>
+          <Table.Th>Level</Table.Th>
+          <Table.Th>Recommended level</Table.Th>
+          <Table.Th>Boss power</Table.Th>
+          <Table.Th>First-clear rewards</Table.Th>
+        </Table.Tr>
+      </Table.Thead>
+      <Table.Tbody>
+        {boss.levels?.map((level) => (
+          <Table.Tr key={level.level}>
+            <Table.Td>{level.level}</Table.Td>
+            <Table.Td>{level.recommended_level ?? '—'}</Table.Td>
+            <Table.Td>{level.boss_power?.toLocaleString() ?? '—'}</Table.Td>
+            <Table.Td>
+              <Group gap={4}>
+                {level.first_clear_rewards?.map((reward) => (
+                  <ResourceBadge
+                    key={reward.resource_slug}
+                    slug={reward.resource_slug}
+                    quantity={reward.quantity}
+                  />
+                )) ?? '—'}
+              </Group>
+            </Table.Td>
           </Table.Tr>
-        </Table.Thead>
-        <Table.Tbody>
-          {boss.levels?.map((level) => (
-            <Table.Tr key={level.level}>
-              <Table.Td>{level.level}</Table.Td>
-              <Table.Td>{level.recommended_level ?? '—'}</Table.Td>
-              <Table.Td>{level.boss_power?.toLocaleString() ?? '—'}</Table.Td>
-              <Table.Td>
-                <Group gap={4}>
-                  {level.first_clear_rewards?.map((reward) => (
-                    <ResourceBadge
-                      key={reward.resource_slug}
-                      slug={reward.resource_slug}
-                      quantity={reward.quantity}
-                    />
-                  )) ?? '—'}
-                </Group>
-              </Table.Td>
-            </Table.Tr>
-          ))}
-        </Table.Tbody>
-      </Table>
-    </Table.ScrollContainer>
+        ))}
+      </Table.Tbody>
+    </DataTable>
   );
 }
 

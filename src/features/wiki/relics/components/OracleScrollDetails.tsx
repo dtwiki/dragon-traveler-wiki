@@ -1,3 +1,4 @@
+import DataTable from '@/components/ui/DataTable';
 import { Badge, SimpleGrid, Stack, Table, Text, Title } from '@mantine/core';
 import { StaticSurface } from '@/components/ui/Surface';
 import { NO_WRAP } from '@/constants/styles';
@@ -16,36 +17,34 @@ export function OracleScrollQuests({ scroll }: { scroll: OracleScroll }) {
           Developing the scroll's relics unlocks outfits and poses for its
           goddess.
         </Text>
-        <Table.ScrollContainer minWidth={700}>
-          <Table striped verticalSpacing="xs">
-            <Table.Thead>
-              <Table.Tr>
-                <Table.Th>Unlock</Table.Th>
-                <Table.Th>Requirement</Table.Th>
-                <Table.Th>Interaction</Table.Th>
+        <DataTable minWidth={700} pinFirstColumn>
+          <Table.Thead>
+            <Table.Tr>
+              <Table.Th>Unlock</Table.Th>
+              <Table.Th>Requirement</Table.Th>
+              <Table.Th>Interaction</Table.Th>
+            </Table.Tr>
+          </Table.Thead>
+          <Table.Tbody>
+            {scroll.quests.map((quest, index) => (
+              <Table.Tr key={index}>
+                <Table.Td style={NO_WRAP}>
+                  <Badge variant="light" size="sm">
+                    {quest.name}
+                  </Badge>
+                </Table.Td>
+                <Table.Td>
+                  <Text size="sm">{quest.requirement}</Text>
+                </Table.Td>
+                <Table.Td>
+                  <Text size="sm" c="dimmed">
+                    {quest.unlock}
+                  </Text>
+                </Table.Td>
               </Table.Tr>
-            </Table.Thead>
-            <Table.Tbody>
-              {scroll.quests.map((quest, index) => (
-                <Table.Tr key={index}>
-                  <Table.Td style={NO_WRAP}>
-                    <Badge variant="light" size="sm">
-                      {quest.name}
-                    </Badge>
-                  </Table.Td>
-                  <Table.Td>
-                    <Text size="sm">{quest.requirement}</Text>
-                  </Table.Td>
-                  <Table.Td>
-                    <Text size="sm" c="dimmed">
-                      {quest.unlock}
-                    </Text>
-                  </Table.Td>
-                </Table.Tr>
-              ))}
-            </Table.Tbody>
-          </Table>
-        </Table.ScrollContainer>
+            ))}
+          </Table.Tbody>
+        </DataTable>
       </Stack>
     </StaticSurface>
   );

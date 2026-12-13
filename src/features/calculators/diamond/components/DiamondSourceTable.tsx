@@ -1,3 +1,4 @@
+import DataTable from '@/components/ui/DataTable';
 import {
   ActionIcon,
   Alert,
@@ -5,7 +6,6 @@ import {
   Group,
   NumberInput,
   Paper,
-  ScrollArea,
   Stack,
   Switch,
   Table,
@@ -179,30 +179,28 @@ export default function DiamondSourceTable({
           {COVERAGE_NOTES[type]}
         </Alert>
         {isWide ? (
-          <ScrollArea>
-            <Table striped highlightOnHover withTableBorder miw={480}>
-              <Table.Thead>
-                <Table.Tr>
-                  <Table.Th w={48} />
-                  <Table.Th>Source</Table.Th>
-                  <Table.Th w={110}>Every (days)</Table.Th>
-                  <Table.Th w={110}>Amount</Table.Th>
-                  <Table.Th w={56}>Action</Table.Th>
+          <DataTable minWidth={480} highlightOnHover withTableBorder>
+            <Table.Thead>
+              <Table.Tr>
+                <Table.Th w={48} />
+                <Table.Th>Source</Table.Th>
+                <Table.Th w={110}>Every (days)</Table.Th>
+                <Table.Th w={110}>Amount</Table.Th>
+                <Table.Th w={56}>Action</Table.Th>
+              </Table.Tr>
+            </Table.Thead>
+            <Table.Tbody>
+              {sources.map((source) => (
+                <Table.Tr key={source.id} style={getRowStyle(source)}>
+                  <Table.Td w={48}>{renderToggle(source)}</Table.Td>
+                  <Table.Td>{renderName(source)}</Table.Td>
+                  <Table.Td>{renderCadenceInput(source)}</Table.Td>
+                  <Table.Td>{renderAmountInput(source)}</Table.Td>
+                  <Table.Td>{renderRemoveButton(source)}</Table.Td>
                 </Table.Tr>
-              </Table.Thead>
-              <Table.Tbody>
-                {sources.map((source) => (
-                  <Table.Tr key={source.id} style={getRowStyle(source)}>
-                    <Table.Td w={48}>{renderToggle(source)}</Table.Td>
-                    <Table.Td>{renderName(source)}</Table.Td>
-                    <Table.Td>{renderCadenceInput(source)}</Table.Td>
-                    <Table.Td>{renderAmountInput(source)}</Table.Td>
-                    <Table.Td>{renderRemoveButton(source)}</Table.Td>
-                  </Table.Tr>
-                ))}
-              </Table.Tbody>
-            </Table>
-          </ScrollArea>
+              ))}
+            </Table.Tbody>
+          </DataTable>
         ) : (
           <Stack gap="xs">
             {sources.map((source) => (

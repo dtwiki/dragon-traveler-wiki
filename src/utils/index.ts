@@ -1,8 +1,6 @@
-export { getActiveCodeCount, isCodeActive, isCodeExpired } from './code-status';
+export { isCodeActive, isCodeExpired } from './code-status';
 export {
-  cloneRecordArrays,
   insertUniqueBefore,
-  moveItemBefore,
   removeItem,
   removeItemFromRecordArrays,
 } from './dnd-list';

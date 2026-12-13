@@ -13,11 +13,6 @@ export const BANNER_KIND_LABEL: Record<BannerKind, string> = {
   wyrmspell: 'Wyrmspell',
 };
 
-/** Today's date as YYYY-MM-DD in UTC, the form banner dates compare against. */
-export function todayIso(now: Date = new Date()): string {
-  return now.toISOString().slice(0, 10);
-}
-
 /** A banner is live from its start day until the morning of its end day. */
 export function bannerStatus(banner: Banner, today: string): ScheduleStatus {
   if (today < banner.start_date) return 'upcoming';
@@ -46,13 +41,4 @@ export function groupBannersByMonth(banners: Banner[]): BannerMonth[] {
     else months.push({ month, banners: [banner] });
   }
   return months;
-}
-
-/** "June 2026" for a YYYY-MM month; formatted in UTC so the month never shifts. */
-export function formatBannerMonth(month: string): string {
-  return new Date(`${month}-01T00:00:00Z`).toLocaleDateString('en-US', {
-    month: 'long',
-    year: 'numeric',
-    timeZone: 'UTC',
-  });
 }

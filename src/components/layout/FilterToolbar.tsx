@@ -100,6 +100,9 @@ export default function FilterToolbar({
         <Text
           size="sm"
           c="dimmed"
+          // Announces the new result count as filters and searches change it.
+          aria-live="polite"
+          aria-atomic
           // Phones: a long count wraps instead of pushing the buttons down.
           style={isMobile ? { flex: '1 1 0', minWidth: 0 } : undefined}
         >

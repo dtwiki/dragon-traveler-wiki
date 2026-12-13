@@ -1,4 +1,5 @@
-import { Badge, ScrollArea, Table, Text } from '@mantine/core';
+import DataTable from '@/components/ui/DataTable';
+import { Badge, Table, Text } from '@mantine/core';
 import { getNoblePhantasmIcon } from '@/assets';
 import EntityTableLinkCell from '@/components/common/EntityTableLinkCell';
 import {
@@ -9,7 +10,6 @@ import FilteredListShell from '@/components/layout/FilteredListShell';
 import ListPageShell from '@/components/layout/ListPageShell';
 import { ViewModeLoading } from '@/components/layout/PageLoadingSkeleton';
 import CharacterTag from '@/features/characters/components/CharacterTag';
-import { getMinWidthStyle } from '@/constants/styles';
 import { IMAGE_SIZE } from '@/constants/ui';
 import RegionBadges from '@/components/ui/RegionBadges';
 import SafeImage from '@/components/ui/SafeImage';
@@ -134,124 +134,127 @@ export default function NoblePhantasmUsageTab({
         pageSizeOptions={usagePageSizeOptions}
         onPageSizeChange={onUsagePageSizeChange}
       >
-        <ScrollArea type="auto" scrollbarSize={6} offsetScrollbars>
-          <Table striped highlightOnHover style={getMinWidthStyle(850)}>
-            <Table.Thead>
-              <Table.Tr>
-                <Table.Th>Icon</Table.Th>
-                <SortableTh
-                  sortKey="name"
-                  sortCol={usageSortCol}
-                  sortDir={usageSortDir}
-                  onSort={onUsageSort}
-                >
-                  Name
-                </SortableTh>
-                <SortableTh
-                  sortKey="character"
-                  sortCol={usageSortCol}
-                  sortDir={usageSortDir}
-                  onSort={onUsageSort}
-                >
-                  Character
-                </SortableTh>
-                <SortableTh
-                  sortKey="rarity"
-                  sortCol={usageSortCol}
-                  sortDir={usageSortDir}
-                  onSort={onUsageSort}
-                >
-                  Rarity
-                </SortableTh>
-                <SortableTh
-                  sortKey="count"
-                  sortCol={usageSortCol}
-                  sortDir={usageSortDir}
-                  onSort={onUsageSort}
-                >
-                  Characters
-                </SortableTh>
-                <Table.Th>Used By</Table.Th>
-              </Table.Tr>
-            </Table.Thead>
-            <Table.Tbody>
-              {usagePageItems.map(({ item, characters, count, percentage }) => {
-                const iconSrc = getNoblePhantasmIcon(item.slug);
-                const isExpanded = expandedUsageItems.has(item.slug);
+        <DataTable
+          scrollLabel="Noble phantasm usage"
+          minWidth={850}
+          highlightOnHover
+          stickyHeader
+        >
+          <Table.Thead>
+            <Table.Tr>
+              <Table.Th>Icon</Table.Th>
+              <SortableTh
+                sortKey="name"
+                sortCol={usageSortCol}
+                sortDir={usageSortDir}
+                onSort={onUsageSort}
+              >
+                Name
+              </SortableTh>
+              <SortableTh
+                sortKey="character"
+                sortCol={usageSortCol}
+                sortDir={usageSortDir}
+                onSort={onUsageSort}
+              >
+                Character
+              </SortableTh>
+              <SortableTh
+                sortKey="rarity"
+                sortCol={usageSortCol}
+                sortDir={usageSortDir}
+                onSort={onUsageSort}
+              >
+                Rarity
+              </SortableTh>
+              <SortableTh
+                sortKey="count"
+                sortCol={usageSortCol}
+                sortDir={usageSortDir}
+                onSort={onUsageSort}
+              >
+                Characters
+              </SortableTh>
+              <Table.Th>Used By</Table.Th>
+            </Table.Tr>
+          </Table.Thead>
+          <Table.Tbody>
+            {usagePageItems.map(({ item, characters, count, percentage }) => {
+              const iconSrc = getNoblePhantasmIcon(item.slug);
+              const isExpanded = expandedUsageItems.has(item.slug);
 
-                return (
-                  <Table.Tr key={item.slug}>
-                    <Table.Td>
-                      {iconSrc ? (
-                        <SafeImage
-                          src={iconSrc}
-                          alt={item.name}
-                          w={IMAGE_SIZE.PORTRAIT_SM}
-                          h={IMAGE_SIZE.PORTRAIT_SM}
-                          fit="contain"
-                          loading="lazy"
-                        />
-                      ) : (
-                        <Text size="sm" c="dimmed">
-                          —
-                        </Text>
-                      )}
-                    </Table.Td>
-                    <EntityTableLinkCell
-                      to={`/noble-phantasms/${item.slug}`}
-                      accessory={
-                        <RegionBadges
-                          isGlobal={item.is_global}
-                          machineTranslated={item.machine_translated}
-                        />
-                      }
-                    >
-                      {item.name}
-                    </EntityTableLinkCell>
-                    <Table.Td>
-                      {item.character_slug ? (
-                        <CharacterTag
-                          slug={item.character_slug}
-                          size="sm"
-                          color={accent.secondary}
-                        />
-                      ) : (
-                        <Text size="sm" c="dimmed">
-                          —
-                        </Text>
-                      )}
-                    </Table.Td>
-                    <Table.Td>
-                      <QualityIcon quality={item.quality} />
-                    </Table.Td>
-                    <Table.Td>
-                      <Badge variant="light" size="sm" color={accent.tertiary}>
-                        {count} ({percentage}%)
-                      </Badge>
-                    </Table.Td>
-                    <Table.Td>
-                      {characters.length > 0 ? (
-                        <UsageCharacterPortraits
-                          itemSlug={item.slug}
-                          characters={characters}
-                          expanded={isExpanded}
-                          onToggleExpanded={() =>
-                            onToggleExpandedUsageItem(item.slug)
-                          }
-                          tooltipProps={tooltipProps}
-                        />
-                      ) : (
-                        <Text size="sm" c="dimmed">
-                          —
-                        </Text>
-                      )}
-                    </Table.Td>
-                  </Table.Tr>
-                );
-              })}
-            </Table.Tbody>
-          </Table>
-        </ScrollArea>
+              return (
+                <Table.Tr key={item.slug}>
+                  <Table.Td>
+                    {iconSrc ? (
+                      <SafeImage
+                        src={iconSrc}
+                        alt={item.name}
+                        w={IMAGE_SIZE.PORTRAIT_SM}
+                        h={IMAGE_SIZE.PORTRAIT_SM}
+                        fit="contain"
+                        loading="lazy"
+                      />
+                    ) : (
+                      <Text size="sm" c="dimmed">
+                        —
+                      </Text>
+                    )}
+                  </Table.Td>
+                  <EntityTableLinkCell
+                    to={`/noble-phantasms/${item.slug}`}
+                    accessory={
+                      <RegionBadges
+                        isGlobal={item.is_global}
+                        machineTranslated={item.machine_translated}
+                      />
+                    }
+                  >
+                    {item.name}
+                  </EntityTableLinkCell>
+                  <Table.Td>
+                    {item.character_slug ? (
+                      <CharacterTag
+                        slug={item.character_slug}
+                        size="sm"
+                        color={accent.secondary}
+                      />
+                    ) : (
+                      <Text size="sm" c="dimmed">
+                        —
+                      </Text>
+                    )}
+                  </Table.Td>
+                  <Table.Td>
+                    <QualityIcon quality={item.quality} />
+                  </Table.Td>
+                  <Table.Td>
+                    <Badge variant="light" size="sm" color={accent.tertiary}>
+                      {count} ({percentage}%)
+                    </Badge>
+                  </Table.Td>
+                  <Table.Td>
+                    {characters.length > 0 ? (
+                      <UsageCharacterPortraits
+                        itemSlug={item.slug}
+                        characters={characters}
+                        expanded={isExpanded}
+                        onToggleExpanded={() =>
+                          onToggleExpandedUsageItem(item.slug)
+                        }
+                        tooltipProps={tooltipProps}
+                      />
+                    ) : (
+                      <Text size="sm" c="dimmed">
+                        —
+                      </Text>
+                    )}
+                  </Table.Td>
+                </Table.Tr>
+              );
+            })}
+          </Table.Tbody>
+        </DataTable>
       </FilteredListShell>
     </ListPageShell>
   );

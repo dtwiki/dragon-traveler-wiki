@@ -3,6 +3,7 @@ import test from 'node:test';
 import {
   buildRouteHtml,
   fetchCommunityItems,
+  fetchCommunityUsers,
   getCommunityPages,
   getProfilePages,
 } from '../../scripts/generate-route-pages.mjs';
@@ -36,7 +37,30 @@ test('community items are read across every page of the list', async () => {
   );
   assert.equal(requested[0].pathname, '/v1/teams');
   assert.equal(requested[0].searchParams.get('cursor'), null);
+  assert.equal(requested[0].searchParams.get('sort'), 'new');
   assert.equal(requested[1].searchParams.get('cursor'), 'next');
+});
+
+test('public profiles are read without a sort and named in warnings', async () => {
+  const requested = [];
+  const users = await fetchCommunityUsers('https://api.example', {
+    fetchImpl: async (url) => {
+      requested.push(new URL(url));
+      return jsonResponse({ items: [{ id: 'u1' }], nextCursor: null });
+    },
+    warn: () => assert.fail('no warning expected'),
+  });
+  assert.deepEqual(users, [{ id: 'u1' }]);
+  assert.equal(requested[0].pathname, '/v1/users');
+  assert.equal(requested[0].searchParams.get('sort'), null);
+
+  const warnings = [];
+  const offline = await fetchCommunityUsers('https://api.example', {
+    fetchImpl: async () => jsonResponse({ error: 'down' }, 503),
+    warn: (message) => warnings.push(message),
+  });
+  assert.equal(offline, null);
+  assert.match(warnings[0], /users: could not fetch public profiles.*HTTP 503/);
 });
 
 test('an unreachable community API warns instead of failing the build', async () => {

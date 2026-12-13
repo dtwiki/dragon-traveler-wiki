@@ -14,9 +14,7 @@ import {
   BANNER_KIND_LABEL,
   BANNER_KIND_ORDER,
   bannerStatus,
-  formatBannerMonth,
   groupBannersByMonth,
-  todayIso,
 } from '@/features/wiki/banners/utils';
 import { useBanners, useWyrmspells } from '@/features/wiki/hooks/use-wiki-data';
 import { matchesLoreSearch } from '@/features/wiki/lore/utils';
@@ -29,6 +27,7 @@ import {
   SCHEDULE_STATUS_LABEL,
   type ScheduleStatus,
 } from '@/utils/schedule-status';
+import { formatIsoMonth, todayIsoDate } from '@/utils/timestamps';
 import { Container, Group, SimpleGrid, Stack, Title } from '@mantine/core';
 import { useMemo, useState } from 'react';
 
@@ -57,7 +56,7 @@ export default function BannersPage() {
   const filters = useChipFilters(FILTER_KEYS);
   const { kinds, statuses } = filters.selected;
   useSearchParamText(setSearch);
-  const today = todayIso();
+  const today = todayIsoDate();
 
   const matches = useMemo(() => {
     const characterByIdentity = buildCharacterByIdentityMap(characters);
@@ -131,7 +130,7 @@ export default function BannersPage() {
             {months.map(({ month, banners: monthBanners }) => (
               <Stack key={month} gap="sm">
                 <Title order={2} size="h3">
-                  {formatBannerMonth(month)}
+                  {formatIsoMonth(month)}
                 </Title>
                 <SimpleGrid cols={{ base: 1, md: 2 }} spacing="sm">
                   {monthBanners.map((banner) => (

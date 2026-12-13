@@ -1,4 +1,5 @@
-﻿import ChangeHistory from '@/components/common/ChangeHistory';
+﻿import DataTable from '@/components/ui/DataTable';
+import ChangeHistory from '@/components/common/ChangeHistory';
 import RegionBadges from '@/components/ui/RegionBadges';
 import TwOnlyNotice from '@/components/common/TwOnlyNotice';
 import DetailPageHero from '@/components/common/DetailPageHero';
@@ -180,45 +181,43 @@ export default function GoldenAllianceDetailPage() {
               <Title order={2} size="h3">
                 Alliance Effects
               </Title>
-              <Box style={{ overflowX: 'auto' }}>
-                <Table striped withTableBorder withColumnBorders>
-                  <Table.Thead>
-                    <Table.Tr>
-                      <Table.Th style={{ width: 70 }}>Level</Table.Th>
-                      <Table.Th>Stats</Table.Th>
+              <DataTable withTableBorder withColumnBorders>
+                <Table.Thead>
+                  <Table.Tr>
+                    <Table.Th style={{ width: 70 }}>Level</Table.Th>
+                    <Table.Th>Stats</Table.Th>
+                  </Table.Tr>
+                </Table.Thead>
+                <Table.Tbody>
+                  {alliance.effects.map((effect) => (
+                    <Table.Tr key={effect.level}>
+                      <Table.Td>
+                        <Badge
+                          variant="light"
+                          size="md"
+                          color={accent.secondary}
+                        >
+                          {effect.level}
+                        </Badge>
+                      </Table.Td>
+                      <Table.Td>
+                        <Group gap={4} wrap="wrap">
+                          {effect.stats.map((stat, i) => (
+                            <Badge
+                              key={i}
+                              variant="outline"
+                              size="md"
+                              color={accent.secondary}
+                            >
+                              {stat}
+                            </Badge>
+                          ))}
+                        </Group>
+                      </Table.Td>
                     </Table.Tr>
-                  </Table.Thead>
-                  <Table.Tbody>
-                    {alliance.effects.map((effect) => (
-                      <Table.Tr key={effect.level}>
-                        <Table.Td>
-                          <Badge
-                            variant="light"
-                            size="md"
-                            color={accent.secondary}
-                          >
-                            {effect.level}
-                          </Badge>
-                        </Table.Td>
-                        <Table.Td>
-                          <Group gap={4} wrap="wrap">
-                            {effect.stats.map((stat, i) => (
-                              <Badge
-                                key={i}
-                                variant="outline"
-                                size="md"
-                                color={accent.secondary}
-                              >
-                                {stat}
-                              </Badge>
-                            ))}
-                          </Group>
-                        </Table.Td>
-                      </Table.Tr>
-                    ))}
-                  </Table.Tbody>
-                </Table>
-              </Box>
+                  ))}
+                </Table.Tbody>
+              </DataTable>
             </Stack>
           </Stack>
         </ErrorBoundary>

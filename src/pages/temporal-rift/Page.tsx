@@ -28,7 +28,7 @@ import {
 import { useMemo } from 'react';
 import { Link } from 'react-router';
 import { useRegionFiltered } from '@/hooks/use-region-filter';
-import { formatDateRange } from '@/utils/timestamps';
+import { formatDateRange, todayIsoDate } from '@/utils/timestamps';
 
 const WEATHER_ICON_SIZE = 48;
 
@@ -80,7 +80,7 @@ function SeasonsTab({
   seasons: RiftSeason[];
   scrolls: OracleScroll[];
 }) {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayIsoDate();
   const scrollBySeason = useMemo(
     () =>
       new Map(
