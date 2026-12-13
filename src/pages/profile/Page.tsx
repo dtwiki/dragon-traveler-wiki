@@ -15,6 +15,7 @@ import {
 } from '@/components/layout/PageLoadingSkeleton';
 import CollapsibleSectionCard from '@/components/ui/CollapsibleSectionCard';
 import ConfirmActionModal from '@/components/ui/ConfirmActionModal';
+import TabCount from '@/components/ui/TabCount';
 import DataFetchError from '@/components/ui/DataFetchError';
 import EntityNotFound from '@/components/ui/EntityNotFound';
 import { useCharacterResolution } from '@/features/characters/hooks/use-character-resolution';
@@ -44,7 +45,7 @@ import TierListCard from '@/features/tier-list/components/TierListCard';
 import { useTierLists } from '@/features/tier-list/hooks/use-tier-list-data';
 import type { TierList } from '@/features/tier-list/types';
 import { getTierListRoutePath } from '@/features/tier-list/utils/tier-list-route';
-import { useGradientAccent, useTabParam } from '@/hooks';
+import { useTabParam } from '@/hooks';
 import {
   PAGE_WIDTH,
   PROFILE_AVATAR_SIZE,
@@ -54,7 +55,6 @@ import {
 export default function ProfilePage() {
   const { userId } = useParams<{ userId: string }>();
   const navigate = useNavigate();
-  const { accent } = useGradientAccent();
   const { csrfToken } = useCommunityAuth();
   const [profile, setProfile] = useState<PublicProfile | null>(null);
   const [profileError, setProfileError] = useState<unknown>(null);
@@ -159,12 +159,6 @@ export default function ProfilePage() {
     );
   }
   if (!profile || profile.id !== userId) return <ProfilePageLoading />;
-
-  const countBadge = (count: number) => (
-    <Badge size="xs" variant="light" color={accent.primary}>
-      {count}
-    </Badge>
-  );
 
   return (
     <Container size={PAGE_WIDTH.WIDE} py={{ base: 'lg', sm: 'xl' }}>
@@ -304,13 +298,13 @@ export default function ProfilePage() {
           <Tabs.List>
             <Tabs.Tab
               value="teams"
-              rightSection={countBadge(profile.stats.teams)}
+              rightSection={<TabCount count={profile.stats.teams} />}
             >
               Teams
             </Tabs.Tab>
             <Tabs.Tab
               value="tier-lists"
-              rightSection={countBadge(profile.stats.tierLists)}
+              rightSection={<TabCount count={profile.stats.tierLists} />}
             >
               Tier Lists
             </Tabs.Tab>
