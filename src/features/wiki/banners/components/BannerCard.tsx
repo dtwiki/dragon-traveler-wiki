@@ -11,8 +11,9 @@ import type { ScheduleStatus } from '@/utils/schedule-status';
 import type { Banner } from '../types';
 import { BANNER_KIND_LABEL } from '../utils';
 
-const POSTER_WIDTH = 176;
-const POSTER_HEIGHT = 110;
+// Phones get a smaller poster so the date range fits on one line beside it.
+const POSTER_WIDTH = { base: 112, sm: 176 };
+const POSTER_HEIGHT = { base: 70, sm: 110 };
 
 interface BannerCardProps {
   banner: Banner;

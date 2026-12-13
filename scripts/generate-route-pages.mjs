@@ -759,6 +759,7 @@ export async function writeRoutePages() {
     {
       pattern: ROUTE_PATH.gearSetDetail,
       file: 'enUS/gear-sets.json',
+      getTitle: (item) => `${item.name} Set`,
       getDescription: (item, fallback) =>
         truncateText(
           item.set_bonus?.description
@@ -855,7 +856,11 @@ export async function writeRoutePages() {
       const slug = item.slug ?? toEntitySlug(item.name);
       if (!slug) continue;
       const meta = {
-        title: String(item.name ?? fallbackMeta.title),
+        title: String(
+          item.name && config.getTitle
+            ? config.getTitle(item)
+            : (item.name ?? fallbackMeta.title),
+        ),
         description: config.getDescription(item, fallbackMeta.description),
       };
       const image = config.getImage?.(item) ?? null;

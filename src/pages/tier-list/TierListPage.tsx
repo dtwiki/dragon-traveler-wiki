@@ -1,16 +1,15 @@
 import {
   Badge,
+  Box,
   Button,
   Container,
   Group,
   SimpleGrid,
   Stack,
-  Title,
 } from '@mantine/core';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { IoCreate, IoDownload } from 'react-icons/io5';
-import Breadcrumbs from '@/components/layout/Breadcrumbs';
 import { TierListPageLoading } from '@/components/layout/PageLoadingSkeleton';
 import CollapsibleSectionCard from '@/components/ui/CollapsibleSectionCard';
 import ConfirmActionModal from '@/components/ui/ConfirmActionModal';
@@ -33,6 +32,7 @@ import RevisionHistory from '@/features/community/RevisionHistory';
 import ReferenceTierListToggle from '@/features/tier-list/components/ReferenceTierListToggle';
 import TierListContent from '@/features/tier-list/components/TierListContent';
 import TierListEntityCard from '@/features/tier-list/components/TierListEntityCard';
+import TierListHeroSection from '@/features/tier-list/components/TierListHeroSection';
 import { useTierList } from '@/features/tier-list/hooks/use-tier-list-data';
 import { useResolveTierEntryEntity } from '@/features/tier-list/hooks/use-resolve-tier-entry-entity';
 import {
@@ -184,44 +184,43 @@ export default function TierListPage() {
   );
 
   return (
-    <Container size={PAGE_WIDTH.WIDE} py={{ base: 'lg', sm: 'xl' }}>
-      <Stack gap="md">
-        <Group justify="space-between" wrap="wrap">
-          <Breadcrumbs
-            items={[
-              { label: 'Tier List', path: '/tier-list' },
-              { label: tierList.name || 'Untitled' },
-            ]}
-          />
-          {headerActions}
-        </Group>
-        <Title order={1}>{tierList.name || 'Untitled'}</Title>
+    <Box>
+      <TierListHeroSection
+        tierList={tierList}
+        isDark={isDark}
+        breadcrumbItems={[
+          { label: 'Tier List', path: '/tier-list' },
+          { label: tierList.name || 'Untitled' },
+        ]}
+        actions={headerActions}
+        bylineActions={
+          tierList.community && (
+            <CommunityActions
+              community={tierList.community}
+              show={{ reactions: true }}
+              trailing={<ReferenceTierListToggle tierList={tierList} />}
+            />
+          )
+        }
+      />
 
-        <ConfirmActionModal
-          opened={confirmEditOpen}
-          onCancel={() => setConfirmEditOpen(false)}
-          title="Replace current builder data?"
-          message="Opening this tier list will replace your current builder draft."
-          confirmLabel="Replace"
-          onConfirm={() => {
-            setConfirmEditOpen(false);
-            openEditInBuilder();
-          }}
-        />
+      <ConfirmActionModal
+        opened={confirmEditOpen}
+        onCancel={() => setConfirmEditOpen(false)}
+        title="Replace current builder data?"
+        message="Opening this tier list will replace your current builder draft."
+        confirmLabel="Replace"
+        onConfirm={() => {
+          setConfirmEditOpen(false);
+          openEditInBuilder();
+        }}
+      />
 
+      <Container size={PAGE_WIDTH.WIDE} py={{ base: 'lg', sm: 'xl' }}>
         <Stack gap="md">
           <TierListContent
             tierList={tierList}
             resolveTierEntryEntity={resolveTierEntryEntity}
-            bylineActions={
-              tierList.community && (
-                <CommunityActions
-                  community={tierList.community}
-                  show={{ reactions: true }}
-                  trailing={<ReferenceTierListToggle tierList={tierList} />}
-                />
-              )
-            }
             disableNameClamp={exporting}
             exportRefCallback={(node) => {
               exportRef.current = node;
@@ -260,7 +259,7 @@ export default function TierListPage() {
             />
           )}
         </Stack>
-      </Stack>
-    </Container>
+      </Container>
+    </Box>
   );
 }

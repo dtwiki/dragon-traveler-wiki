@@ -15,7 +15,7 @@ import type { GameEvent } from '@/features/wiki/events/types';
 import type { ViewMode } from '@/hooks';
 import { useGradientAccent } from '@/hooks';
 import { getEventTypeColor } from '@/utils/event-utils';
-import { formatIsoDate } from '@/utils/timestamps';
+import { formatDateRange, formatIsoDate } from '@/utils/timestamps';
 
 function EventBadges({
   event,
@@ -52,6 +52,13 @@ function EventDates({
   active: boolean;
   size?: 'xs' | 'sm';
 }) {
+  if (event.start_date && event.end_date) {
+    return (
+      <Text size={size} mt="auto">
+        {formatDateRange(event.start_date, event.end_date)}
+      </Text>
+    );
+  }
   return (
     <Group gap="md" wrap="wrap" mt="auto">
       {event.start_date ? (

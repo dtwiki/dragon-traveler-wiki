@@ -102,7 +102,7 @@ export default function MainStoryPage() {
             noun="chapter"
             search={search}
             onSearchChange={setSearch}
-            searchPlaceholder="Search chapters by name or number..."
+            searchPlaceholder="Search by name or number..."
             emptyMessage="No chapters match the search."
             onResetFilters={() => setSearch('')}
             resetLabel="Clear search"
