@@ -1,5 +1,7 @@
 ﻿import SafeImage from '@/components/ui/SafeImage';
+import ItemSourcesSection from '@/features/wiki/item-sources/components/ItemSourcesSection';
 import RegionBadges from '@/components/ui/RegionBadges';
+import TwOnlyNotice from '@/components/common/TwOnlyNotice';
 import { getWyrmspellIcon } from '@/assets';
 import ChangeHistory from '@/components/common/ChangeHistory';
 import DetailPageHero from '@/components/common/DetailPageHero';
@@ -116,6 +118,7 @@ export default function WyrmspellPage() {
         isDark={isDark}
         qualityColor={typeColor}
         secondaryColor={accent.secondary}
+        reportEntityType="wyrmspell"
         breadcrumbItems={[
           { label: 'Wyrmspells', path: '/wyrmspells' },
           { label: wyrmspell.name },
@@ -159,6 +162,7 @@ export default function WyrmspellPage() {
       </DetailPageHero>
 
       <Container size={PAGE_WIDTH.WIDE} py={{ base: 'lg', sm: 'xl' }}>
+        <TwOnlyNotice isGlobal={wyrmspell.is_global} subject="This wyrmspell" />
         <ErrorBoundary
           scope="section"
           name="wyrmspell details"
@@ -174,6 +178,7 @@ export default function WyrmspellPage() {
                 statusEffects={statusEffects}
               />
             </Stack>
+            <ItemSourcesSection slugs={wyrmspell.sources} />
           </Stack>
         </ErrorBoundary>
 

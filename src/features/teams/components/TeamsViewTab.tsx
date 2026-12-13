@@ -1,10 +1,10 @@
+import DataTable from '@/components/ui/DataTable';
 import SafeImage from '@/components/ui/SafeImage';
 import {
   Badge,
   Divider,
   Group,
   Paper,
-  ScrollArea,
   SimpleGrid,
   Stack,
   Table,
@@ -23,7 +23,7 @@ import {
   getContentTypeColor,
   normalizeContentType,
 } from '@/constants/content-types';
-import { CURSOR_POINTER_STYLE, getMinWidthStyle } from '@/constants/styles';
+import { CURSOR_POINTER_STYLE } from '@/constants/styles';
 import type { Character } from '@/features/characters/types';
 import { FACTION_SLUG_TO_NAME } from '@/types/faction';
 import type { Team } from '@/features/teams/types';
@@ -121,155 +121,159 @@ export default function TeamsViewTab({
           ))}
         </SimpleGrid>
       ) : (
-        <ScrollArea type="auto" scrollbarSize={6} offsetScrollbars>
-          <Table striped highlightOnHover style={getMinWidthStyle(640)}>
-            <Table.Thead>
-              <Table.Tr>
-                <Table.Th>Name</Table.Th>
-                <Table.Th>Members</Table.Th>
-                <Table.Th>Faction</Table.Th>
-                <Table.Th>Content Type</Table.Th>
-                <Table.Th>Author</Table.Th>
-                <Table.Th>Actions</Table.Th>
-              </Table.Tr>
-            </Table.Thead>
-            <Table.Tbody>
-              {paginatedTeams.map((team) => {
-                return (
-                  <Table.Tr
-                    key={team.community?.id ?? team.name}
-                    style={CURSOR_POINTER_STYLE}
-                    onClick={() => navigate(getTeamRoutePath(team))}
-                  >
-                    <Table.Td>
-                      <Group gap="sm" wrap="nowrap">
-                        <SafeImage
-                          src={FACTION_WYRM_MAP[team.faction]}
-                          alt={`${FACTION_SLUG_TO_NAME[team.faction]} Whelp`}
-                          w={28}
-                          h={28}
-                          fit="contain"
-                        />
-                        <Text
-                          component={Link}
-                          to={getTeamRoutePath(team)}
-                          size="sm"
-                          fw={500}
-                          className="dt-link-text"
-                          style={{ textDecoration: 'none' }}
-                          onClick={(e) => e.stopPropagation()}
-                        >
-                          {team.name}
-                        </Text>
-                      </Group>
-                    </Table.Td>
-                    <Table.Td>
-                      <Paper
-                        p="xs"
-                        radius="sm"
-                        bg="var(--mantine-color-default-hover)"
-                      >
-                        <Stack gap="xs">
-                          <Group gap="xs" align="center" wrap="nowrap">
-                            <Badge
-                              size="xs"
-                              variant="light"
-                              color={accent.primary}
-                              style={{
-                                minWidth: 56,
-                                justifyContent: 'center',
-                              }}
-                            >
-                              Main
-                            </Badge>
-                            <TeamCharacterAvatars
-                              refs={team.members.map((member) => ({
-                                name: member.character_slug,
-                                quality: member.character_quality,
-                              }))}
-                              preferredByName={charMap}
-                              byIdentity={characterByIdentity}
-                              size={32}
-                              maxVisible={5}
-                            />
-                          </Group>
-                          {(team.bench?.length ?? 0) > 0 && (
-                            <>
-                              <Divider size="xs" />
-                              <Group gap="xs" align="center" wrap="nowrap">
-                                <Tooltip
-                                  label="Substitutes — direct replacements for main team members"
-                                  withArrow
-                                  maw={200}
-                                  multiline
-                                >
-                                  <Badge
-                                    size="xs"
-                                    variant="light"
-                                    color="gray"
-                                    style={{
-                                      minWidth: 56,
-                                      justifyContent: 'center',
-                                      cursor: 'default',
-                                    }}
-                                  >
-                                    Subs
-                                  </Badge>
-                                </Tooltip>
-                                <TeamCharacterAvatars
-                                  refs={team.bench!.map((entry) => ({
-                                    name: getTeamBenchEntryName(entry),
-                                    quality: getTeamBenchEntryQuality(entry),
-                                  }))}
-                                  preferredByName={charMap}
-                                  byIdentity={characterByIdentity}
-                                  size={32}
-                                  isSubstitute
-                                  maxVisible={5}
-                                />
-                              </Group>
-                            </>
-                          )}
-                        </Stack>
-                      </Paper>
-                    </Table.Td>
-                    <Table.Td>
-                      <FactionTag faction={team.faction} size="sm" />
-                    </Table.Td>
-                    <Table.Td>
-                      <Badge
-                        variant="light"
-                        size="sm"
-                        color={getContentTypeColor(team.content_type, 'All')}
-                      >
-                        {normalizeContentType(team.content_type, 'All')}
-                      </Badge>
-                    </Table.Td>
-                    <Table.Td>
-                      <AuthorLink
-                        author={team.community?.author}
-                        fallback={team.author}
-                        size="sm"
-                        fw={400}
+        <DataTable
+          scrollLabel="Teams"
+          minWidth={640}
+          highlightOnHover
+          stickyHeader
+          pinFirstColumn
+        >
+          <Table.Thead>
+            <Table.Tr>
+              <Table.Th>Name</Table.Th>
+              <Table.Th>Members</Table.Th>
+              <Table.Th>Faction</Table.Th>
+              <Table.Th>Content Type</Table.Th>
+              <Table.Th>Author</Table.Th>
+              <Table.Th>Actions</Table.Th>
+            </Table.Tr>
+          </Table.Thead>
+          <Table.Tbody>
+            {paginatedTeams.map((team) => {
+              return (
+                <Table.Tr
+                  key={team.community?.id ?? team.name}
+                  style={CURSOR_POINTER_STYLE}
+                  onClick={() => navigate(getTeamRoutePath(team))}
+                >
+                  <Table.Td>
+                    <Group gap="sm" wrap="nowrap">
+                      <SafeImage
+                        src={FACTION_WYRM_MAP[team.faction]}
+                        alt={`${FACTION_SLUG_TO_NAME[team.faction]} Whelp`}
+                        w={28}
+                        h={28}
+                        fit="contain"
                       />
-                    </Table.Td>
-                    <Table.Td>
-                      <Group gap={4} wrap="nowrap">
-                        {team.community && (
-                          <CommunityActions
-                            community={team.community}
-                            onEdit={() => onRequestEdit(team)}
-                            onDeleted={() => window.location.reload()}
+                      <Text
+                        component={Link}
+                        to={getTeamRoutePath(team)}
+                        size="sm"
+                        fw={500}
+                        className="dt-link-text"
+                        style={{ textDecoration: 'none' }}
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        {team.name}
+                      </Text>
+                    </Group>
+                  </Table.Td>
+                  <Table.Td>
+                    <Paper
+                      p="xs"
+                      radius="sm"
+                      bg="var(--mantine-color-default-hover)"
+                    >
+                      <Stack gap="xs">
+                        <Group gap="xs" align="center" wrap="nowrap">
+                          <Badge
+                            size="xs"
+                            variant="light"
+                            color={accent.primary}
+                            style={{
+                              minWidth: 56,
+                              justifyContent: 'center',
+                            }}
+                          >
+                            Main
+                          </Badge>
+                          <TeamCharacterAvatars
+                            refs={team.members.map((member) => ({
+                              name: member.character_slug,
+                              quality: member.character_quality,
+                            }))}
+                            preferredByName={charMap}
+                            byIdentity={characterByIdentity}
+                            size={32}
+                            maxVisible={5}
                           />
+                        </Group>
+                        {(team.bench?.length ?? 0) > 0 && (
+                          <>
+                            <Divider size="xs" />
+                            <Group gap="xs" align="center" wrap="nowrap">
+                              <Tooltip
+                                label="Substitutes — direct replacements for main team members"
+                                withArrow
+                                maw={200}
+                                multiline
+                              >
+                                <Badge
+                                  size="xs"
+                                  variant="light"
+                                  color="gray"
+                                  style={{
+                                    minWidth: 56,
+                                    justifyContent: 'center',
+                                    cursor: 'default',
+                                  }}
+                                >
+                                  Subs
+                                </Badge>
+                              </Tooltip>
+                              <TeamCharacterAvatars
+                                refs={team.bench!.map((entry) => ({
+                                  name: getTeamBenchEntryName(entry),
+                                  quality: getTeamBenchEntryQuality(entry),
+                                }))}
+                                preferredByName={charMap}
+                                byIdentity={characterByIdentity}
+                                size={32}
+                                isSubstitute
+                                maxVisible={5}
+                              />
+                            </Group>
+                          </>
                         )}
-                      </Group>
-                    </Table.Td>
-                  </Table.Tr>
-                );
-              })}
-            </Table.Tbody>
-          </Table>
-        </ScrollArea>
+                      </Stack>
+                    </Paper>
+                  </Table.Td>
+                  <Table.Td>
+                    <FactionTag faction={team.faction} size="sm" />
+                  </Table.Td>
+                  <Table.Td>
+                    <Badge
+                      variant="light"
+                      size="sm"
+                      color={getContentTypeColor(team.content_type, 'All')}
+                    >
+                      {normalizeContentType(team.content_type, 'All')}
+                    </Badge>
+                  </Table.Td>
+                  <Table.Td>
+                    <AuthorLink
+                      author={team.community?.author}
+                      fallback={team.author}
+                      size="sm"
+                      fw={400}
+                    />
+                  </Table.Td>
+                  <Table.Td>
+                    <Group gap={4} wrap="nowrap">
+                      {team.community && (
+                        <CommunityActions
+                          community={team.community}
+                          onEdit={() => onRequestEdit(team)}
+                          onDeleted={() => window.location.reload()}
+                        />
+                      )}
+                    </Group>
+                  </Table.Td>
+                </Table.Tr>
+              );
+            })}
+          </Table.Tbody>
+        </DataTable>
       )}
 
       <PaginationControl

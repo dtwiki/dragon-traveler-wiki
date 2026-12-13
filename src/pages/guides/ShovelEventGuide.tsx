@@ -1,15 +1,15 @@
+import DataTable from '@/components/ui/DataTable';
 import TranslationNote from '@/components/common/TranslationNote';
 import ListPageHeader from '@/components/layout/ListPageHeader';
+import DataCorrectionButton from '@/components/tools/DataCorrectionButton';
 import ResourceBadge from '@/components/ui/ResourceBadge';
 import { StaticSurface } from '@/components/ui/Surface';
-import { getMinWidthStyle } from '@/constants/styles';
 import { BREAKPOINTS, PAGE_WIDTH } from '@/constants/ui';
 import {
   Code,
   Container,
   List,
   Paper,
-  ScrollArea,
   Stack,
   Table,
   Text,
@@ -99,29 +99,27 @@ function GuideTable<Row extends Record<string, string>>({
   }
 
   return (
-    <ScrollArea type="auto" scrollbarSize={6} offsetScrollbars>
-      <Table striped highlightOnHover style={getMinWidthStyle(minWidth)}>
-        <Table.Thead>
-          <Table.Tr>
-            {columns.map((column) => (
-              <Table.Th key={String(column.key)}>{column.label}</Table.Th>
+    <DataTable minWidth={minWidth} highlightOnHover pinFirstColumn>
+      <Table.Thead>
+        <Table.Tr>
+          {columns.map((column) => (
+            <Table.Th key={String(column.key)}>{column.label}</Table.Th>
+          ))}
+        </Table.Tr>
+      </Table.Thead>
+      <Table.Tbody>
+        {rows.map((row) => (
+          <Table.Tr key={row[primary.key]}>
+            <Table.Td>
+              <Text fw={600}>{row[primary.key]}</Text>
+            </Table.Td>
+            {rest.map((column) => (
+              <Table.Td key={String(column.key)}>{row[column.key]}</Table.Td>
             ))}
           </Table.Tr>
-        </Table.Thead>
-        <Table.Tbody>
-          {rows.map((row) => (
-            <Table.Tr key={row[primary.key]}>
-              <Table.Td>
-                <Text fw={600}>{row[primary.key]}</Text>
-              </Table.Td>
-              {rest.map((column) => (
-                <Table.Td key={String(column.key)}>{row[column.key]}</Table.Td>
-              ))}
-            </Table.Tr>
-          ))}
-        </Table.Tbody>
-      </Table>
-    </ScrollArea>
+        ))}
+      </Table.Tbody>
+    </DataTable>
   );
 }
 
@@ -145,7 +143,9 @@ export default function ShovelEventGuide() {
         <ListPageHeader
           title="Shovel Event Guide"
           description="Practical strategy for weekly shovel events: spend timing, efficiency checks, and stop points."
-        />
+        >
+          <DataCorrectionButton entityType="shovel event guide" />
+        </ListPageHeader>
 
         <TranslationNote
           sourceHref="https://www.gamekee.com/lhlr/671116.html"

@@ -21,5 +21,7 @@ export interface NoblePhantasm {
   effects: NoblePhantasmEffect[];
   skills: NoblePhantasmSkill[];
   last_updated?: number;
+  /** Slugs in `item-sources.json` naming where this item comes from. */
+  sources?: string[];
 }
 import type { Quality } from '@/types/quality';

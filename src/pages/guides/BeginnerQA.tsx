@@ -1,17 +1,17 @@
+import DataTable from '@/components/ui/DataTable';
 import TranslationNote from '@/components/common/TranslationNote';
 import ListPageHeader from '@/components/layout/ListPageHeader';
+import DataCorrectionButton from '@/components/tools/DataCorrectionButton';
 import SectionJumpNav from '@/components/layout/SectionJumpNav';
 import ResolvedHowlkinBadge from '@/components/ui/ResolvedHowlkinBadge';
 import ResourceBadge from '@/components/ui/ResourceBadge';
 import WyrmspellBadge from '@/components/ui/WyrmspellBadge';
 import { StaticSurface } from '@/components/ui/Surface';
-import { getMinWidthStyle } from '@/constants/styles';
 import CharacterTag from '@/features/characters/components/CharacterTag';
 import {
   Box,
   Container,
   Group,
-  ScrollArea,
   Stack,
   Table,
   Text,
@@ -211,7 +211,9 @@ export default function BeginnerQA() {
         <ListPageHeader
           title="Beginner Q&A"
           description="Fast answers for early progression, spending priorities, and event planning."
-        />
+        >
+          <DataCorrectionButton entityType="Beginner Q&A guide" />
+        </ListPageHeader>
 
         <TranslationNote
           sourceHref="https://www.gamekee.com/lhlr/670682.html"
@@ -460,52 +462,47 @@ export default function BeginnerQA() {
               faction. Universal gifts (Any) work on all Luminaries but yield
               fewer points than a matched faction gift.
             </Text>
-            <ScrollArea type="auto" scrollbarSize={6} offsetScrollbars>
-              <Table
-                striped
-                withTableBorder
-                withColumnBorders
-                style={getMinWidthStyle(520)}
-              >
-                <Table.Thead>
-                  <Table.Tr>
-                    <Table.Th>Faction</Table.Th>
-                    <Table.Th>SSR</Table.Th>
-                    <Table.Th>SR</Table.Th>
-                    <Table.Th>R</Table.Th>
-                    <Table.Th>N</Table.Th>
-                  </Table.Tr>
-                </Table.Thead>
-                <Table.Tbody>
-                  {FACTION_GIFTS.map(({ faction, ssr, sr, r, n }) => (
-                    <Table.Tr key={faction}>
-                      <Table.Td>
-                        <Text
-                          size="sm"
-                          fw={faction === 'Any' ? 600 : undefined}
-                        >
-                          {faction}
-                        </Text>
+            <DataTable
+              minWidth={520}
+              withTableBorder
+              withColumnBorders
+              pinFirstColumn
+            >
+              <Table.Thead>
+                <Table.Tr>
+                  <Table.Th>Faction</Table.Th>
+                  <Table.Th>SSR</Table.Th>
+                  <Table.Th>SR</Table.Th>
+                  <Table.Th>R</Table.Th>
+                  <Table.Th>N</Table.Th>
+                </Table.Tr>
+              </Table.Thead>
+              <Table.Tbody>
+                {FACTION_GIFTS.map(({ faction, ssr, sr, r, n }) => (
+                  <Table.Tr key={faction}>
+                    <Table.Td>
+                      <Text size="sm" fw={faction === 'Any' ? 600 : undefined}>
+                        {faction}
+                      </Text>
+                    </Table.Td>
+                    {[ssr, sr, r, n].map((gift) => (
+                      <Table.Td key={gift.slug}>
+                        <Group gap={4} wrap="nowrap">
+                          <ResourceBadge slug={gift.slug} />
+                          <Text
+                            size="xs"
+                            c="dimmed"
+                            style={{ whiteSpace: 'nowrap' }}
+                          >
+                            +{gift.pts}
+                          </Text>
+                        </Group>
                       </Table.Td>
-                      {[ssr, sr, r, n].map((gift) => (
-                        <Table.Td key={gift.slug}>
-                          <Group gap={4} wrap="nowrap">
-                            <ResourceBadge slug={gift.slug} />
-                            <Text
-                              size="xs"
-                              c="dimmed"
-                              style={{ whiteSpace: 'nowrap' }}
-                            >
-                              +{gift.pts}
-                            </Text>
-                          </Group>
-                        </Table.Td>
-                      ))}
-                    </Table.Tr>
-                  ))}
-                </Table.Tbody>
-              </Table>
-            </ScrollArea>
+                    ))}
+                  </Table.Tr>
+                ))}
+              </Table.Tbody>
+            </DataTable>
           </Stack>
         </StaticSurface>
 

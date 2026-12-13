@@ -87,7 +87,7 @@ async function listItems(c: ApiContext, kind: CommunityKind) {
     sort === 'top'
       ? 'i.score DESC, i.created_at DESC, i.id DESC'
       : 'i.created_at DESC, i.id DESC';
-  const query = `SELECT i.*, u.display_name, u.avatar_url,
+  const query = `SELECT i.*, u.display_name, u.avatar_url, u.avatar_slug, u.frame_slug, u.title_slug,
     EXISTS(SELECT 1 FROM votes v WHERE v.item_id = i.id AND v.user_id = ?) AS viewer_voted
     FROM community_items i JOIN users u ON u.id = i.owner_user_id
     WHERE ${conditions.join(' AND ')} ORDER BY ${order} LIMIT ?`;
@@ -118,7 +118,7 @@ async function getItem(c: ApiContext, kind: CommunityKind, id: string) {
   const viewer = await getSessionUser(c);
   const includeHidden = viewer?.role === 'moderator';
   const row = await c.env.DB.prepare(
-    `SELECT i.*, u.display_name, u.avatar_url,
+    `SELECT i.*, u.display_name, u.avatar_url, u.avatar_slug, u.frame_slug, u.title_slug,
     EXISTS(SELECT 1 FROM votes v WHERE v.item_id = i.id AND v.user_id = ?) AS viewer_voted
     FROM community_items i JOIN users u ON u.id = i.owner_user_id
     WHERE i.id = ? AND i.kind = ? AND ${includeHidden ? "i.status != 'deleted'" : "i.status = 'published'"}`,

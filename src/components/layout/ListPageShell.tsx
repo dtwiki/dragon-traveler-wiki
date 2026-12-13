@@ -2,6 +2,7 @@ import DataFetchError from '@/components/ui/DataFetchError';
 import EmptyState from '@/components/ui/EmptyState';
 import { useGradientAccent } from '@/hooks';
 import type { ReactNode } from 'react';
+import ListPanel from './ListPanel';
 
 interface ListPageShellProps {
   loading: boolean;
@@ -13,6 +14,8 @@ interface ListPageShellProps {
   emptyIcon?: ReactNode;
   errorTitle?: string;
   loadingFallback: ReactNode;
+  /** Wraps the content in the list panel, for content without a toolbar. */
+  panel?: boolean;
   children: ReactNode;
 }
 
@@ -26,6 +29,7 @@ export default function ListPageShell({
   emptyIcon,
   errorTitle = 'Could not load data',
   loadingFallback,
+  panel = false,
   children,
 }: ListPageShellProps) {
   const { accent } = useGradientAccent();
@@ -52,5 +56,5 @@ export default function ListPageShell({
       />
     );
   }
-  return <>{children}</>;
+  return panel ? <ListPanel>{children}</ListPanel> : <>{children}</>;
 }
