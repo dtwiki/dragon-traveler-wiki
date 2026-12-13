@@ -30,7 +30,7 @@ export default function TreasureCard({
   statusEffects,
 }: TreasureCardProps) {
   const isMobile = useIsMobile();
-  const iconSrc = getTreasureIcon(artifactSlug, treasure.name);
+  const iconSrc = getTreasureIcon(artifactSlug, treasure);
   const iconSize = isMobile ? IMAGE_SIZE.CARD_ICON_SM : IMAGE_SIZE.CARD_ICON;
   const lore = (
     <RichText
