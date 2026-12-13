@@ -131,6 +131,14 @@ export default function StoryTab({
                             </time>
                           </Badge>
                         )}
+                        {chapter.kind === 'side' && chapter.tw_release_date && (
+                          <Badge variant="light" color="gray" size="sm">
+                            TW release{' '}
+                            <time dateTime={chapter.tw_release_date}>
+                              {formatIsoDate(chapter.tw_release_date)}
+                            </time>
+                          </Badge>
+                        )}
                         <RegionBadges
                           isGlobal={chapter.is_global}
                           machineTranslated={chapter.machine_translated}

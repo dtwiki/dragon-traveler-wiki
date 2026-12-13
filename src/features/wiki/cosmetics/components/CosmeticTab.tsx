@@ -40,8 +40,16 @@ function CosmeticStatusBadges({ item }: { item: CollectibleBase }) {
       {isUpcoming(item, TODAY) && (
         <Badge variant="light" color="blue" size="sm">
           Releases{' '}
-          <time dateTime={item.release_date}>
+          <time dateTime={item.release_date ?? undefined}>
             {formatIsoDate(item.release_date ?? '')}
+          </time>
+        </Badge>
+      )}
+      {item.tw_release_date && (
+        <Badge variant="light" color="gray" size="sm">
+          TW release{' '}
+          <time dateTime={item.tw_release_date}>
+            {formatIsoDate(item.tw_release_date)}
           </time>
         </Badge>
       )}

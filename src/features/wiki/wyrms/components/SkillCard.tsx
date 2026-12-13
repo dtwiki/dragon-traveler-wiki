@@ -17,7 +17,7 @@ export default function SkillCard({
   skill: Wyrm['skills'][number];
   statusEffects: StatusEffect[];
 }) {
-  const iconSrc = getWyrmSkillIcon(wyrm.slug, skill.name);
+  const iconSrc = getWyrmSkillIcon(wyrm.slug, skill);
 
   return (
     <StaticSurface p="md">

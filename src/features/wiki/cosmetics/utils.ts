@@ -132,7 +132,7 @@ export function filterChatStickers(
 
 /** True when the game schedules the item for a day after `today` (YYYY-MM-DD). */
 export function isUpcoming(item: CollectibleBase, today: string): boolean {
-  return item.release_date !== undefined && item.release_date > today;
+  return item.release_date != null && item.release_date > today;
 }
 
 export interface TitleTextSegment {

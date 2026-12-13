@@ -103,8 +103,16 @@ export default function MusicPage() {
                         {isUpcoming(track, today) && (
                           <Badge variant="light" color="blue" size="sm">
                             Unlocks{' '}
-                            <time dateTime={track.release_date}>
+                            <time dateTime={track.release_date ?? undefined}>
                               {formatIsoDate(track.release_date ?? '')}
+                            </time>
+                          </Badge>
+                        )}
+                        {track.tw_release_date && (
+                          <Badge variant="light" color="gray" size="sm">
+                            TW release{' '}
+                            <time dateTime={track.tw_release_date}>
+                              {formatIsoDate(track.tw_release_date)}
                             </time>
                           </Badge>
                         )}

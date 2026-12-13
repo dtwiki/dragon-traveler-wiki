@@ -107,6 +107,12 @@ test('isUpcoming compares the release date with today', () => {
     !isUpcoming(makeCosmetic({ release_date: '2026-12-06' }), '2026-12-06'),
   );
   assert.ok(!isUpcoming(makeCosmetic(), '2026-12-06'));
+  assert.ok(
+    !isUpcoming(
+      makeCosmetic({ release_date: null, tw_release_date: '2026-12-31' }),
+      '2026-12-06',
+    ),
+  );
 });
 
 test('filterChatStickers matches the name within the chosen kinds', () => {
