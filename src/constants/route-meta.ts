@@ -637,7 +637,7 @@ export const ROUTE_CATALOG = [
     pattern: '/toolbox/beginner-qa',
     searchKeywords: 'beginner guide faq help tutorial',
     meta: {
-      title: 'Beginner Q&A Guide',
+      title: 'Beginner Q&A',
       description:
         'Translated beginner guide covering summoning priorities, diamond spending, progression mechanics, events, guild tips, and affection gifts.',
     },

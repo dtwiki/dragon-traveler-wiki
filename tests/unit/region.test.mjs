@@ -8,14 +8,17 @@ import {
   filterByRegion,
   filterRelatedByRegion,
   getRegionStatus,
+  hasGlobalReleaseArrived,
   isTwOnly,
   parseRegionMode,
+  withArrivedGlobalReleases,
 } from '../../src/utils/region.ts';
 
 const globalEntry = { slug: 'shield', is_global: true };
 const unflagged = { slug: 'sword' };
 const twEntry = { slug: 'scepter', is_global: false };
 const entries = [globalEntry, unflagged, twEntry];
+const TODAY = '2026-12-12';
 
 test('only an explicit is_global: false marks TW/CN-only content', () => {
   assert.equal(isTwOnly(twEntry), true);
@@ -61,17 +64,64 @@ test('stored region modes fall back to the default', () => {
 });
 
 test('a TW/CN-only entry with an announced global date is coming to global', () => {
-  assert.equal(getRegionStatus(false, '2027-01-07'), 'coming-to-global');
-  assert.equal(getRegionStatus(false, null), 'tw-only');
-  assert.equal(getRegionStatus(false, undefined), 'tw-only');
-  assert.equal(getRegionStatus(false, ''), 'tw-only');
-  assert.equal(getRegionStatus(false, 'soon'), 'tw-only');
+  assert.equal(getRegionStatus(false, '2027-01-07', TODAY), 'coming-to-global');
+  assert.equal(getRegionStatus(false, '2026-12-13', TODAY), 'coming-to-global');
+  assert.equal(getRegionStatus(false, null, TODAY), 'tw-only');
+  assert.equal(getRegionStatus(false, undefined, TODAY), 'tw-only');
+  assert.equal(getRegionStatus(false, '', TODAY), 'tw-only');
+  assert.equal(getRegionStatus(false, 'soon', TODAY), 'tw-only');
 });
 
 test('global entries stay global whatever their release date', () => {
-  assert.equal(getRegionStatus(true, '2027-01-07'), 'global');
-  assert.equal(getRegionStatus(undefined, '2027-01-07'), 'global');
-  assert.equal(getRegionStatus(null, null), 'global');
+  assert.equal(getRegionStatus(true, '2027-01-07', TODAY), 'global');
+  assert.equal(getRegionStatus(undefined, '2027-01-07', TODAY), 'global');
+  assert.equal(getRegionStatus(null, null, TODAY), 'global');
+});
+
+test('a TW/CN-only entry is global once its release date arrives (UTC)', () => {
+  assert.equal(getRegionStatus(false, '2026-12-12', TODAY), 'global');
+  assert.equal(getRegionStatus(false, '2026-11-01', TODAY), 'global');
+  assert.equal(hasGlobalReleaseArrived('2026-12-12', TODAY), true);
+  assert.equal(hasGlobalReleaseArrived('2026-12-13', TODAY), false);
+  assert.equal(hasGlobalReleaseArrived(null, TODAY), false);
+  assert.equal(hasGlobalReleaseArrived('soon', TODAY), false);
+});
+
+test('arrived releases are promoted to global for every consumer', () => {
+  const arrived = {
+    slug: 'tohka',
+    is_global: false,
+    release_date: '2026-12-12',
+  };
+  const upcoming = {
+    slug: 'zeus',
+    is_global: false,
+    release_date: '2027-01-07',
+  };
+  const undated = { slug: 'hera', is_global: false, release_date: null };
+  const characters = [globalEntry, arrived, upcoming, undated];
+
+  const promoted = withArrivedGlobalReleases(characters, TODAY);
+  assert.deepEqual(promoted, [
+    globalEntry,
+    { ...arrived, is_global: true },
+    upcoming,
+    undated,
+  ]);
+  assert.equal(arrived.is_global, false);
+  assert.deepEqual(filterByRegion(promoted, 'global'), [
+    globalEntry,
+    { ...arrived, is_global: true },
+  ]);
+  assert.equal(countTwOnly(promoted), 2);
+});
+
+test('promotion keeps the same array when no release has arrived', () => {
+  const characters = [
+    globalEntry,
+    { is_global: false, release_date: '2027-01-07' },
+  ];
+  assert.equal(withArrivedGlobalReleases(characters, TODAY), characters);
 });
 
 test('the coming-to-global explanation prints the calendar day', () => {
@@ -85,11 +135,16 @@ test('counts only TW/CN-only entries with an announced global date', () => {
   const characters = [
     { is_global: true, release_date: '2026-01-01' },
     { is_global: false, release_date: '2027-01-07' },
+    { is_global: false, release_date: '2026-12-01' },
     { is_global: false, release_date: null },
     { is_global: false },
   ];
   assert.equal(
-    countComingToGlobal(characters, (character) => character.release_date),
+    countComingToGlobal(
+      characters,
+      (character) => character.release_date,
+      TODAY,
+    ),
     1,
   );
 });

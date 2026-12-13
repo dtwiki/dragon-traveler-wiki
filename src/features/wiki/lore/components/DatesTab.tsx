@@ -94,7 +94,7 @@ export default function DatesTab({
         pluralNoun="date stories"
         search={search}
         onSearchChange={onSearchChange}
-        searchPlaceholder="Search dates, places and characters..."
+        searchPlaceholder="Search dates or characters..."
         filterContent={
           <EntityFilter
             groups={FILTER_GROUPS}

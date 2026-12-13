@@ -130,6 +130,24 @@ export default function CharacterPageHeroSection({
         style={{ position: 'relative', zIndex: 1 }}
         py={{ base: 'xl', sm: 50 }}
       >
+        <Group
+          justify="space-between"
+          align="flex-start"
+          wrap="nowrap"
+          gap="sm"
+          style={{ position: 'relative', zIndex: 1 }}
+        >
+          <Breadcrumbs
+            items={[
+              { label: 'Characters', path: '/characters' },
+              { label: character.name },
+            ]}
+          />
+          <DataCorrectionButton
+            entityType="character"
+            entityName={character.name}
+          />
+        </Group>
         <Grid
           gap={{ base: 'md', sm: 'xl' }}
           align="center"
@@ -159,24 +177,6 @@ export default function CharacterPageHeroSection({
           <Grid.Col span={{ base: 12, sm: 'auto' }}>
             <Stack gap="md">
               <Stack gap={4}>
-                <Group
-                  justify="space-between"
-                  align="flex-start"
-                  wrap="nowrap"
-                  gap="sm"
-                >
-                  <Breadcrumbs
-                    items={[
-                      { label: 'Characters', path: '/characters' },
-                      { label: character.name },
-                    ]}
-                  />
-                  <DataCorrectionButton
-                    entityType="character"
-                    entityName={character.name}
-                  />
-                </Group>
-
                 <Group gap="md" align="center" wrap="wrap">
                   <Title
                     order={1}

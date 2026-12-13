@@ -10,6 +10,7 @@ import {
   type FieldDef,
 } from '@/components';
 import { ViewModeLoading } from '@/components/layout/PageLoadingSkeleton';
+import DataCorrectionButton from '@/components/tools/DataCorrectionButton';
 import { StaticSurface } from '@/components/ui/Surface';
 import { getStableTagColor } from '@/constants/tag-colors';
 import { useUsefulLinks } from '@/features/wiki/hooks/use-wiki-data';
@@ -77,12 +78,15 @@ export default function UsefulLinks() {
           title="Useful Links"
           description="Curated official and community resources for guides, tools, and reference material."
         >
-          <SuggestModal
-            buttonLabel="Suggest a Link"
-            modalTitle="Suggest a New Link"
-            issueTitle="[Link] New link suggestion"
-            fields={LINK_FIELDS}
-          />
+          <Group gap="xs">
+            <SuggestModal
+              buttonLabel="Suggest a Link"
+              modalTitle="Suggest a New Link"
+              issueTitle="[Link] New link suggestion"
+              fields={LINK_FIELDS}
+            />
+            <DataCorrectionButton entityType="useful link" />
+          </Group>
         </ListPageHeader>
 
         <ListPageShell

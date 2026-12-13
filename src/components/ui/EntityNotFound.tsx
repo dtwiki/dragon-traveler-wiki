@@ -1,6 +1,7 @@
 import { Text } from '@mantine/core';
 import { IoArrowBack } from 'react-icons/io5';
 import NotFoundState from '@/components/ui/NotFoundState';
+import { useEntityPageTitle } from '@/hooks';
 
 interface EntityNotFoundProps {
   entityType: string;
@@ -16,9 +17,11 @@ export default function EntityNotFound({
   backPath,
 }: EntityNotFoundProps) {
   const noun = entityType.toLowerCase();
+  const title = `${entityType} Not Found`;
+  useEntityPageTitle(title);
   return (
     <NotFoundState
-      title={`${entityType} Not Found`}
+      title={title}
       message={
         name ? (
           <>

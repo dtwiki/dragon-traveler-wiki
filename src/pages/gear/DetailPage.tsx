@@ -40,6 +40,8 @@ import {
   shouldRedirectToEntitySlug,
 } from '@/utils/entity-slug';
 import { compareQualityThenName } from '@/utils/quality';
+import { filterRelatedByRegion } from '@/utils/region';
+import { useRegionFilter } from '@/hooks/use-region-filter';
 import {
   Badge,
   Box,
@@ -78,6 +80,7 @@ export default function GearSetPage() {
   const loading = gearLoading || gearSetsLoading;
   const error = gearError ?? gearSetsError;
   const { data: characters } = useCharacters();
+  const { regionMode } = useRegionFilter();
   const { data: changesData } = useGearSetChanges();
   const { data: gearChangesData } = useGearChanges();
   const { data: statusEffects } = useStatusEffects();
@@ -121,11 +124,15 @@ export default function GearSetPage() {
     [setItems],
   );
 
-  const recommendedCharacters = useMemo(() => {
-    const ssrChars = characters.filter((c) =>
-      SSR_AND_ABOVE.includes(c.quality),
-    );
+  const ssrChars = useMemo(
+    () =>
+      filterRelatedByRegion(characters, regionMode, setData).filter((c) =>
+        SSR_AND_ABOVE.includes(c.quality),
+      ),
+    [characters, regionMode, setData],
+  );
 
+  const recommendedCharacters = useMemo(() => {
     return ssrChars
       .filter((c) =>
         c.recommended_gear?.some((loadout) =>
@@ -137,12 +144,9 @@ export default function GearSetPage() {
       .sort((a, b) =>
         compareQualityThenName(a.quality, b.quality, a.name, b.name),
       );
-  }, [characters, setItemSlugs]);
+  }, [ssrChars, setItemSlugs]);
 
   const recommendedStats = useMemo(() => {
-    const ssrChars = characters.filter((c) =>
-      SSR_AND_ABOVE.includes(c.quality),
-    );
     if (!ssrChars.length) return null;
     return {
       count: recommendedCharacters.length,
@@ -151,7 +155,7 @@ export default function GearSetPage() {
         (recommendedCharacters.length / ssrChars.length) * 100,
       ),
     };
-  }, [characters, recommendedCharacters]);
+  }, [ssrChars, recommendedCharacters]);
 
   const [showAllCharacters, setShowAllCharacters] = useState(false);
   const [expandedForSlug, setExpandedForSlug] = useState(decodedSetSlug);
@@ -230,7 +234,7 @@ export default function GearSetPage() {
         breadcrumbItems={[
           { label: 'Gear', path: '/gear' },
           { label: 'Gear Sets', path: GEAR_SETS_LIST_PATH },
-          { label: setData?.name ?? decodedSetSlug },
+          { label: `${setData?.name ?? decodedSetSlug} Set` },
         ]}
       >
         <Stack gap={6}>

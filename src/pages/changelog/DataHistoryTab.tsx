@@ -383,7 +383,8 @@ export default function DataHistoryTab() {
       {/* Filter bar */}
       <Group justify="space-between" align="center" wrap="wrap" gap="xs">
         <Text size="sm" c="dimmed">
-          {filtered.length} change{filtered.length !== 1 ? 's' : ''}
+          {filtered.length.toLocaleString()} change
+          {filtered.length !== 1 ? 's' : ''}
         </Text>
         <FilterPopoverButton
           filterCount={selectedCategories.length}

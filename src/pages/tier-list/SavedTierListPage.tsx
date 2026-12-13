@@ -1,8 +1,7 @@
-import { Button, Container, Group, Stack, Title } from '@mantine/core';
+import { Box, Button, Container, Group } from '@mantine/core';
 import { useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { IoCreate, IoDownload, IoTrash } from 'react-icons/io5';
-import Breadcrumbs from '@/components/layout/Breadcrumbs';
 import { TierListPageLoading } from '@/components/layout/PageLoadingSkeleton';
 import ConfirmActionModal from '@/components/ui/ConfirmActionModal';
 import EntityNotFound from '@/components/ui/EntityNotFound';
@@ -11,6 +10,7 @@ import { hasBuilderDraft } from '@/features/builders/builder-draft';
 import { useCharacterResolution } from '@/features/characters/hooks/use-character-resolution';
 import { useCharacters } from '@/features/characters/hooks/use-characters-data';
 import TierListContent from '@/features/tier-list/components/TierListContent';
+import TierListHeroSection from '@/features/tier-list/components/TierListHeroSection';
 import { useResolveTierEntryEntity } from '@/features/tier-list/hooks/use-resolve-tier-entry-entity';
 import {
   getSavedTierList,
@@ -106,16 +106,16 @@ export default function SavedTierListPage() {
   };
 
   return (
-    <Container size={PAGE_WIDTH.WIDE} py={{ base: 'lg', sm: 'xl' }}>
-      <Stack gap="md">
-        <Group justify="space-between" wrap="wrap">
-          <Breadcrumbs
-            items={[
-              { label: 'Tier List', path: '/tier-list' },
-              { label: 'My Saved', path: SAVED_TIER_LISTS_PATH },
-              { label: tierList.name || 'Untitled' },
-            ]}
-          />
+    <Box>
+      <TierListHeroSection
+        tierList={tierList}
+        isDark={isDark}
+        breadcrumbItems={[
+          { label: 'Tier List', path: '/tier-list' },
+          { label: 'My Saved', path: SAVED_TIER_LISTS_PATH },
+          { label: tierList.name || 'Untitled' },
+        ]}
+        actions={
           <Group gap="xs">
             <Button
               variant="light"
@@ -142,9 +142,10 @@ export default function SavedTierListPage() {
               Delete
             </Button>
           </Group>
-        </Group>
-        <Title order={1}>{tierList.name || 'Untitled'}</Title>
+        }
+      />
 
+      <Container size={PAGE_WIDTH.WIDE} py={{ base: 'lg', sm: 'xl' }}>
         <TierListContent
           tierList={tierList}
           resolveTierEntryEntity={resolveTierEntryEntity}
@@ -153,32 +154,32 @@ export default function SavedTierListPage() {
             exportRef.current = node;
           }}
         />
+      </Container>
 
-        <ConfirmActionModal
-          opened={confirmEditOpen}
-          onCancel={() => setConfirmEditOpen(false)}
-          title="Replace current builder data?"
-          message="Opening this tier list will replace your current builder draft."
-          confirmLabel="Replace"
-          onConfirm={() => {
-            setConfirmEditOpen(false);
-            openInBuilder();
-          }}
-        />
+      <ConfirmActionModal
+        opened={confirmEditOpen}
+        onCancel={() => setConfirmEditOpen(false)}
+        title="Replace current builder data?"
+        message="Opening this tier list will replace your current builder draft."
+        confirmLabel="Replace"
+        onConfirm={() => {
+          setConfirmEditOpen(false);
+          openInBuilder();
+        }}
+      />
 
-        <ConfirmActionModal
-          opened={confirmDeleteOpen}
-          onCancel={() => setConfirmDeleteOpen(false)}
-          title="Delete saved tier list?"
-          message={`This will permanently delete "${tierList.name}" from your saved tier lists.`}
-          confirmLabel="Delete"
-          confirmColor="red"
-          onConfirm={() => {
-            setConfirmDeleteOpen(false);
-            handleDelete();
-          }}
-        />
-      </Stack>
-    </Container>
+      <ConfirmActionModal
+        opened={confirmDeleteOpen}
+        onCancel={() => setConfirmDeleteOpen(false)}
+        title="Delete saved tier list?"
+        message={`This will permanently delete "${tierList.name}" from your saved tier lists.`}
+        confirmLabel="Delete"
+        confirmColor="red"
+        onConfirm={() => {
+          setConfirmDeleteOpen(false);
+          handleDelete();
+        }}
+      />
+    </Box>
   );
 }

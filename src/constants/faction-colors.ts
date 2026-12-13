@@ -12,5 +12,5 @@ export const FACTION_COLOR: Record<FactionSlug, string> = {
   arcane_wisdom: 'blue',
   sanctum_glory: 'yellow',
   otherworld_return: 'violet',
-  illusion_veil: 'dark',
+  illusion_veil: 'grape',
 };

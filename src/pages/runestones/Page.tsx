@@ -22,10 +22,10 @@ import { useTabParam } from '@/hooks/use-tab-param';
 import { formatPercentBonus } from '@/utils/stats';
 import {
   Badge,
+  Box,
   Group,
   NumberInput,
   Progress,
-  ScrollArea,
   SegmentedControl,
   Slider,
   Stack,
@@ -250,8 +250,9 @@ function RunestonesTab({ runestones }: { runestones: Runestone[] }) {
     runestones.find((entry) => entry.slug === activeType) ?? runestones[0];
   return (
     <Stack gap="md">
-      <ScrollArea type="auto" offsetScrollbars>
+      <Box className="dt-edge-fade-scroll">
         <SegmentedControl
+          w="max-content"
           value={runestone?.slug ?? ''}
           onChange={setActiveType}
           data={runestones.map((entry) => ({
@@ -259,7 +260,7 @@ function RunestonesTab({ runestones }: { runestones: Runestone[] }) {
             label: entry.name,
           }))}
         />
-      </ScrollArea>
+      </Box>
       {runestone && <RunestoneTable runestone={runestone} />}
     </Stack>
   );

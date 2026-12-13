@@ -24,20 +24,62 @@ export type RegionStatus = 'global' | 'coming-to-global' | 'tw-only';
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
+/** Today's calendar day in UTC, as `YYYY-MM-DD`. */
+function todayIsoDate(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+
+/**
+ * Whether an announced global release date is today or earlier (UTC), the
+ * same rule as the data repo's `release_date_has_arrived`.
+ */
+export function hasGlobalReleaseArrived(
+  globalReleaseDate: string | null | undefined,
+  today: string = todayIsoDate(),
+): boolean {
+  return (
+    !!globalReleaseDate &&
+    ISO_DATE.test(globalReleaseDate) &&
+    globalReleaseDate <= today
+  );
+}
+
 /**
  * Classifies an entry from its `is_global` flag and its announced global
  * release date (characters' `release_date`). The data repo flips `is_global`
- * to true once that date arrives, so a scheduled date only matters while the
- * entry is still flagged TW/CN-only.
+ * to true once that date arrives, but only when its data is next updated, so
+ * an arrived date already counts as global here.
  */
 export function getRegionStatus(
   isGlobal: boolean | null | undefined,
   globalReleaseDate?: string | null,
+  today: string = todayIsoDate(),
 ): RegionStatus {
-  if (isGlobal !== false) return 'global';
+  if (isGlobal !== false || hasGlobalReleaseArrived(globalReleaseDate, today)) {
+    return 'global';
+  }
   return globalReleaseDate && ISO_DATE.test(globalReleaseDate)
     ? 'coming-to-global'
     : 'tw-only';
+}
+
+/**
+ * Marks entries whose announced global release date has arrived as global,
+ * so filters, badges, counts and search treat them as released before the
+ * data repo catches up. Only for `release_date` fields that hold the global
+ * release day (characters); cosmetics and lore use theirs for the TW/CN day.
+ * Returns the same array when nothing changes.
+ */
+export function withArrivedGlobalReleases<
+  T extends RegionScoped & { release_date?: string | null },
+>(items: T[], today: string = todayIsoDate()): T[] {
+  const arrived = (item: T) =>
+    item.is_global === false &&
+    hasGlobalReleaseArrived(item.release_date, today);
+  if (!items.some(arrived)) return items;
+  return items.map((item) =>
+    arrived(item) ? { ...item, is_global: true } : item,
+  );
 }
 
 export function comingToGlobalExplanation(globalReleaseDate: string): string {
@@ -89,11 +131,12 @@ export function countTwOnly(items: readonly RegionScoped[]): number {
 export function countComingToGlobal<T extends RegionScoped>(
   items: readonly T[],
   getGlobalReleaseDate: (item: T) => string | null | undefined,
+  today: string = todayIsoDate(),
 ): number {
   return items.reduce(
     (count, item) =>
       count +
-      (getRegionStatus(item.is_global, getGlobalReleaseDate(item)) ===
+      (getRegionStatus(item.is_global, getGlobalReleaseDate(item), today) ===
       'coming-to-global'
         ? 1
         : 0),

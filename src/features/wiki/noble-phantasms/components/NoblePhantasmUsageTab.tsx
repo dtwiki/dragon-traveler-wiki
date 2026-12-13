@@ -98,7 +98,7 @@ export default function NoblePhantasmUsageTab({
         }
         search={usageSearch}
         onSearchChange={onUsageSearchChange}
-        searchPlaceholder="Search by noble phantasm or character..."
+        searchPlaceholder="Search by name or character..."
         filterContent={
           <UsageFilterControls
             filterCount={usageFilterCount}

@@ -1,5 +1,6 @@
 import { Container, Stack, Tabs } from '@mantine/core';
 import ListPageHeader from '@/components/layout/ListPageHeader';
+import DataCorrectionButton from '@/components/tools/DataCorrectionButton';
 import { StaticSurface } from '@/components/ui/Surface';
 import AbilityMode from '@/features/dtdle/components/AbilityMode';
 import ClassicMode from '@/features/dtdle/components/ClassicMode';
@@ -23,7 +24,9 @@ export default function Dtdle() {
         <ListPageHeader
           title="DTdle"
           description="Guess today's mystery character. One character a day, unlimited guesses."
-        />
+        >
+          <DataCorrectionButton entityType="DTdle" />
+        </ListPageHeader>
 
         {/* Each mode persists its daily progress to storage, so unmounting
             hidden modes only drops transient input state. */}
