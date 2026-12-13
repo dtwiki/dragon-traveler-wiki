@@ -263,8 +263,11 @@ export default function DiamondCalculatorPage() {
           icon={<IoInformationCircleOutline />}
         >
           This is an average-value planner based on recurring income and
-          spending from your reference list. Set your current bank and cadence
-          values, then use the date field for rough balance projection.
+          spending. Set your current bank and cadence values, then use the date
+          field for rough balance projection. Ranked rewards, the Supreme
+          Monthly Card and rows without a tag come from the game's data; rows
+          tagged Estimate are community estimates, so adjust them to your
+          account.
         </Alert>
 
         <StaticSurface p={{ base: 'sm', sm: 'lg' }}>

@@ -1,4 +1,3 @@
-import DataTable from '@/components/ui/DataTable';
 import TranslationNote from '@/components/common/TranslationNote';
 import ListPageHeader from '@/components/layout/ListPageHeader';
 import DataCorrectionButton from '@/components/tools/DataCorrectionButton';
@@ -9,6 +8,7 @@ import WyrmspellBadge from '@/components/ui/WyrmspellBadge';
 import { StaticSurface } from '@/components/ui/Surface';
 import CharacterTag from '@/features/characters/components/CharacterTag';
 import {
+  Anchor,
   Box,
   Container,
   Group,
@@ -18,71 +18,14 @@ import {
   Title,
 } from '@mantine/core';
 import { PAGE_WIDTH } from '@/constants/ui';
-
-const FACTION_GIFTS: {
-  faction: string;
-  ssr: { slug: string; pts: number };
-  sr: { slug: string; pts: number };
-  r: { slug: string; pts: number };
-  n: { slug: string; pts: number };
-}[] = [
-  {
-    faction: 'Any',
-    ssr: { slug: 'luxury_tea_set', pts: 150 },
-    sr: { slug: 'grilled_steak', pts: 75 },
-    r: { slug: 'banquet_cake', pts: 30 },
-    n: { slug: 'fresh_apple', pts: 15 },
-  },
-  {
-    faction: 'Elemental Echo',
-    ssr: { slug: 'amber_necklace', pts: 100 },
-    sr: { slug: 'obsidian_arrowhead', pts: 50 },
-    r: { slug: 'coral_ornament', pts: 20 },
-    n: { slug: 'dandelion', pts: 10 },
-  },
-  {
-    faction: 'Illusion Veil',
-    ssr: { slug: 'black_lotus', pts: 100 },
-    sr: { slug: 'forbidden_scroll', pts: 50 },
-    r: { slug: 'rotten_branch', pts: 20 },
-    n: { slug: 'cave_mushroom', pts: 10 },
-  },
-  {
-    faction: 'Arcane Wisdom',
-    ssr: { slug: 'lilac_and_gooseberry', pts: 100 },
-    sr: { slug: 'potion_class_notes', pts: 50 },
-    r: { slug: 'ink_and_quill', pts: 20 },
-    n: { slug: 'manna', pts: 10 },
-  },
-  {
-    faction: 'Otherworld Return',
-    ssr: { slug: 'soul_bell', pts: 100 },
-    sr: { slug: 'graveyard_lily', pts: 50 },
-    r: { slug: 'preservative', pts: 20 },
-    n: { slug: 'ritual_candle', pts: 10 },
-  },
-  {
-    faction: 'Sanctum Glory',
-    ssr: { slug: 'stained_glass_window_decoration', pts: 100 },
-    sr: { slug: 'griffin_doll', pts: 50 },
-    r: { slug: 'a_knights_tale', pts: 20 },
-    n: { slug: 'wooden_training_sword', pts: 10 },
-  },
-  {
-    faction: 'Wild Spirit',
-    ssr: { slug: 'treant_sapling', pts: 100 },
-    sr: { slug: 'ring_casting_mold', pts: 50 },
-    r: { slug: 'fairy_dust', pts: 20 },
-    n: { slug: 'elven_biscuit', pts: 10 },
-  },
-];
+import { Link } from 'react-router';
 
 const GUILD_EXPEDITION_PRIORITIES: {
   priority: number;
   objective: React.ReactNode;
   reward: React.ReactNode;
 }[] = [
-  { priority: 1, objective: 'Rune Crystals', reward: '10x Class Rune' },
+  { priority: 1, objective: 'Rune Crystal', reward: '10x Class Rune' },
   {
     priority: 2,
     objective: 'Bosses',
@@ -96,7 +39,7 @@ const GUILD_EXPEDITION_PRIORITIES: {
   },
   {
     priority: 3,
-    objective: 'Normal enemies/ locked chests',
+    objective: 'Normal Enemy / Locked Chest',
     reward: (
       <>
         Key, <ResourceBadge size="xs" slug="leaf_of_the_world_tree" /> / Gems,
@@ -106,7 +49,7 @@ const GUILD_EXPEDITION_PRIORITIES: {
   },
   {
     priority: 4,
-    objective: 'Dragon Soul Statues',
+    objective: 'Dragon Soul Statue',
     reward: '1x RANDOM SR Dragon Shard',
   },
   {
@@ -117,7 +60,7 @@ const GUILD_EXPEDITION_PRIORITIES: {
   { priority: 6, objective: 'Rune Monument', reward: '1x Class Rune' },
   {
     priority: 7,
-    objective: 'Cart Full of Dragon Souls',
+    objective: 'Cart Full of Dragon Soul Stones',
     reward: (
       <>
         1x <ResourceBadge size="xs" slug="wyrm_essence" /> Pack (1 hr)
@@ -135,7 +78,7 @@ const GUILD_EXPEDITION_PRIORITIES: {
   },
   {
     priority: 9,
-    objective: 'Ancient Tree',
+    objective: 'Ancient Experience Tree',
     reward: (
       <>
         1x <ResourceBadge size="xs" slug="luminary_exp" /> Pack (1 hr)
@@ -300,26 +243,26 @@ export default function BeginnerQA() {
 
             <QA q="What is the best way to spend Diamonds?">
               Priority path: shop essentials &gt; sweeps (except Wyrm Essence)
-              &gt; golden clover resources &gt; planned pulls &gt; patrols &gt;
-              auctions.
+              &gt; <ResourceBadge slug="golden_clover" /> events &gt; planned
+              pulls &gt; patrols &gt; auctions.
               <br />
               Avoid unplanned pulls or standard-pool pulls.
             </QA>
 
             <QA q="Which shops should I buy from?">
-              • Mystery Shop: <ResourceBadge slug="exploration_guide" />{' '}
+              • Mystery Store: <ResourceBadge slug="exploration_guide" />{' '}
               (daily), <ResourceBadge slug="primal_amber" /> (monthly).
-              <br />• Arena Shop: discounted{' '}
+              <br />• Arena Store: discounted{' '}
               <ResourceBadge slug="mythic_summoning_ticket" /> &gt;{' '}
               <ResourceBadge slug="primal_amber" /> &gt; full-price{' '}
               <NoWrap>
                 <ResourceBadge slug="mythic_summoning_ticket" />.
               </NoWrap>
-              <br />• God Realm Shop: <ResourceBadge slug="fate_horn" />{' '}
+              <br />• Divine Realm Store: <ResourceBadge slug="golden_horn" />{' '}
               (weekly) &gt; <ResourceBadge slug="aurora_dust" /> (daily) &gt;{' '}
               <CharacterTag slug="medusa_ssr" /> (SSR, one copy first, then
               shards).
-              <br />• Guild Shop: <ResourceBadge slug="dragonblood" /> (weekly)
+              <br />• Guild Store: <ResourceBadge slug="dragonblood" /> (weekly)
               &gt; shards. Buy <ResourceBadge slug="leaf_of_the_world_tree" />{' '}
               here if stuck on evolution.
             </QA>
@@ -385,12 +328,16 @@ export default function BeginnerQA() {
             <QA q="How do Golden Leaf events work?">
               Events rotate weekly (Howlkins → Wyrmspells → Artifacts).
               Typically aim to complete one full round (commonly 270 or 900
-              pulls) to secure the core reward (12 Golden Leaves). If you cannot
-              complete the round, try to just reach the 500 breakpoint or skip +
-              save.
+              pulls) to secure the core reward (12{' '}
+              <NoWrap>
+                <ResourceBadge slug="golden_clover" />
+                ).
+              </NoWrap>{' '}
+              If you cannot complete the round, try to just reach the 500
+              breakpoint or skip + save.
             </QA>
 
-            <QA q="What should I exchange Golden Leaves for?">
+            <QA q="What should I exchange Golden Clovers for in the Golden Leaf Store?">
               <ResolvedHowlkinBadge slug="black_dragon" /> ≥{' '}
               <ResolvedHowlkinBadge slug="pumpkin_knight" /> &gt;{' '}
               <WyrmspellBadge slug="agility_aura" /> &gt; Mythic Wyrm Spells
@@ -399,14 +346,22 @@ export default function BeginnerQA() {
               <br />
               Avoid exchanging for Diamond-equivalent currency or generic
               shards.
+              <br />
+              <br />
+              This order predates newer Golden Leaf Store stock such as Goddess
+              Memories, newer artifacts and wyrmspells, and{' '}
+              <NoWrap>
+                <ResourceBadge slug="primal_amber" />,
+              </NoWrap>{' '}
+              so weigh those yourself.
             </QA>
 
             <QA q="What are the Guild priorities?">
               Always do Guild Wars (losses still give points). Always hit the
               Guild Dragon (primary{' '}
-              <ResourceBadge slug="leaf_of_the_world_tree" /> source). In
-              Exploration, prioritize Limited Resources &gt; Rune Crystals &gt;
-              Dragon Soul Statues.
+              <ResourceBadge slug="leaf_of_the_world_tree" /> source). In Guild
+              Expedition, prioritize Limited Resources &gt; Rune Crystal &gt;
+              Dragon Soul Statue.
               <br />
               <br />
               Guild Expedition priority:
@@ -457,52 +412,13 @@ export default function BeginnerQA() {
               Affection Gifts
             </Title>
             <Text size="sm" c="dimmed">
-              Each faction has one preferred gift per quality tier. Faction
-              gifts give the listed affection points to Luminaries of that
-              faction. Universal gifts (Any) work on all Luminaries but yield
-              fewer points than a matched faction gift.
+              Each faction has preferred gifts. See the Gifts tab on the{' '}
+              <Anchor component={Link} to="/affection?tab=gifts">
+                Affection
+              </Anchor>{' '}
+              page for every gift, the points it gives and the factions that
+              favour it.
             </Text>
-            <DataTable
-              minWidth={520}
-              withTableBorder
-              withColumnBorders
-              pinFirstColumn
-            >
-              <Table.Thead>
-                <Table.Tr>
-                  <Table.Th>Faction</Table.Th>
-                  <Table.Th>SSR</Table.Th>
-                  <Table.Th>SR</Table.Th>
-                  <Table.Th>R</Table.Th>
-                  <Table.Th>N</Table.Th>
-                </Table.Tr>
-              </Table.Thead>
-              <Table.Tbody>
-                {FACTION_GIFTS.map(({ faction, ssr, sr, r, n }) => (
-                  <Table.Tr key={faction}>
-                    <Table.Td>
-                      <Text size="sm" fw={faction === 'Any' ? 600 : undefined}>
-                        {faction}
-                      </Text>
-                    </Table.Td>
-                    {[ssr, sr, r, n].map((gift) => (
-                      <Table.Td key={gift.slug}>
-                        <Group gap={4} wrap="nowrap">
-                          <ResourceBadge slug={gift.slug} />
-                          <Text
-                            size="xs"
-                            c="dimmed"
-                            style={{ whiteSpace: 'nowrap' }}
-                          >
-                            +{gift.pts}
-                          </Text>
-                        </Group>
-                      </Table.Td>
-                    ))}
-                  </Table.Tr>
-                ))}
-              </Table.Tbody>
-            </DataTable>
           </Stack>
         </StaticSurface>
 

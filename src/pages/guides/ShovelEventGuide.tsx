@@ -5,6 +5,7 @@ import DataCorrectionButton from '@/components/tools/DataCorrectionButton';
 import ResourceBadge from '@/components/ui/ResourceBadge';
 import { StaticSurface } from '@/components/ui/Surface';
 import { BREAKPOINTS, PAGE_WIDTH } from '@/constants/ui';
+import type { ReactNode } from 'react';
 import {
   Code,
   Container,
@@ -22,13 +23,23 @@ const TARGET_ROWS = [
     target: '1,050 layers',
     recommendation: 'F2P safe zone; recommended for almost all players',
     cost: '~5,600 Diamonds total',
-    rewards: '2 Golden Slimes',
+    rewards: (
+      <>
+        2x <ResourceBadge size="xs" slug="5_star_slime_shards" />
+      </>
+    ),
   },
   {
     target: '2,160 layers',
     recommendation: 'Whale/hoarder push if you have 20k–30k Diamonds saved',
     cost: 'Depends on efficiency + late top-ups',
-    rewards: 'Selectable Monsters + Refinement Crystals + 2x Weapon Chests',
+    rewards: (
+      <>
+        <ResourceBadge size="xs" slug="ssr_howlkin_egg_shard_selection" /> +{' '}
+        <ResourceBadge size="xs" slug="tempering_crystal" /> + 2x{' '}
+        <ResourceBadge size="xs" slug="ssr_weapon_accessory_selection" />
+      </>
+    ),
   },
 ];
 
@@ -46,13 +57,13 @@ const EFFICIENCY_ROWS = [
   {
     metric: 'Score around 3.0',
     value:
-      'Usually on track but 2,160 often needs expensive 120-Diamond shovel buys for final 3 days',
+      'Usually on track, but 2,160 often needs extra shovels beyond the daily packs in the final 3 days',
     note: 'Plan late top-ups and re-check score daily',
   },
   {
     metric: 'Score 4.0+',
     value: 'Very efficient routeing (often with maps/guides)',
-    note: 'You can reach end milestones with far fewer expensive shovel buys',
+    note: 'You can reach end milestones with far fewer extra shovels',
   },
 ];
 
@@ -68,7 +79,7 @@ interface GuideTableProps<Row> {
 }
 
 /** Table on wider screens; stacked label/value cards on phones. */
-function GuideTable<Row extends Record<string, string>>({
+function GuideTable<Row extends Record<string, ReactNode>>({
   columns,
   rows,
   minWidth,
@@ -79,16 +90,20 @@ function GuideTable<Row extends Record<string, string>>({
   if (!isWide) {
     return (
       <Stack gap="xs">
-        {rows.map((row) => (
-          <Paper key={row[primary.key]} withBorder p="sm" radius="sm">
+        {rows.map((row, index) => (
+          <Paper key={index} withBorder p="sm" radius="sm">
             <Stack gap={6}>
-              <Text fw={600}>{row[primary.key]}</Text>
+              <Text fw={600} component="div">
+                {row[primary.key]}
+              </Text>
               {rest.map((column) => (
                 <div key={String(column.key)}>
                   <Text size="xs" c="dimmed">
                     {column.label}
                   </Text>
-                  <Text size="sm">{row[column.key]}</Text>
+                  <Text size="sm" component="div">
+                    {row[column.key]}
+                  </Text>
                 </div>
               ))}
             </Stack>
@@ -108,8 +123,8 @@ function GuideTable<Row extends Record<string, string>>({
         </Table.Tr>
       </Table.Thead>
       <Table.Tbody>
-        {rows.map((row) => (
-          <Table.Tr key={row[primary.key]}>
+        {rows.map((row, index) => (
+          <Table.Tr key={index}>
             <Table.Td>
               <Text fw={600}>{row[primary.key]}</Text>
             </Table.Td>
@@ -141,8 +156,8 @@ export default function ShovelEventGuide() {
     <Container size={PAGE_WIDTH.READING} py={{ base: 'lg', sm: 'xl' }}>
       <Stack gap="lg">
         <ListPageHeader
-          title="Shovel Event Guide"
-          description="Practical strategy for weekly shovel events: spend timing, efficiency checks, and stop points."
+          title="Treasure Hunt (Shovel Event) Guide"
+          description="Practical strategy for the Treasure Hunt shovel event, which runs for 7 days about every 6 weeks: spend timing, efficiency checks, and stop points."
         >
           <DataCorrectionButton entityType="shovel event guide" />
         </ListPageHeader>
@@ -237,8 +252,8 @@ export default function ShovelEventGuide() {
                 spending extra diamonds.
               </List.Item>
               <List.Item>
-                If your score is near 3.0, prepare late expensive shovel buys.
-                If 4.0+, you can often save thousands of diamonds.
+                If your score is near 3.0, prepare to top up shovels late. If
+                4.0+, you can often save thousands of diamonds.
               </List.Item>
             </List>
           </Stack>
@@ -251,8 +266,9 @@ export default function ShovelEventGuide() {
             </Title>
             <Text>
               If you have surplus diamonds (roughly 20,000–30,000), pushing to
-              2,160 for weapon chests can be worth it because specific weapons
-              are very rare elsewhere.
+              2,160 for the{' '}
+              <ResourceBadge slug="ssr_weapon_accessory_selection" /> chests can
+              be worth it because specific weapons are very rare elsewhere.
             </Text>
             <Text size="sm" c="dimmed">
               Use your own measured efficiency before committing extra packs.

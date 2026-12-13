@@ -629,7 +629,7 @@ export const ROUTE_CATALOG = [
     meta: {
       title: 'FAQ',
       description:
-        'Frequently asked questions covering wiki usage, beginner priorities, and practical progression guidance.',
+        'Frequently asked questions about using the wiki: finding pages, where its data comes from, saved settings, and community publishing.',
     },
   },
   {
@@ -676,16 +676,19 @@ export const ROUTE_CATALOG = [
   {
     id: 'shovelEvent',
     pattern: '/toolbox/shovel-event',
-    searchKeywords: 'shovel event digging layers efficiency bombs rockets',
+    searchKeywords:
+      'shovel event treasure hunt digging layers efficiency bombs rockets',
     meta: {
-      title: 'Shovel Event Guide',
+      title: 'Treasure Hunt (Shovel Event) Guide',
       description:
-        'Optimize Shovel Event progression with milestone planning, route choices, and reward efficiency tips.',
+        'Plan the Treasure Hunt shovel event, which runs for 7 days about every 6 weeks, with layer targets, spend timing and efficiency checks.',
     },
   },
   {
     id: 'dtdle',
     pattern: '/toolbox/dtdle',
+    searchKeywords:
+      'dtdle daily game guess character wordle quiz quote ability illustration',
     meta: {
       title: 'DTdle',
       description:
