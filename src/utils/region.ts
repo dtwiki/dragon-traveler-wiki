@@ -1,4 +1,4 @@
-import { formatIsoDate } from './timestamps.ts';
+import { formatIsoDate, todayIsoDate } from './timestamps.ts';
 
 /**
  * Which server's content the wiki lists. `all` shows global and TW/CN-only
@@ -23,11 +23,6 @@ export const TW_ONLY_EXPLANATION = 'Only released on the TW/CN server so far.';
 export type RegionStatus = 'global' | 'coming-to-global' | 'tw-only';
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
-
-/** Today's calendar day in UTC, as `YYYY-MM-DD`. */
-function todayIsoDate(): string {
-  return new Date().toISOString().slice(0, 10);
-}
 
 /**
  * Whether an announced global release date is today or earlier (UTC), the

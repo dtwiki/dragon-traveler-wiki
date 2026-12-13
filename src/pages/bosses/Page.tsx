@@ -140,7 +140,7 @@ export default function BossesPage() {
               noun="boss"
               search={search}
               onSearchChange={setSearch}
-              searchPlaceholder="Search bosses, skills and events..."
+              searchPlaceholder="Search bosses..."
               filterContent={
                 <EntityFilter
                   groups={FILTER_GROUPS}
