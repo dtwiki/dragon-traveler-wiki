@@ -270,7 +270,7 @@ A table that fits its card has no scroll container, so its sticky header sticks 
 
 Exceptions keep a plain Mantine `Table`:
 
-- Small fixed tables that always fit their card and never scroll (calculator summaries, Heart Trial rates, affection rewards, golden alliance bonuses).
+- Small fixed tables that always fit their card and never scroll (calculator summaries, affection rewards, golden alliance bonuses).
 - The Oracle Scroll progression tables (`OracleScrollDetails`), which scroll vertically inside a fixed-height box with Mantine's own sticky header (`Table.ScrollContainer` with `mah`); `DataTable`'s sticky header follows the page, not an inner scroll box.
 
 ### Dates
