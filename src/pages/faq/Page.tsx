@@ -75,11 +75,11 @@ const FAQ_SECTIONS: FAQSection[] = [
         color: 'cyan',
       },
       {
-        question: 'How do I quickly find characters, gear, or guides?',
+        question: 'How do I quickly find characters, gear, or tools?',
         answer: (
           <>
             Use the global search button in the header (or press /) when you
-            know part of a name; it jumps straight to entries and guide pages.
+            know part of a name; it jumps straight to entries and tool pages.
             Use the sidebar to browse by category.
           </>
         ),
