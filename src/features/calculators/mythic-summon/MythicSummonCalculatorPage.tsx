@@ -167,7 +167,7 @@ export default function MythicSummonCalculatorPage() {
     // Regular pulls have the normal drop rate
     const mythicShardsPerRegularSummon = calculateExpectedValue(shardRates);
 
-    // Guaranteed pulls have 100% chance to get a mythic shard drop
+    // Guaranteed pulls always drop shards
     const mythicShardsFromRegular = mythicShardsPerRegularSummon * regularPulls;
     const mythicShardsFromGuaranteed =
       guaranteedMythicShardsValue * guaranteedPulls;
@@ -246,7 +246,7 @@ export default function MythicSummonCalculatorPage() {
     };
 
     if (targetShards && targetShards > 0) {
-      requiredSummons['mythic_luminary_shard'] = findSummonsForTarget(
+      requiredSummons['luminary_shard'] = findSummonsForTarget(
         (count) => getExpectedBySummons(count).mythicShards,
         targetShards,
       );
@@ -339,7 +339,7 @@ export default function MythicSummonCalculatorPage() {
             <SimpleGrid cols={{ base: 1, xs: 2, md: 4 }} spacing="md">
               <NumberInput
                 hideControls={isMobile}
-                label="Target Mythic Luminary Shards"
+                label="Target Luminary Shards"
                 value={targetShards ?? ''}
                 onChange={(val) => setTargetShards(parseNumberInput(val))}
                 min={0}
@@ -460,7 +460,7 @@ export default function MythicSummonCalculatorPage() {
                 •
               </Text>
               <Text size="sm" className="dt-link-text">
-                Next guaranteed mythic shard pull in:{' '}
+                Next guaranteed shard pull in:{' '}
                 <strong>{results.nextGuaranteedPull}</strong> summon
                 {results.nextGuaranteedPull !== 1 ? 's' : ''}
               </Text>
@@ -496,11 +496,11 @@ export default function MythicSummonCalculatorPage() {
             >
               <StatCard
                 icon={<IoStar />}
-                title="Mythic Luminary Shards"
+                title="Luminary Shards"
                 value={results.totalMythicShards.toFixed(1)}
                 color={accent.primary}
                 subtitle={`${results.mythicShards.toFixed(1)} drops + ${results.milestoneShards} milestone`}
-                resourceSlug={isMobile ? undefined : 'mythic_luminary_shard'}
+                resourceSlug={isMobile ? undefined : 'luminary_shard'}
                 showIcon={false}
                 showTitle={isMobile}
                 showResourceQuantity={false}
@@ -555,15 +555,15 @@ export default function MythicSummonCalculatorPage() {
                   <Table.Thead>
                     <Table.Tr>
                       <Table.Th>Resource</Table.Th>
-                      <Table.Th ta="right">Expected</Table.Th>
-                      <Table.Th ta="right">Simulated</Table.Th>
-                      <Table.Th ta="right">Diff</Table.Th>
+                      <Table.Th>Expected</Table.Th>
+                      <Table.Th>Simulated</Table.Th>
+                      <Table.Th>Diff</Table.Th>
                     </Table.Tr>
                   </Table.Thead>
                   <Table.Tbody>
                     {[
                       {
-                        slug: 'mythic_luminary_shard',
+                        slug: 'luminary_shard',
                         expected: results.totalMythicShards,
                         simulated: simResult.totalShards,
                       },
@@ -589,13 +589,11 @@ export default function MythicSummonCalculatorPage() {
                           <Table.Td>
                             <ResourceBadge slug={slug} size="xs" />
                           </Table.Td>
-                          <Table.Td ta="right" c="dimmed">
-                            {expected.toFixed(1)}
-                          </Table.Td>
-                          <Table.Td ta="right">
+                          <Table.Td c="dimmed">{expected.toFixed(1)}</Table.Td>
+                          <Table.Td>
                             <strong>{simulated}</strong>
                           </Table.Td>
-                          <Table.Td ta="right">
+                          <Table.Td>
                             <Badge
                               size="sm"
                               variant="light"
@@ -620,7 +618,7 @@ export default function MythicSummonCalculatorPage() {
             Next milestone: <strong>{nextMilestone.summons} summons</strong> for{' '}
             <strong>{nextMilestone.shards}</strong>{' '}
             <ResourceBadge
-              slug="mythic_luminary_shard"
+              slug="luminary_shard"
               quantity={nextMilestone.shards}
               size="xs"
             />{' '}
