@@ -1,7 +1,7 @@
 import {
   balanceNavColumns,
   childIsActive,
-  isNavGroup,
+  groupNavLeafRuns,
   isNavPathActive,
   NAV_ITEMS,
   type NavGroup,
@@ -77,14 +77,16 @@ function LeafMenuItem({ leaf }: { leaf: NavLeaf }) {
 const MEGA_MENU_MAX_COLUMNS = 3;
 const MEGA_MENU_ROWS_PER_COLUMN = 10;
 
-function MegaMenuChild({ child }: { child: NavLeaf | NavGroup }) {
-  if (!isNavGroup(child)) return <LeafMenuItem leaf={child} />;
+function MegaMenuBlock({ block }: { block: NavGroup | NavLeaf[] }) {
+  const leaves = Array.isArray(block) ? block : block.children;
   return (
     <Stack gap={2}>
-      <Text size="xs" fw={700} c="dimmed" tt="uppercase" px={8}>
-        {child.label}
-      </Text>
-      {child.children.map((leaf) => (
+      {!Array.isArray(block) && (
+        <Text size="xs" fw={700} c="dimmed" tt="uppercase" px={8}>
+          {block.label}
+        </Text>
+      )}
+      {leaves.map((leaf) => (
         <LeafMenuItem key={leaf.path} leaf={leaf} />
       ))}
     </Stack>
@@ -109,10 +111,10 @@ function MegaMenu({ group }: { group: NavItem }) {
     >
       {columns.map((column) => (
         <Stack key={column[0].label} gap="md" style={{ whiteSpace: 'nowrap' }}>
-          {column.map((child) => (
-            <MegaMenuChild
-              key={isNavGroup(child) ? child.label : child.path}
-              child={child}
+          {groupNavLeafRuns(column).map((block) => (
+            <MegaMenuBlock
+              key={Array.isArray(block) ? block[0].path : block.label}
+              block={block}
             />
           ))}
         </Stack>
