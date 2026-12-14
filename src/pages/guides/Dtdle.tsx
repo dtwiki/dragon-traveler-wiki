@@ -21,10 +21,7 @@ export default function Dtdle() {
   return (
     <Container size={PAGE_WIDTH.READING} py={{ base: 'lg', sm: 'xl' }}>
       <Stack gap="lg">
-        <ListPageHeader
-          title="DTdle"
-          description="Guess today's mystery character. One character a day, unlimited guesses."
-        >
+        <ListPageHeader title="DTdle">
           <DataCorrectionButton entityType="DTdle" />
         </ListPageHeader>
 

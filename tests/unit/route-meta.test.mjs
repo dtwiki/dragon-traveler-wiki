@@ -4,6 +4,8 @@ import test from 'node:test';
 import {
   ROUTE_CATALOG,
   ROUTE_META,
+  ROUTE_PATH,
+  RETIRED_ROUTE_REDIRECTS,
   getNavigationPatterns,
   getRouteSummary,
 } from '../../src/constants/route-meta.ts';
@@ -59,6 +61,23 @@ test('every application content route has metadata or a documented fallback', as
       `Invalid alias target: ${targetPath}`,
     );
     assert.ok(aliasPath.startsWith('/'), `Invalid alias path: ${aliasPath}`);
+  }
+});
+
+test('retired guide pages redirect to the FAQ, with static pages for crawlers', () => {
+  for (const retiredPath of ['/toolbox/beginner-qa', '/toolbox/shovel-event']) {
+    assert.equal(RETIRED_ROUTE_REDIRECTS.get(retiredPath), ROUTE_PATH.faq);
+    assert.equal(LEGACY_ROUTE_ALIASES.get(retiredPath), ROUTE_PATH.faq);
+    assert.equal(
+      LEGACY_ROUTE_ALIASES.get(retiredPath.replace('/toolbox/', '/guides/')),
+      ROUTE_PATH.faq,
+    );
+  }
+  for (const retiredPath of RETIRED_ROUTE_REDIRECTS.keys()) {
+    assert.ok(
+      !ROUTE_META.some(({ pattern }) => pattern === retiredPath),
+      `Retired path still has a page: ${retiredPath}`,
+    );
   }
 });
 

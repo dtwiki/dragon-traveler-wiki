@@ -2,7 +2,10 @@ import DataTable from '@/components/ui/DataTable';
 import {
   ActionIcon,
   Alert,
+  Anchor,
+  Badge,
   Button,
+  Collapse,
   Group,
   NumberInput,
   Paper,
@@ -12,8 +15,10 @@ import {
   Text,
   TextInput,
   Title,
+  Tooltip,
 } from '@mantine/core';
 import { useMediaQuery } from '@mantine/hooks';
+import { useId, useState } from 'react';
 import {
   IoAdd,
   IoDiamond,
@@ -29,6 +34,7 @@ import type {
   DiamondSourceRow,
   DiamondSourceType,
 } from '@/features/calculators/diamond/types';
+import { VERIFIED_SOURCE_IDS } from '@/features/calculators/diamond/diamond-data';
 import { parseNumberInput } from '@/utils';
 
 interface DiamondSourceTableProps {
@@ -44,10 +50,10 @@ interface DiamondSourceTableProps {
   onRemove: (type: DiamondSourceType, id: string) => void;
 }
 
-const COVERAGE_NOTES: Record<DiamondSourceType, string> = {
-  gain: 'This calculator does not include every possible diamond income source by default. Common extras include Level 8 affection date, Luminary codex, Wyrmbone Ruins, Lifetime achievements, and World Tree Covenant. Add missing entries as custom sources.',
+const COVERAGE_EXTRAS: Record<DiamondSourceType, string> = {
+  gain: 'Level 8 affection date, Luminary codex, Wyrmbone Ruins, Lifetime achievements, and World Tree Covenant',
   spend:
-    'This calculator does not include every possible diamond spend source by default. Common extras include Shovel event, Fate treasure hunt items, Aurora Crystal, and Auction House. Add missing entries as custom sources.',
+    'Treasure Hunt shovel packs, Fate treasure hunt items, Aurora Crystal, and Auction House',
 };
 
 export default function DiamondSourceTable({
@@ -58,6 +64,8 @@ export default function DiamondSourceTable({
   onAdd,
   onRemove,
 }: DiamondSourceTableProps) {
+  const [showExtras, setShowExtras] = useState(false);
+  const extrasId = useId();
   const isGain = type === 'gain';
   const label = isGain ? 'Gain' : 'Spend';
   const isWide = useMediaQuery(BREAKPOINTS.XS);
@@ -102,8 +110,17 @@ export default function DiamondSourceTable({
         size="xs"
         styles={customInputStyles}
       />
-    ) : (
+    ) : VERIFIED_SOURCE_IDS.has(source.id) ? (
       source.label
+    ) : (
+      <Group gap={6} wrap="wrap" component="span">
+        <span>{source.label}</span>
+        <Tooltip label="Community estimate; the game's data doesn't list this amount">
+          <Badge size="xs" variant="light" color="gray" tabIndex={0}>
+            Estimate
+          </Badge>
+        </Tooltip>
+      </Group>
     );
 
   const renderCadenceInput = (source: DiamondSourceRow) => (
@@ -173,10 +190,30 @@ export default function DiamondSourceTable({
         <Alert
           variant="light"
           color={accentColor}
-          title="Coverage Note"
           icon={<IoInformationCircleOutline />}
+          p="xs"
         >
-          {COVERAGE_NOTES[type]}
+          <Group gap={4} wrap="wrap">
+            <Text size="sm">
+              Not every {label.toLowerCase()} source is listed.
+            </Text>
+            <Anchor
+              component="button"
+              type="button"
+              size="sm"
+              onClick={() => setShowExtras((value) => !value)}
+              aria-expanded={showExtras}
+              aria-controls={extrasId}
+            >
+              {showExtras ? 'Hide common extras' : 'Show common extras'}
+            </Anchor>
+          </Group>
+          <Collapse expanded={showExtras} id={extrasId}>
+            <Text size="sm" pt={4}>
+              Common extras include {COVERAGE_EXTRAS[type]}. Add missing entries
+              as custom sources.
+            </Text>
+          </Collapse>
         </Alert>
         {isWide ? (
           <DataTable minWidth={480} highlightOnHover withTableBorder>

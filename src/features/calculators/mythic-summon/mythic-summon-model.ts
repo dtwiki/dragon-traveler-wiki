@@ -1,5 +1,6 @@
 import type { DropRate } from '@/features/calculators/mythic-summon/drop-rates';
-import type { Milestone } from '@/features/calculators/mythic-summon/mythic-summon-data';
+import { GUARANTEE_INTERVAL } from './mythic-summon-data.ts';
+import type { MythicalSummonMilestone as Milestone } from '@/features/wiki/banners/types';
 
 export function calculateGuaranteedPulls(
   currentPulls: number,
@@ -9,13 +10,14 @@ export function calculateGuaranteedPulls(
     return 0;
   }
 
-  const firstGuaranteedPull = 5 - (currentPulls % 5);
+  const firstGuaranteedPull =
+    GUARANTEE_INTERVAL - (currentPulls % GUARANTEE_INTERVAL);
 
   if (summons < firstGuaranteedPull) {
     return 0;
   }
 
-  return 1 + Math.floor((summons - firstGuaranteedPull) / 5);
+  return 1 + Math.floor((summons - firstGuaranteedPull) / GUARANTEE_INTERVAL);
 }
 
 export function calculateRegularPulls(
@@ -34,53 +36,31 @@ export function calculateMilestoneRewards(
     .reduce((sum, m) => sum + m.shards, 0);
 }
 
-/** Normalizes a drop table's chances to sum to 1, for use on a guaranteed roll. */
-export function normalizeDropTable(rates: DropRate[]): DropRate[] {
-  const total = rates.reduce((sum, rate) => sum + rate.chance, 0);
-  if (total <= 0) {
-    return rates;
-  }
-
-  return rates.map((rate) => ({ ...rate, chance: rate.chance / total }));
-}
-
-/** Rolls once against a drop table. Returns 0 if the roll misses every entry. */
-export function rollDropTable(rates: DropRate[]): number {
+/** Rolls once against a drop table; undefined when the roll misses every entry. */
+function pickDrop<T extends DropRate>(rates: T[]): T | undefined {
   const roll = Math.random();
   let cumulative = 0;
 
   for (const rate of rates) {
     cumulative += rate.chance;
     if (roll < cumulative) {
-      return rate.amount;
+      return rate;
     }
   }
 
-  return 0;
+  return undefined;
 }
 
-/**
- * Probability that the 5th-pull guarantee actually fires. Always 1 unless
- * conditional pity is enabled, in which case it only fires when the first 4
- * pulls in the group of 5 all missed the shard drop table.
- */
-export function computePityTriggerProbability(
-  shardRates: DropRate[],
-  conditionalPity: boolean,
-): number {
-  if (!conditionalPity) {
-    return 1;
-  }
-
-  const dropChance = shardRates.reduce((sum, rate) => sum + rate.chance, 0);
-  return Math.pow(1 - dropChance, 4);
+/** Rolls once against a drop table. Returns 0 if the roll misses every entry. */
+export function rollDropTable(rates: DropRate[]): number {
+  return pickDrop(rates)?.amount ?? 0;
 }
 
 export interface SimulateOnceInputs {
   currentPulls: number;
   numSummons: number;
-  conditionalPity: boolean;
   shardRates: DropRate[];
+  guaranteedShardRates: DropRate[];
   wishingLilyRates: DropRate[];
   substituteDollRates: DropRate[];
   diamondRates: DropRate[];
@@ -101,8 +81,8 @@ export interface SimResult {
 export function simulateOnce({
   currentPulls,
   numSummons,
-  conditionalPity,
   shardRates,
+  guaranteedShardRates,
   wishingLilyRates,
   substituteDollRates,
   diamondRates,
@@ -115,42 +95,33 @@ export function simulateOnce({
   let substituteDolls = 0;
   let diamonds = 0;
 
-  const guaranteedShardRates = normalizeDropTable(shardRates);
   const bonusLilySpread = wishingLilyBonusMax - wishingLilyBonusMin + 1;
+  // A regular summon draws one drop from a single table: shards or one item.
+  const summonTable = [
+    ...shardRates.map((rate) => ({ ...rate, item: 'shard' as const })),
+    ...wishingLilyRates.map((rate) => ({ ...rate, item: 'lily' as const })),
+    ...substituteDollRates.map((rate) => ({ ...rate, item: 'doll' as const })),
+    ...diamondRates.map((rate) => ({ ...rate, item: 'diamond' as const })),
+  ];
 
-  // posInGroup tracks where we are within the current group of 5 (0-indexed).
-  // Position 4 is the guaranteed pull.
-  let posInGroup = currentPulls % 5;
-  let groupHadShard = false;
+  // posInGroup is the position within the current group of summons; the last
+  // position draws from the guaranteed shard table.
+  let posInGroup = currentPulls % GUARANTEE_INTERVAL;
 
   for (let i = 0; i < numSummons; i++) {
-    const isGuaranteedPull = posInGroup === 4;
-
-    // The 5th pull "uses up" the slot for other resources only when pity fires.
-    // In conditional pity mode pity only fires if no shard dropped in pulls 1-4.
-    const pityFires = isGuaranteedPull && (!conditionalPity || !groupHadShard);
-
-    if (isGuaranteedPull) {
-      shardsFromDrops += pityFires
-        ? rollDropTable(guaranteedShardRates)
-        : rollDropTable(shardRates);
-      groupHadShard = false;
+    if (posInGroup === GUARANTEE_INTERVAL - 1) {
+      shardsFromDrops += rollDropTable(guaranteedShardRates);
     } else {
-      const shardAmount = rollDropTable(shardRates);
-      if (shardAmount > 0) groupHadShard = true;
-      shardsFromDrops += shardAmount;
-    }
-
-    // Other drops only roll on pulls that aren't locked by a pity guarantee
-    if (!pityFires) {
-      wishingLilies += rollDropTable(wishingLilyRates);
-      substituteDolls += rollDropTable(substituteDollRates);
-      diamonds += rollDropTable(diamondRates);
+      const drop = pickDrop(summonTable);
+      if (drop?.item === 'shard') shardsFromDrops += drop.amount;
+      else if (drop?.item === 'lily') wishingLilies += drop.amount;
+      else if (drop?.item === 'doll') substituteDolls += drop.amount;
+      else if (drop?.item === 'diamond') diamonds += drop.amount;
     }
     wishingLilies +=
       Math.floor(Math.random() * bonusLilySpread) + wishingLilyBonusMin;
 
-    posInGroup = (posInGroup + 1) % 5;
+    posInGroup = (posInGroup + 1) % GUARANTEE_INTERVAL;
   }
 
   const milestoneShards =
