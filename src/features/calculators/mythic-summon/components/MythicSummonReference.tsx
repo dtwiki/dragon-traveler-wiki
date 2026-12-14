@@ -1,24 +1,30 @@
 import { Alert, SimpleGrid, Stack, Table, Text, Title } from '@mantine/core';
+import DataTable from '@/components/ui/DataTable';
 import ResourceBadge from '@/components/ui/ResourceBadge';
 import { StaticSurface } from '@/components/ui/Surface';
 import {
-  calculateConditionalGuaranteedValue,
   calculateExpectedValue,
-  calculateGuaranteedDropValue,
   type DropRate,
 } from '@/features/calculators/mythic-summon/drop-rates';
+import {
+  GUARANTEE_INTERVAL,
+  WISHING_LILY,
+  WISHING_LILY_BONUS_MAX,
+  WISHING_LILY_BONUS_MIN,
+  type MythicSummonRates,
+} from '@/features/calculators/mythic-summon/mythic-summon-data';
 
-interface Milestone {
-  summons: number;
-  shards: number;
+const SHARD_SLUG = 'mythic_luminary_shard';
+const REGULAR_PULLS_PER_GROUP = GUARANTEE_INTERVAL - 1;
+
+function formatChance(chance: number): string {
+  return `${Number((chance * 100).toFixed(2))}%`;
 }
 
 interface DropRateCardProps {
   resourceSlug: string;
   rates: DropRate[];
-  chanceDigits?: number;
-  amountLocale?: boolean;
-  expectedPulls: number;
+  expectedPerGroup: number;
   note?: React.ReactNode;
   noteColor?: string;
 }
@@ -26,9 +32,7 @@ interface DropRateCardProps {
 function DropRateCard({
   resourceSlug,
   rates,
-  chanceDigits = 2,
-  amountLocale = false,
-  expectedPulls,
+  expectedPerGroup,
   note,
   noteColor,
 }: DropRateCardProps) {
@@ -38,7 +42,7 @@ function DropRateCard({
         <Text fw={600}>
           <ResourceBadge slug={resourceSlug} />
         </Text>
-        <Table>
+        <DataTable minWidth={200}>
           <Table.Thead>
             <Table.Tr>
               <Table.Th>Amount</Table.Th>
@@ -48,22 +52,19 @@ function DropRateCard({
           <Table.Tbody>
             {rates.map((rate) => (
               <Table.Tr key={`${rate.amount}:${rate.chance}`}>
-                <Table.Td>
-                  {amountLocale ? rate.amount.toLocaleString() : rate.amount}
-                </Table.Td>
-                <Table.Td>
-                  {(rate.chance * 100).toFixed(chanceDigits)}%
-                </Table.Td>
+                <Table.Td>{rate.amount.toLocaleString()}</Table.Td>
+                <Table.Td>{formatChance(rate.chance)}</Table.Td>
               </Table.Tr>
             ))}
           </Table.Tbody>
-        </Table>
+        </DataTable>
         <Text size="xs" c="dimmed">
           Expected per summon:{' '}
           <strong>{calculateExpectedValue(rates).toFixed(2)}</strong>
         </Text>
         <Text size="xs" c="dimmed">
-          Expected per 5 summons: <strong>{expectedPulls.toFixed(2)}</strong>
+          Expected per {GUARANTEE_INTERVAL} summons:{' '}
+          <strong>{expectedPerGroup.toFixed(2)}</strong>
         </Text>
         {note ? (
           <Alert variant="light" color={noteColor} p="xs" mt="xs">
@@ -76,31 +77,19 @@ function DropRateCard({
 }
 
 export default function MythicSummonReference({
-  shardRates,
-  wishingLilyRates,
-  substituteDollRates,
-  diamondRates,
+  rates,
   guaranteedWishingLilies,
-  milestones,
   totalPulls,
-  conditionalPity,
   accentColor,
 }: {
-  shardRates: DropRate[];
-  wishingLilyRates: DropRate[];
-  substituteDollRates: DropRate[];
-  diamondRates: DropRate[];
+  rates: MythicSummonRates;
   guaranteedWishingLilies: number;
-  milestones: Milestone[];
   totalPulls: number;
-  conditionalPity: boolean;
   accentColor: string;
 }) {
-  const shardExpectedPerFive =
-    4 * calculateExpectedValue(shardRates) +
-    (conditionalPity
-      ? calculateConditionalGuaranteedValue(shardRates)
-      : calculateGuaranteedDropValue(shardRates));
+  const shardExpectedPerGroup =
+    REGULAR_PULLS_PER_GROUP * calculateExpectedValue(rates.shardRates) +
+    calculateExpectedValue(rates.guaranteedShardRates);
 
   return (
     <>
@@ -109,50 +98,42 @@ export default function MythicSummonReference({
       </Title>
       <SimpleGrid cols={{ base: 1, md: 2 }} spacing="md">
         <DropRateCard
-          resourceSlug="mythic_luminary_shard"
-          rates={shardRates}
-          chanceDigits={1}
-          expectedPulls={shardExpectedPerFive}
+          resourceSlug={SHARD_SLUG}
+          rates={rates.shardRates}
+          expectedPerGroup={shardExpectedPerGroup}
           noteColor={accentColor}
           note={
-            conditionalPity ? (
-              <>
-                <strong>Conditional pity:</strong> The 5th summon only
-                guarantees a shard if none of the first 4 dropped one (P ≈
-                12.96%). Otherwise it rolls at normal rates.
-              </>
-            ) : (
-              <>
-                <strong>Guaranteed:</strong> Every 5th summon guarantees one of
-                these drops (distribution based on rates above)
-              </>
-            )
-          }
-        />
-        <DropRateCard
-          resourceSlug="wishing_lily"
-          rates={wishingLilyRates}
-          chanceDigits={1}
-          expectedPulls={calculateExpectedValue(wishingLilyRates) * 4}
-          noteColor="pink"
-          note={
             <>
-              <strong>Bonus:</strong> Each summon also grants 5-9 Wishing Lilies
-              (avg. {guaranteedWishingLilies})
+              <strong>Guaranteed:</strong> Every {GUARANTEE_INTERVAL}th summon
+              draws shards from its own table instead:{' '}
+              {rates.guaranteedShardRates
+                .map((rate) => `${rate.amount} (${formatChance(rate.chance)})`)
+                .join(', ')}
+              .
             </>
           }
         />
-        <DropRateCard
-          resourceSlug="6_star_substitute_doll_fragment"
-          rates={substituteDollRates}
-          expectedPulls={calculateExpectedValue(substituteDollRates) * 4}
-        />
-        <DropRateCard
-          resourceSlug="diamond"
-          rates={diamondRates}
-          amountLocale
-          expectedPulls={calculateExpectedValue(diamondRates) * 4}
-        />
+        {[...rates.itemRates].map(([slug, itemRates]) => (
+          <DropRateCard
+            key={slug}
+            resourceSlug={slug}
+            rates={itemRates}
+            expectedPerGroup={
+              calculateExpectedValue(itemRates) * REGULAR_PULLS_PER_GROUP
+            }
+            noteColor="pink"
+            note={
+              slug === WISHING_LILY ? (
+                <>
+                  <strong>Bonus:</strong> Each summon also grants{' '}
+                  {WISHING_LILY_BONUS_MIN}-{WISHING_LILY_BONUS_MAX} Wishing
+                  Lilies (avg. {guaranteedWishingLilies}), as the in-game summon
+                  info states.
+                </>
+              ) : undefined
+            }
+          />
+        ))}
       </SimpleGrid>
       <Title order={2} size="h3">
         Milestone Rewards
@@ -160,10 +141,12 @@ export default function MythicSummonReference({
       <StaticSurface p="md">
         <Stack gap="xs">
           <Text fw={600}>
-            Milestone rewards (
-            <ResourceBadge slug="mythic_luminary_shard" />)
+            Milestone rewards (<ResourceBadge slug={SHARD_SLUG} />)
           </Text>
-          <Table>
+          <Text size="xs" c="dimmed">
+            Progress resets at the start of each Mythical Summon event.
+          </Text>
+          <DataTable minWidth={320}>
             <Table.Thead>
               <Table.Tr>
                 <Table.Th>Summons</Table.Th>
@@ -172,8 +155,8 @@ export default function MythicSummonReference({
               </Table.Tr>
             </Table.Thead>
             <Table.Tbody>
-              {milestones.map((milestone, index) => {
-                const cumulative = milestones
+              {rates.milestones.map((milestone, index) => {
+                const cumulative = rates.milestones
                   .slice(0, index + 1)
                   .reduce((sum, entry) => sum + entry.shards, 0);
                 const reached = totalPulls >= milestone.summons;
@@ -192,7 +175,7 @@ export default function MythicSummonReference({
                 );
               })}
             </Table.Tbody>
-          </Table>
+          </DataTable>
         </Stack>
       </StaticSurface>
     </>

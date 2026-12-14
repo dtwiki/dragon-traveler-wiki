@@ -25,7 +25,7 @@ import type {
   LoreScript,
   LoreSearchItem,
 } from '@/features/wiki/lore/types';
-import type { Banner } from '@/features/wiki/banners/types';
+import type { Banner, MythicalSummon } from '@/features/wiki/banners/types';
 import type { Boss } from '@/features/wiki/bosses/types';
 import type { TalentTree } from '@/features/wiki/talent-trees/types';
 import type {
@@ -215,6 +215,11 @@ export function useOracleScrolls() {
 export function useBanners() {
   const path = useLocalePath('banners.json');
   return useEntityArray<Banner>(path);
+}
+
+export function useMythicalSummon() {
+  const path = useLocalePath('mythical-summon.json');
+  return useEntityArray<MythicalSummon>(path);
 }
 
 export function useBosses() {
