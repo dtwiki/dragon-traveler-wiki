@@ -182,13 +182,21 @@ export default function Navigation({
                   );
                 }
 
+                const isLeafActive = isNavPathActive(
+                  child.path,
+                  location.pathname,
+                );
                 return (
                   <NavLink
                     key={child.path}
                     component={Link}
                     to={child.path}
                     label={child.label}
-                    active={isNavPathActive(child.path, location.pathname)}
+                    leftSection={
+                      child.icon &&
+                      renderNavIcon(child.icon, navAccent, isLeafActive)
+                    }
+                    active={isLeafActive}
                     color={navAccent}
                     onClick={onNavigate}
                   />

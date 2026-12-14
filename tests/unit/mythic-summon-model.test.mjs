@@ -1,29 +1,81 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { calculateExpectedValue } from '../../src/features/calculators/mythic-summon/drop-rates.ts';
 import {
-  calculateExpectedValue,
-  calculateGuaranteedDropValue,
-} from '../../src/features/calculators/mythic-summon/drop-rates.ts';
-import {
-  DIAMOND_RATES,
-  GUARANTEED_WISHING_LILIES_PER_SUMMON,
-  MILESTONES,
-  MYTHIC_LUMINARY_SHARD_RATES,
-  SUBSTITUTE_DOLL_FRAGMENT_RATES,
+  buildMythicSummonRates,
+  itemRatesFor,
   WISHING_LILY_BONUS_MAX,
   WISHING_LILY_BONUS_MIN,
-  WISHING_LILY_RATES,
 } from '../../src/features/calculators/mythic-summon/mythic-summon-data.ts';
 import {
   calculateGuaranteedPulls,
   calculateMilestoneRewards,
   calculateRegularPulls,
-  computePityTriggerProbability,
   findSummonsForTarget,
-  normalizeDropTable,
   rollDropTable,
   simulateOnce,
 } from '../../src/features/calculators/mythic-summon/mythic-summon-model.ts';
+
+// Shaped like data/<lang>/mythical-summon.json.
+const SUMMON = {
+  name: 'Mythical Summon',
+  slug: 'mythical_summon',
+  shard_drops: [
+    { quantity: 5, chance: 7 },
+    { quantity: 3, chance: 13 },
+    { quantity: 2, chance: 6 },
+    { quantity: 1, chance: 14 },
+  ],
+  item_drops: [
+    { resource_slug: 'wishing_lily', quantity: 30, chance: 1.5 },
+    { resource_slug: 'wishing_lily', quantity: 10, chance: 18.5 },
+    {
+      resource_slug: '6_star_substitute_doll_fragment',
+      quantity: 5,
+      chance: 39.4,
+    },
+    { resource_slug: 'diamond', quantity: 3000, chance: 0.6 },
+  ],
+  guaranteed_shard_drops: [
+    { quantity: 5, chance: 17.5 },
+    { quantity: 3, chance: 32.5 },
+    { quantity: 2, chance: 15 },
+    { quantity: 1, chance: 35 },
+  ],
+  milestones: [
+    { summons: 30, shards: 3 },
+    { summons: 10, shards: 2 },
+  ],
+  last_updated: 0,
+};
+const RATES = buildMythicSummonRates(SUMMON);
+const MILESTONES = RATES.milestones;
+const SIM_INPUTS = {
+  shardRates: RATES.shardRates,
+  guaranteedShardRates: RATES.guaranteedShardRates,
+  wishingLilyRates: itemRatesFor(RATES, 'wishing_lily'),
+  substituteDollRates: itemRatesFor(RATES, '6_star_substitute_doll_fragment'),
+  diamondRates: itemRatesFor(RATES, 'diamond'),
+  milestones: MILESTONES,
+  wishingLilyBonusMin: WISHING_LILY_BONUS_MIN,
+  wishingLilyBonusMax: WISHING_LILY_BONUS_MAX,
+};
+
+test('buildMythicSummonRates groups item drops and sorts milestones', () => {
+  assert.deepEqual(
+    [...RATES.itemRates.keys()],
+    ['wishing_lily', '6_star_substitute_doll_fragment', 'diamond'],
+  );
+  assert.deepEqual(itemRatesFor(RATES, 'wishing_lily'), [
+    { chance: 0.015, amount: 30 },
+    { chance: 0.185, amount: 10 },
+  ]);
+  assert.deepEqual(itemRatesFor(RATES, 'missing'), []);
+  assert.deepEqual(
+    MILESTONES.map((m) => m.summons),
+    [10, 30],
+  );
+});
 
 test('calculateGuaranteedPulls counts one guaranteed pull per completed group of 5', () => {
   assert.equal(calculateGuaranteedPulls(0, 4), 0);
@@ -47,15 +99,6 @@ test('calculateMilestoneRewards sums shards for reached milestones only', () => 
   assert.equal(calculateMilestoneRewards(MILESTONES, 30), 5);
 });
 
-test('normalizeDropTable rescales chances to sum to 1', () => {
-  const normalized = normalizeDropTable([
-    { chance: 0.1, amount: 1 },
-    { chance: 0.3, amount: 2 },
-  ]);
-  const total = normalized.reduce((sum, r) => sum + r.chance, 0);
-  assert.ok(Math.abs(total - 1) < 1e-9);
-});
-
 test('rollDropTable always returns an amount from a table that sums to 1', () => {
   const rates = [
     { chance: 0.5, amount: 10 },
@@ -65,27 +108,6 @@ test('rollDropTable always returns an amount from a table that sums to 1', () =>
     const result = rollDropTable(rates);
     assert.ok(result === 10 || result === 20);
   }
-});
-
-test('computePityTriggerProbability is 1 when conditional pity is off', () => {
-  assert.equal(
-    computePityTriggerProbability(MYTHIC_LUMINARY_SHARD_RATES, false),
-    1,
-  );
-});
-
-test('computePityTriggerProbability matches (1 - dropChance)^4 when conditional pity is on', () => {
-  const dropChance = MYTHIC_LUMINARY_SHARD_RATES.reduce(
-    (sum, r) => sum + r.chance,
-    0,
-  );
-  const expected = Math.pow(1 - dropChance, 4);
-  assert.ok(
-    Math.abs(
-      computePityTriggerProbability(MYTHIC_LUMINARY_SHARD_RATES, true) -
-        expected,
-    ) < 1e-9,
-  );
 });
 
 test('findSummonsForTarget finds the smallest input reaching a monotonic target', () => {
@@ -110,14 +132,7 @@ test('simulateOnce milestone shards match the deterministic milestone formula', 
   const result = simulateOnce({
     currentPulls: 0,
     numSummons: 30,
-    conditionalPity: false,
-    shardRates: MYTHIC_LUMINARY_SHARD_RATES,
-    wishingLilyRates: WISHING_LILY_RATES,
-    substituteDollRates: SUBSTITUTE_DOLL_FRAGMENT_RATES,
-    diamondRates: DIAMOND_RATES,
-    milestones: MILESTONES,
-    wishingLilyBonusMin: WISHING_LILY_BONUS_MIN,
-    wishingLilyBonusMax: WISHING_LILY_BONUS_MAX,
+    ...SIM_INPUTS,
   });
   assert.equal(
     result.milestoneShards,
@@ -134,14 +149,7 @@ test('simulateOnce wishing lilies always include the per-summon bonus range', ()
   const result = simulateOnce({
     currentPulls: 0,
     numSummons,
-    conditionalPity: false,
-    shardRates: MYTHIC_LUMINARY_SHARD_RATES,
-    wishingLilyRates: WISHING_LILY_RATES,
-    substituteDollRates: SUBSTITUTE_DOLL_FRAGMENT_RATES,
-    diamondRates: DIAMOND_RATES,
-    milestones: MILESTONES,
-    wishingLilyBonusMin: WISHING_LILY_BONUS_MIN,
-    wishingLilyBonusMax: WISHING_LILY_BONUS_MAX,
+    ...SIM_INPUTS,
   });
   assert.ok(result.wishingLilies >= numSummons * WISHING_LILY_BONUS_MIN);
 });
@@ -152,15 +160,13 @@ test('simulateOnce wishing lilies always include the per-summon bonus range', ()
 test('simulateOnce average over many runs converges to the closed-form expected value', () => {
   const currentPulls = 0;
   const numSummons = 50;
-  const conditionalPity = false;
   const runs = 4000;
 
   const guaranteedPulls = calculateGuaranteedPulls(currentPulls, numSummons);
   const regularPulls = calculateRegularPulls(currentPulls, numSummons);
   const expectedShards =
-    calculateExpectedValue(MYTHIC_LUMINARY_SHARD_RATES) * regularPulls +
-    calculateGuaranteedDropValue(MYTHIC_LUMINARY_SHARD_RATES) *
-      guaranteedPulls +
+    calculateExpectedValue(RATES.shardRates) * regularPulls +
+    calculateExpectedValue(RATES.guaranteedShardRates) * guaranteedPulls +
     calculateMilestoneRewards(MILESTONES, numSummons);
 
   let totalShardsSum = 0;
@@ -168,14 +174,7 @@ test('simulateOnce average over many runs converges to the closed-form expected 
     const result = simulateOnce({
       currentPulls,
       numSummons,
-      conditionalPity,
-      shardRates: MYTHIC_LUMINARY_SHARD_RATES,
-      wishingLilyRates: WISHING_LILY_RATES,
-      substituteDollRates: SUBSTITUTE_DOLL_FRAGMENT_RATES,
-      diamondRates: DIAMOND_RATES,
-      milestones: MILESTONES,
-      wishingLilyBonusMin: WISHING_LILY_BONUS_MIN,
-      wishingLilyBonusMax: WISHING_LILY_BONUS_MAX,
+      ...SIM_INPUTS,
     });
     totalShardsSum += result.totalShards;
   }
@@ -187,4 +186,18 @@ test('simulateOnce average over many runs converges to the closed-form expected 
     Math.abs(averageShards - expectedShards) < 1.5,
     `expected average ~${expectedShards}, got ${averageShards}`,
   );
+});
+
+test('simulateOnce gives a regular summon one drop from the whole table', () => {
+  const result = simulateOnce({
+    ...SIM_INPUTS,
+    currentPulls: 0,
+    numSummons: 1,
+    shardRates: [{ chance: 1, amount: 4 }],
+    wishingLilyRates: [{ chance: 1, amount: 100 }],
+    wishingLilyBonusMin: 0,
+    wishingLilyBonusMax: 0,
+  });
+  assert.equal(result.shardsFromDrops, 4);
+  assert.equal(result.wishingLilies, 0);
 });

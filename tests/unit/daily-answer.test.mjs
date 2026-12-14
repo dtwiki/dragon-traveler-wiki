@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   addDaysIso,
+  getAnswerPool,
   getEligibleCharacters,
   getTodayAnswerSlug,
 } from '../../src/features/dtdle/utils/daily-answer.ts';
@@ -16,6 +17,18 @@ test('getEligibleCharacters excludes N and C quality characters', () => {
   assert.deepEqual(
     getEligibleCharacters(characters).map((c) => c.slug),
     ['a', 'd'],
+  );
+});
+
+test('getAnswerPool keeps global characters only', () => {
+  const characters = [
+    { slug: 'global', is_global: true },
+    { slug: 'unflagged' },
+    { slug: 'tw-only', is_global: false },
+  ];
+  assert.deepEqual(
+    getAnswerPool(characters).map((c) => c.slug),
+    ['global', 'unflagged'],
   );
 });
 

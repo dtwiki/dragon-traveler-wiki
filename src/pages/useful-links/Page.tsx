@@ -74,10 +74,7 @@ export default function UsefulLinks() {
   return (
     <Container size={PAGE_WIDTH.READING} py={{ base: 'lg', sm: 'xl' }}>
       <Stack gap="md">
-        <ListPageHeader
-          title="Useful Links"
-          description="Curated official and community resources for guides, tools, and reference material."
-        >
+        <ListPageHeader title="Useful Links">
           <Group gap="xs">
             <SuggestModal
               buttonLabel="Suggest a Link"

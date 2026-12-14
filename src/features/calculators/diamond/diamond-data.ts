@@ -3,6 +3,8 @@ export type DiamondBaseSource = {
   label: string;
   defaultAmount: number;
   defaultCadenceDays: number;
+  /** Amount and cadence match the game's config; otherwise a community estimate. */
+  verified?: boolean;
 };
 
 export type DiamondOption = {
@@ -42,16 +44,25 @@ export const BASE_GAIN_SOURCES: DiamondBaseSource[] = [
     defaultCadenceDays: 7,
   },
   {
-    id: 'signInWeekly',
-    label: 'Sign-in gift (weekly part)',
-    defaultAmount: 100,
-    defaultCadenceDays: 7,
+    id: 'signIn',
+    label: 'Sign-in gift',
+    defaultAmount: 1000,
+    defaultCadenceDays: 30,
+    verified: true,
   },
   {
-    id: 'signInMonthly',
-    label: 'Sign-in gift (monthly part)',
-    defaultAmount: 500,
-    defaultCadenceDays: 30,
+    id: 'dailyActivityChest',
+    label: 'Daily task activity chest',
+    defaultAmount: 100,
+    defaultCadenceDays: 1,
+    verified: true,
+  },
+  {
+    id: 'weeklyActivityChest',
+    label: 'Weekly task activity chest',
+    defaultAmount: 300,
+    defaultCadenceDays: 7,
+    verified: true,
   },
   {
     id: 'goldenLeafHuntRound',
@@ -130,27 +141,31 @@ export const BASE_SPEND_SOURCES: DiamondBaseSource[] = [
   },
   {
     id: 'forestDefense',
-    label: 'Forest defense',
+    label: 'Forest Defense (1 extra sweep)',
     defaultAmount: 50,
     defaultCadenceDays: 1,
+    verified: true,
   },
   {
     id: 'treasureHeist',
-    label: 'Treasure heist',
+    label: 'Treasure Heist (1 extra sweep)',
     defaultAmount: 50,
     defaultCadenceDays: 1,
+    verified: true,
   },
   {
     id: 'wildRally',
-    label: 'Wild rally',
+    label: 'Wild Rally (1 extra attempt)',
     defaultAmount: 50,
     defaultCadenceDays: 1,
+    verified: true,
   },
   {
     id: 'slimeShowdown',
-    label: 'Slime showdown',
+    label: 'Slime Showdown (2 extra attempts)',
     defaultAmount: 150,
     defaultCadenceDays: 1,
+    verified: true,
   },
   {
     id: 'guildExpeditionActionPoints',
@@ -166,9 +181,10 @@ export const BASE_SPEND_SOURCES: DiamondBaseSource[] = [
   },
   {
     id: 'championExpedition',
-    label: 'Champion expedition',
+    label: 'Champion Expedition (3 Veteran Emblem buys)',
     defaultAmount: 400,
     defaultCadenceDays: 1,
+    verified: true,
   },
   {
     id: 'cloudClashChallenges',
@@ -196,6 +212,12 @@ export const BASE_SPEND_SOURCES: DiamondBaseSource[] = [
   },
 ];
 
+export const VERIFIED_SOURCE_IDS: ReadonlySet<string> = new Set(
+  [...BASE_GAIN_SOURCES, ...BASE_SPEND_SOURCES]
+    .filter((source) => source.verified)
+    .map((source) => source.id),
+);
+
 export const POINTS_LEAGUE_OPTIONS: DiamondOption[] = [
   { value: 'legend', label: 'Legend rank (300/day)' },
   { value: 'king', label: 'King rank (220/day)' },
@@ -205,7 +227,7 @@ export const POINTS_LEAGUE_OPTIONS: DiamondOption[] = [
   { value: 'expert', label: 'Expert rank (100/day)' },
   { value: 'elite', label: 'Elite rank (80/day)' },
   { value: 'apprentice', label: 'Apprentice rank (60/day)' },
-  { value: 'novice', label: 'Novice rank (40/day)' },
+  { value: 'novice', label: 'Novice rank (50/day)' },
 ];
 
 export const POINTS_LEAGUE_DAILY_BY_RANK: Record<string, number> = {
@@ -217,7 +239,7 @@ export const POINTS_LEAGUE_DAILY_BY_RANK: Record<string, number> = {
   expert: 100,
   elite: 80,
   apprentice: 60,
-  novice: 40,
+  novice: 50,
 };
 
 export const ARENA_OPTIONS: DiamondOption[] = [
