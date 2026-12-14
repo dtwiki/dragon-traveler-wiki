@@ -49,11 +49,7 @@ export default function Changelog() {
   return (
     <Container size={PAGE_WIDTH.READING} py={{ base: 'lg', sm: 'xl' }}>
       <Stack gap="lg">
-        <ListPageHeader
-          title="Changelog"
-          timestamp={mostRecentUpdate}
-          description="Track updates to the Dragon Traveler Wiki"
-        />
+        <ListPageHeader title="Changelog" timestamp={mostRecentUpdate} />
 
         <Tabs value={activeTab} onChange={handleTabChange}>
           <Tabs.List>

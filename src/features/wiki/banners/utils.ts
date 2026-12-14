@@ -5,12 +5,14 @@ export const BANNER_KIND_ORDER: readonly BannerKind[] = [
   'limited',
   'featured_return',
   'wyrmspell',
+  'mythical',
 ];
 
 export const BANNER_KIND_LABEL: Record<BannerKind, string> = {
   limited: 'Limited Summon',
   featured_return: 'Featured Return',
   wyrmspell: 'Wyrmspell',
+  mythical: 'Mythical Summon',
 };
 
 /** A banner is live from its start day until the morning of its end day. */

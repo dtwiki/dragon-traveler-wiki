@@ -12,7 +12,11 @@ import {
   ViewModeLoading,
 } from '@/components/layout/PageLoadingSkeleton';
 import { Container, Group, Skeleton, Stack } from '@mantine/core';
-import { getRouteFallbackKind, ROUTE_PATH } from '@/constants/route-meta';
+import {
+  getRouteFallbackKind,
+  RETIRED_ROUTE_REDIRECTS,
+  ROUTE_PATH,
+} from '@/constants/route-meta';
 import {
   CODE_GRID_COLS,
   COSMETIC_GRID_COLS,
@@ -80,7 +84,6 @@ const Codes = lazy(() => import('@/pages/codes/Page'));
 const Events = lazy(() => import('@/pages/events/Page'));
 const UsefulLinks = lazy(() => import('@/pages/useful-links/Page'));
 const Changelog = lazy(() => import('@/pages/changelog/Page'));
-const BeginnerQA = lazy(() => import('@/pages/guides/BeginnerQA'));
 const FAQ = lazy(() => import('@/pages/faq/Page'));
 const StarUpgradeCalculator = lazy(
   () => import('@/pages/guides/StarUpgradeCalculator'),
@@ -91,7 +94,9 @@ const MythicSummonCalculator = lazy(
 const DiamondCalculator = lazy(
   () => import('@/pages/guides/DiamondCalculator'),
 );
-const ShovelEventGuide = lazy(() => import('@/pages/guides/ShovelEventGuide'));
+const AffectionCalculator = lazy(
+  () => import('@/pages/guides/AffectionCalculator'),
+);
 const Dtdle = lazy(() => import('@/pages/guides/Dtdle'));
 const NotFound = lazy(() => import('@/pages/not-found/Page'));
 
@@ -488,7 +493,6 @@ export default function AppRoutes() {
         <Route path={ROUTE_PATH.usefulLinks} element={<UsefulLinks />} />
         <Route path={ROUTE_PATH.changelog} element={<Changelog />} />
         <Route path={ROUTE_PATH.faq} element={<FAQ />} />
-        <Route path={ROUTE_PATH.beginnerQa} element={<BeginnerQA />} />
         <Route
           path={ROUTE_PATH.starUpgradeCalculator}
           element={<StarUpgradeCalculator />}
@@ -501,7 +505,10 @@ export default function AppRoutes() {
           path={ROUTE_PATH.diamondCalculator}
           element={<DiamondCalculator />}
         />
-        <Route path={ROUTE_PATH.shovelEvent} element={<ShovelEventGuide />} />
+        <Route
+          path={ROUTE_PATH.affectionCalculator}
+          element={<AffectionCalculator />}
+        />
         <Route path={ROUTE_PATH.dtdle} element={<Dtdle />} />
 
         {/* Legacy redirects: preserve old bookmarked/shared links */}
@@ -510,6 +517,13 @@ export default function AppRoutes() {
           element={<Navigate to="/toolbox/useful-links" replace />}
         />
         <Route path="/guides/*" element={<GuidesLegacyRedirect />} />
+        {[...RETIRED_ROUTE_REDIRECTS].map(([path, target]) => (
+          <Route
+            key={path}
+            path={path}
+            element={<Navigate to={target} replace />}
+          />
+        ))}
 
         <Route path={ROUTE_PATH.notFound} element={<NotFound />} />
       </Routes>

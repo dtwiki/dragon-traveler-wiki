@@ -1,36 +1,31 @@
-import TranslationNote from '@/components/common/TranslationNote';
 import ListPageHeader from '@/components/layout/ListPageHeader';
 import DataCorrectionButton from '@/components/tools/DataCorrectionButton';
-import SectionJumpNav from '@/components/layout/SectionJumpNav';
-import CollapsibleSectionCard from '@/components/ui/CollapsibleSectionCard';
 import { StaticSurface } from '@/components/ui/Surface';
-import { useGradientAccent } from '@/hooks';
+import { useGradientAccent, useTabParam } from '@/hooks';
 import {
   Anchor,
-  Box,
-  Button,
   Container,
-  Divider,
   Group,
   Stack,
   Text,
+  Tabs,
   ThemeIcon,
-  Title,
 } from '@mantine/core';
 import type { IconType } from 'react-icons';
 import {
+  IoCalendarOutline,
   IoFlagOutline,
+  IoGiftOutline,
   IoHelpCircleOutline,
   IoInformationCircleOutline,
   IoLinkOutline,
-  IoOpenOutline,
   IoPeople,
   IoPersonOutline,
   IoSearch,
+  IoServerOutline,
   IoShieldCheckmarkOutline,
   IoThumbsUpOutline,
   IoTicketOutline,
-  IoTrophyOutline,
 } from 'react-icons/io5';
 import { Link } from 'react-router';
 import { PAGE_WIDTH } from '@/constants/ui';
@@ -43,56 +38,24 @@ type FAQItem = {
 };
 
 type FAQSection = {
+  /** `?tab=` value. */
   id: string;
-  navLabel: string;
-  title: string;
+  label: string;
   description: string;
   items: FAQItem[];
 };
 
 const FAQ_SECTIONS: FAQSection[] = [
   {
-    id: 'faq-getting-started',
-    navLabel: 'Getting Started',
-    title: 'Getting Started',
-    description: 'Core priorities for new and returning players.',
+    id: 'navigation',
+    label: 'Finding Your Way',
+    description: 'Where to start and how to reach the page or data you need.',
     items: [
       {
-        question: 'What should I focus on first as a new player?',
+        question: 'Where can I find beginner and progression advice?',
         answer: (
           <>
-            Build one stable core team first, push campaign/story milestones,
-            and invest resources into upgrades that directly improve your main
-            lineup.
-          </>
-        ),
-        icon: IoPeople,
-        color: 'blue',
-      },
-      {
-        question: 'Where can I find beginner progression advice?',
-        answer: (
-          <>
-            Start with the{' '}
-            <Anchor component={Link} to="/toolbox/beginner-qa">
-              Beginner Q&amp;A
-            </Anchor>{' '}
-            for practical early-game priorities, pull planning, and common
-            mistakes.
-          </>
-        ),
-        icon: IoHelpCircleOutline,
-        color: 'cyan',
-      },
-      {
-        question: 'I returned after a break. What should I review first?',
-        answer: (
-          <>
-            Check{' '}
-            <Anchor component={Link} to="/changelog">
-              Changelog
-            </Anchor>{' '}
-            for recent updates, then review{' '}
+            Use the{' '}
             <Anchor component={Link} to="/tier-list">
               Tier List
             </Anchor>{' '}
@@ -100,53 +63,45 @@ const FAQ_SECTIONS: FAQSection[] = [
             <Anchor component={Link} to="/teams">
               Teams
             </Anchor>{' '}
-            to re-align your progression plan.
+            to plan your lineup, and{' '}
+            <Anchor component={Link} to="/toolbox/useful-links">
+              Useful Links
+            </Anchor>{' '}
+            for community guides. Treat tier lists as guidance: your copies,
+            gear and team synergy matter as much as a ranking.
           </>
         ),
-        icon: IoInformationCircleOutline,
-        color: 'grape',
+        icon: IoHelpCircleOutline,
+        color: 'cyan',
       },
       {
-        question: 'How should I use tier lists without overcommitting?',
+        question: 'How do I quickly find characters, gear, or tools?',
         answer: (
           <>
-            Use tier lists as directional guidance, not absolute rules. Account
-            copies, available gear, and team synergy often matter more than
-            isolated rankings.
-          </>
-        ),
-        icon: IoTrophyOutline,
-        color: 'orange',
-      },
-    ],
-  },
-  {
-    id: 'faq-navigation',
-    navLabel: 'Navigation',
-    title: 'Navigation & Discovery',
-    description: 'Fast ways to find the page or data you need.',
-    items: [
-      {
-        question: 'How do I quickly find characters, gear, or guides?',
-        answer: (
-          <>
-            Use the global search button in the header (or press /) to jump to
-            entries and guide pages directly.
+            Use the global search button in the header (or press /) when you
+            know part of a name; it jumps straight to entries and tool pages.
+            Use the sidebar to browse by category.
           </>
         ),
         icon: IoSearch,
         color: 'teal',
       },
       {
-        question: 'What is the fastest way to reach a specific page?',
+        question: 'Where can I see current events and summon banners?',
         answer: (
           <>
-            Use the sidebar when browsing by category, and global search when
-            you already know part of a page name.
+            <Anchor component={Link} to="/events">
+              Events
+            </Anchor>{' '}
+            lists active and past in-game events, and{' '}
+            <Anchor component={Link} to="/banners">
+              Banners
+            </Anchor>{' '}
+            has the history of summon banners with their featured characters.
           </>
         ),
-        icon: IoSearch,
-        color: 'teal',
+        icon: IoCalendarOutline,
+        color: 'blue',
       },
       {
         question: 'Where can I check active and expired redemption codes?',
@@ -163,6 +118,24 @@ const FAQ_SECTIONS: FAQSection[] = [
         color: 'accent',
       },
       {
+        question: 'Where do I look up items and affection gifts?',
+        answer: (
+          <>
+            <Anchor component={Link} to="/resources">
+              Resources
+            </Anchor>{' '}
+            covers items and currencies and where to get them.{' '}
+            <Anchor component={Link} to="/affection">
+              Affection
+            </Anchor>{' '}
+            lists every gift, the factions that favour it and the points each
+            affection level needs.
+          </>
+        ),
+        icon: IoGiftOutline,
+        color: 'pink',
+      },
+      {
         question: 'Where are calculators and planning tools located?',
         answer: (
           <>
@@ -174,9 +147,13 @@ const FAQ_SECTIONS: FAQSection[] = [
             <Anchor component={Link} to="/toolbox/mythic-summon-calculator">
               Mythic Summon Calculator
             </Anchor>
-            , and{' '}
+            ,{' '}
             <Anchor component={Link} to="/toolbox/diamond-calculator">
               Diamond Calculator
+            </Anchor>
+            , and{' '}
+            <Anchor component={Link} to="/toolbox/affection-calculator">
+              Affection Calculator
             </Anchor>{' '}
             under Toolbox &gt; Calculators.
           </>
@@ -187,64 +164,22 @@ const FAQ_SECTIONS: FAQSection[] = [
     ],
   },
   {
-    id: 'faq-progression',
-    navLabel: 'Progression',
-    title: 'Progression & Team Building',
-    description: 'How to make practical upgrade and roster decisions.',
-    items: [
-      {
-        question: 'How do I choose between multiple team options?',
-        answer: (
-          <>
-            Compare options on{' '}
-            <Anchor component={Link} to="/teams">
-              Teams
-            </Anchor>{' '}
-            and cross-reference with{' '}
-            <Anchor component={Link} to="/tier-list">
-              Tier List
-            </Anchor>{' '}
-            context to match your current roster depth.
-          </>
-        ),
-        icon: IoPeople,
-        color: 'blue',
-      },
-      {
-        question:
-          'Should I spread upgrades across many units or focus one team?',
-        answer: (
-          <>
-            Focused investment is usually more efficient early on. Build one
-            reliable team before heavily diversifying into side units.
-          </>
-        ),
-        icon: IoTrophyOutline,
-        color: 'orange',
-      },
-      {
-        question: 'How often should I re-evaluate my main lineup?',
-        answer: (
-          <>
-            Re-check after major pulls, important copy breakpoints, and balance
-            changes listed in{' '}
-            <Anchor component={Link} to="/changelog">
-              Changelog
-            </Anchor>
-            .
-          </>
-        ),
-        icon: IoInformationCircleOutline,
-        color: 'grape',
-      },
-    ],
-  },
-  {
-    id: 'faq-wiki-data',
-    navLabel: 'Wiki Data',
-    title: 'Wiki Data & Technical Notes',
+    id: 'wiki-data',
+    label: 'Wiki Data',
     description: 'How data is maintained and how site behavior works.',
     items: [
+      {
+        question: 'Where does the wiki get its data?',
+        answer: (
+          <>
+            Game data such as characters, gear, skills and events is mined
+            directly from the game client, so names and numbers match the game.
+            Guides, tier lists and teams are written by players.
+          </>
+        ),
+        icon: IoServerOutline,
+        color: 'indigo',
+      },
       {
         question: 'How often is the wiki updated?',
         answer: (
@@ -266,8 +201,7 @@ const FAQ_SECTIONS: FAQSection[] = [
           <>
             Use the Report issue button on mined catalog pages for corrections.
             Codes and useful links still accept suggestions. For publishing your
-            own teams and tier lists, see the Community Publishing section
-            below.
+            own teams and tier lists, see the Community tab.
           </>
         ),
         icon: IoLinkOutline,
@@ -312,9 +246,8 @@ const FAQ_SECTIONS: FAQSection[] = [
     ],
   },
   {
-    id: 'faq-community',
-    navLabel: 'Community',
-    title: 'Community Publishing',
+    id: 'community',
+    label: 'Community',
     description: 'Publishing, voting, reporting, and managing your account.',
     items: [
       {
@@ -459,115 +392,48 @@ function FAQCard({
   );
 }
 
-function FAQSectionCard({
-  section,
-  accentColor,
-}: {
-  section: FAQSection;
-  accentColor: string;
-}) {
-  return (
-    <CollapsibleSectionCard
-      id={section.id}
-      color={accentColor}
-      header={
-        <Stack gap={2}>
-          <Title order={2} size="h3">
-            {section.title}
-          </Title>
-          <Text size="sm" c="dimmed">
-            {section.description}
-          </Text>
-        </Stack>
-      }
-    >
-      <Stack gap="xs">
-        {section.items.map((item) => (
-          <FAQCard
-            key={item.question}
-            question={item.question}
-            answer={item.answer}
-            icon={item.icon}
-            color={item.color}
-            accentColor={accentColor}
-          />
-        ))}
-      </Stack>
-    </CollapsibleSectionCard>
-  );
-}
-
-const SOURCE_SECTION_ID = 'faq-source';
-
-const JUMP_SECTIONS = [
-  ...FAQ_SECTIONS.map(({ id, navLabel }) => ({ id, label: navLabel })),
-  { id: SOURCE_SECTION_ID, label: 'Source' },
-];
+const FAQ_TABS = FAQ_SECTIONS.map(({ id }) => id);
 
 export default function FAQ() {
   const { accent } = useGradientAccent();
+  const [activeTab, setActiveTab] = useTabParam('tab', FAQ_TABS[0], FAQ_TABS);
 
   return (
     <Container size={PAGE_WIDTH.READING} py={{ base: 'lg', sm: 'xl' }}>
       <Stack gap="lg">
-        <ListPageHeader
-          title="FAQ"
-          description="Quick answers about wiki usage and beginner-friendly progression priorities."
-        >
+        <ListPageHeader title="FAQ">
           <DataCorrectionButton entityType="FAQ" />
         </ListPageHeader>
 
-        <SectionJumpNav sections={JUMP_SECTIONS} />
+        <Tabs value={activeTab} onChange={setActiveTab}>
+          <Tabs.List>
+            {FAQ_SECTIONS.map((section) => (
+              <Tabs.Tab key={section.id} value={section.id}>
+                {section.label}
+              </Tabs.Tab>
+            ))}
+          </Tabs.List>
 
-        <Stack gap="md">
           {FAQ_SECTIONS.map((section) => (
-            <FAQSectionCard
-              key={section.id}
-              section={section}
-              accentColor={accent.primary}
-            />
+            <Tabs.Panel key={section.id} value={section.id} pt="md">
+              <Stack gap="xs">
+                <Text size="sm" c="dimmed">
+                  {section.description}
+                </Text>
+                {section.items.map((item) => (
+                  <FAQCard
+                    key={item.question}
+                    question={item.question}
+                    answer={item.answer}
+                    icon={item.icon}
+                    color={item.color}
+                    accentColor={accent.primary}
+                  />
+                ))}
+              </Stack>
+            </Tabs.Panel>
           ))}
-        </Stack>
-
-        <Divider />
-
-        <StaticSurface id={SOURCE_SECTION_ID} p={{ base: 'sm', sm: 'lg' }}>
-          <Stack gap="sm">
-            <Title order={2} size="h3">
-              Source Reference
-            </Title>
-            <TranslationNote
-              sourceHref="https://www.gamekee.com/lhlr"
-              sourceLabel="GameKee Dragon Traveler Reference"
-            >
-              The embedded page below is an external community source used for
-              translation/adaptation. If it does not load, open it directly:
-            </TranslationNote>
-            <StaticSurface radius="md" p={0} style={{ overflow: 'hidden' }}>
-              <Box
-                component="iframe"
-                src="https://www.gamekee.com/lhlr"
-                title="GameKee Dragon Traveler Reference"
-                sandbox="allow-scripts allow-same-origin allow-popups"
-                referrerPolicy="no-referrer"
-                style={{ width: '100%', height: 460, border: 0 }}
-                loading="lazy"
-              />
-            </StaticSurface>
-            <Group>
-              <Button
-                component="a"
-                href="https://www.gamekee.com/lhlr"
-                target="_blank"
-                rel="noopener noreferrer"
-                variant="subtle"
-                rightSection={<IoOpenOutline size={14} />}
-              >
-                Open source in new tab
-              </Button>
-            </Group>
-          </Stack>
-        </StaticSurface>
+        </Tabs>
       </Stack>
     </Container>
   );

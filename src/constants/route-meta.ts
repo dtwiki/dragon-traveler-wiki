@@ -606,6 +606,8 @@ export const ROUTE_CATALOG = [
     pattern: '/toolbox/useful-links',
     fallback: 'useful-links',
     searchKeywords: 'links resources tools external',
+    summary:
+      'Official and community links for guides, tools and reference material.',
     meta: {
       title: 'Useful Links',
       description:
@@ -616,6 +618,9 @@ export const ROUTE_CATALOG = [
     id: 'changelog',
     pattern: '/changelog',
     fallback: 'changelog',
+    searchKeywords:
+      'changelog updates history what is new patch notes data changes',
+    summary: 'Wiki updates and changes to the game data, newest first.',
     meta: {
       title: 'Changelog',
       description:
@@ -626,26 +631,20 @@ export const ROUTE_CATALOG = [
     id: 'faq',
     pattern: '/toolbox/faq',
     searchKeywords: 'faq frequently asked questions help guide beginner',
+    summary:
+      'Quick answers about using the wiki: finding pages, where its data comes from, and community publishing.',
     meta: {
       title: 'FAQ',
       description:
-        'Frequently asked questions covering wiki usage, beginner priorities, and practical progression guidance.',
-    },
-  },
-  {
-    id: 'beginnerQa',
-    pattern: '/toolbox/beginner-qa',
-    searchKeywords: 'beginner guide faq help tutorial',
-    meta: {
-      title: 'Beginner Q&A',
-      description:
-        'Translated beginner guide covering summoning priorities, diamond spending, progression mechanics, events, guild tips, and affection gifts.',
+        'Frequently asked questions about using the wiki: finding pages, where its data comes from, saved settings, and community publishing.',
     },
   },
   {
     id: 'starUpgradeCalculator',
     pattern: '/toolbox/star-upgrade-calculator',
     searchKeywords: 'calculator star upgrade cost',
+    summary:
+      'Plan your upgrade path, shard farming timeline and required resources.',
     meta: {
       title: 'Star Upgrade Calculator',
       description:
@@ -657,6 +656,8 @@ export const ROUTE_CATALOG = [
     pattern: '/toolbox/mythic-summon-calculator',
     searchKeywords:
       'mythic summon calculator pull rates rewards pity simulation',
+    summary:
+      'Forecast Mythical Summon outcomes and work out the pulls you need for your goals.',
     meta: {
       title: 'Mythic Summon Calculator',
       description:
@@ -667,6 +668,8 @@ export const ROUTE_CATALOG = [
     id: 'diamondCalculator',
     pattern: '/toolbox/diamond-calculator',
     searchKeywords: 'diamond calculator income spending budget projection',
+    summary:
+      'Estimate average Diamond gain, spend and runway, and project your balance by date.',
     meta: {
       title: 'Diamond Calculator',
       description:
@@ -674,18 +677,25 @@ export const ROUTE_CATALOG = [
     },
   },
   {
-    id: 'shovelEvent',
-    pattern: '/toolbox/shovel-event',
-    searchKeywords: 'shovel event digging layers efficiency bombs rockets',
+    id: 'affectionCalculator',
+    pattern: '/toolbox/affection-calculator',
+    searchKeywords:
+      'affection calculator gifts points level favourite favorite faction',
+    summary:
+      'Work out the affection points to a target level and how far the gifts you own get you.',
     meta: {
-      title: 'Shovel Event Guide',
+      title: 'Affection Calculator',
       description:
-        'Optimize Shovel Event progression with milestone planning, route choices, and reward efficiency tips.',
+        'Calculate the affection points a character needs to reach a target level, how far your gifts go, and how many gifts of each value close the gap.',
     },
   },
   {
     id: 'dtdle',
     pattern: '/toolbox/dtdle',
+    searchKeywords:
+      'dtdle daily game guess character wordle quiz quote ability illustration',
+    summary:
+      "Guess today's mystery character: one a day, with unlimited guesses.",
     meta: {
       title: 'DTdle',
       description:
@@ -712,6 +722,12 @@ export const ROUTE_META: readonly RouteCatalogEntry[] = ROUTE_CATALOG;
 export const ROUTE_PATH = Object.fromEntries(
   ROUTE_CATALOG.map(({ id, pattern }) => [id, pattern]),
 ) as Record<RouteId, string>;
+
+/** Paths of removed pages, kept working by redirecting to their replacement. */
+export const RETIRED_ROUTE_REDIRECTS: ReadonlyMap<string, string> = new Map([
+  ['/toolbox/beginner-qa', ROUTE_PATH.faq],
+  ['/toolbox/shovel-event', ROUTE_PATH.faq],
+]);
 
 export function getRouteById(id: RouteId): RouteCatalogEntry {
   const route = ROUTE_CATALOG.find((entry) => entry.id === id);

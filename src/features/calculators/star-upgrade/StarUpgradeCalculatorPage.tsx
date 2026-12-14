@@ -6,17 +6,26 @@ import { QUALITY_ICON_MAP } from '@/assets';
 import { parseNumberInput } from '@/utils';
 import StatCard from '@/components/ui/StatCard';
 import { StaticSurface } from '@/components/ui/Surface';
-import { useStarLevels } from '@/features/wiki/hooks/use-wiki-data';
+import {
+  useHeartTrials,
+  useStarLevels,
+} from '@/features/wiki/hooks/use-wiki-data';
 import { useGradientAccent, useIsMobile, useNullableNumber } from '@/hooks';
 import { buildStarLevels } from '@/features/wiki/star-levels/star-levels';
 import {
   getHeartTrialShardsPerDay,
+  getHeartTrialSweeps,
+  hasShardChance,
+  HEART_TRIAL_QUALITIES,
+  SHARD_COPIES_PER_5_STAR,
   SHARDS_PER_DUPE,
   STAR_TIER_BADGE_COLORS,
   type HeartTrialQuality,
+  type ShardChance,
 } from '@/features/calculators/star-upgrade/star-upgrade-model';
 import {
   Alert,
+  Anchor,
   Badge,
   Container,
   Divider,
@@ -28,10 +37,10 @@ import {
   SimpleGrid,
   Skeleton,
   Stack,
-  Switch,
   Text,
   Title,
 } from '@mantine/core';
+import { Link } from 'react-router';
 import { useMemo, useState } from 'react';
 import {
   IoCalendar,
@@ -48,13 +57,6 @@ import HeartTrialRateTable from '@/features/calculators/star-upgrade/components/
 import { PAGE_WIDTH } from '@/constants/ui';
 import { formatDate } from '@/utils/timestamps';
 
-const HEART_TRIAL_QUALITY_OPTIONS = [
-  'SSR EX',
-  'SSR+',
-  'SSR',
-  'SR',
-] as const satisfies readonly HeartTrialQuality[];
-
 export default function StarUpgradeCalculatorPage() {
   const { accent } = useGradientAccent();
   const isMobile = useIsMobile();
@@ -68,11 +70,16 @@ export default function StarUpgradeCalculatorPage() {
     () => buildStarLevels(rawStarLevels),
     [rawStarLevels],
   );
+  const {
+    data: heartTrials,
+    error: heartTrialsError,
+    retry: retryHeartTrials,
+  } = useHeartTrials();
 
   const [currentValue, setCurrentValue] = useState<string>('');
   const [targetValue, setTargetValue] = useState<string>('');
   const [quality, setQuality] = useState<HeartTrialQuality>('SSR');
-  const [affectionLevel20, setAffectionLevel20] = useState<boolean>(false);
+  const [shardChance, setShardChance] = useState<ShardChance>('base');
   const [currentCopies, safeCurrentCopies, setCurrentCopies] =
     useNullableNumber(0);
   const [currentShards, setCurrentShards] = useState<number | null>(0);
@@ -106,10 +113,17 @@ export default function StarUpgradeCalculatorPage() {
     ? targetLevel.divineCrystals - currentLevel.divineCrystals
     : 0;
 
-  const shardsPerDay = getHeartTrialShardsPerDay(quality, affectionLevel20);
+  const sweeps = useMemo(
+    () => getHeartTrialSweeps(heartTrials, quality),
+    [heartTrials, quality],
+  );
+  const sweepsHaveChance = hasShardChance(sweeps);
+  const shardsPerDay = getHeartTrialShardsPerDay(
+    sweeps,
+    sweepsHaveChance ? shardChance : 'base',
+  );
 
-  const effectiveCopiesNeeded =
-    quality === 'SR' ? copiesNeeded * 2 : copiesNeeded;
+  const effectiveCopiesNeeded = copiesNeeded * SHARD_COPIES_PER_5_STAR[quality];
   const totalShardsNeeded = effectiveCopiesNeeded * SHARDS_PER_DUPE;
   const safeCurrentShards = currentShards ?? 0;
   const ownedShards = Math.max(
@@ -147,10 +161,7 @@ export default function StarUpgradeCalculatorPage() {
   return (
     <Container size={PAGE_WIDTH.WIDE} py={{ base: 'lg', sm: 'xl' }}>
       <Stack gap="lg">
-        <ListPageHeader
-          title="Star Upgrade Calculator"
-          description="Plan your upgrade path, shard farming timeline, and required resources."
-        >
+        <ListPageHeader title="Star Upgrade Calculator">
           <DataCorrectionButton entityType="star upgrade calculator" />
         </ListPageHeader>
 
@@ -164,6 +175,14 @@ export default function StarUpgradeCalculatorPage() {
           cumulative requirements, then estimates farming time based on your
           selected quality and current shard stock.
         </Alert>
+
+        {heartTrialsError && (
+          <DataFetchError
+            title="Could not load Heart Trials"
+            message={heartTrialsError.message}
+            onRetry={retryHeartTrials}
+          />
+        )}
 
         {starLevelsError && (
           <DataFetchError
@@ -280,15 +299,25 @@ export default function StarUpgradeCalculatorPage() {
               </Title>
 
               <Text size="sm" c="dimmed">
-                Each dupe requires {SHARDS_PER_DUPE} shards. SR heart-trial
-                yields 4-star copies, so SR paths are automatically converted to
-                5-star equivalent costs.
+                Each copy takes {SHARDS_PER_DUPE} shards. R and SR shards make
+                3- and 4-star copies, so their paths count six and two copies
+                per 5-star copy. Each Heart Trial difficulty can be cleared or
+                swept once a day; the estimate assumes every sweepable
+                difficulty is unlocked and uses expected shards for drops below
+                100%. Heart Trial attempts are also capped at 5 to 8 a day for
+                the whole account, rising with total affection (a howlkin
+                privilege adds 2), so farming several Luminaries at once takes
+                longer. See the{' '}
+                <Anchor component={Link} to="/affection?tab=heart-trial">
+                  Heart Trial rewards
+                </Anchor>
+                .
               </Text>
 
               <SegmentedControl
                 value={quality}
                 onChange={(value) => setQuality(value as HeartTrialQuality)}
-                data={HEART_TRIAL_QUALITY_OPTIONS.map((option) => ({
+                data={HEART_TRIAL_QUALITIES.map((option) => ({
                   value: option,
                   label: (
                     <SafeImage
@@ -302,14 +331,29 @@ export default function StarUpgradeCalculatorPage() {
                 fullWidth
               />
 
-              {quality === 'SSR EX' && (
-                <Switch
-                  label="Affection Level 20 (2 shards/day)"
-                  checked={affectionLevel20}
-                  onChange={(event) =>
-                    setAffectionLevel20(event.currentTarget.checked)
-                  }
-                />
+              {sweepsHaveChance && sweeps[0] && (
+                <Stack gap={4}>
+                  <Text size="sm" fw={500}>
+                    Shard drop chance
+                  </Text>
+                  <SegmentedControl
+                    value={shardChance}
+                    onChange={(value) => setShardChance(value as ShardChance)}
+                    data={[
+                      { value: 'base', label: `${sweeps[0].chance}%` },
+                      {
+                        value: 'boosted',
+                        label: `${sweeps[0].boostedChance}% (boosted)`,
+                      },
+                      { value: 'affection20', label: '100% (Affection 20)' },
+                    ]}
+                    fullWidth
+                  />
+                  <Text size="xs" c="dimmed">
+                    The chance rises to the boosted value at high affection, and
+                    to 100% with the Affection 20 perk.
+                  </Text>
+                </Stack>
               )}
 
               <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="md">
@@ -402,7 +446,7 @@ export default function StarUpgradeCalculatorPage() {
                       Daily Shards
                     </Text>
                     <Text fw={700} size="lg">
-                      {shardsPerDay}/day
+                      {Number(shardsPerDay.toFixed(2))}/day
                     </Text>
                   </Stack>
                 </StaticSurface>
@@ -448,7 +492,7 @@ export default function StarUpgradeCalculatorPage() {
                 <Text fw={600} size="sm">
                   Sweep Rate Reference
                 </Text>
-                <HeartTrialRateTable />
+                <HeartTrialRateTable trials={heartTrials} />
               </Stack>
             </Stack>
           </StaticSurface>

@@ -25,8 +25,6 @@ export { default as NoResultsSuggestions } from './ui/NoResultsSuggestions';
 export { default as NoteTooltipIcon } from './ui/NoteTooltipIcon';
 export { default as PaginationControl } from './ui/PaginationControl';
 export { default as QualityIcon } from './ui/QualityIcon';
-export { default as ResolvedHowlkinBadge } from './ui/ResolvedHowlkinBadge';
-export type { ResolvedHowlkinBadgeProps } from './ui/ResolvedHowlkinBadge';
 export { default as ResourceBadge } from './ui/ResourceBadge';
 export type { ResourceBadgeProps } from './ui/ResourceBadge';
 export { default as SafeImage } from './ui/SafeImage';
