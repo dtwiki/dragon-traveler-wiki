@@ -22,8 +22,6 @@ import {
   IoWarning,
 } from 'react-icons/io5';
 
-const DATA_SOURCE_URL = 'https://www.gamekee.com/lhlr/';
-
 const LEGAL_DISCLAIMER =
   'This is an unofficial, fan-run wiki and is not affiliated with or endorsed by GameTree. Dragon Traveler names, assets, and related intellectual property belong to GameTree.';
 
@@ -129,17 +127,8 @@ export default function Footer() {
               <Text size="xs" c="dimmed" ta="center" maw={600}>
                 {LEGAL_DISCLAIMER}
               </Text>
-              <Text size="xs" c="dimmed">
-                Data source:{' '}
-                <Anchor
-                  href={DATA_SOURCE_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  size="xs"
-                  c={accentColor}
-                >
-                  GameKee Wiki
-                </Anchor>
+              <Text size="xs" c="dimmed" ta="center">
+                Game data is mined from the Dragon Traveler game client.
               </Text>
               <Group gap={4} justify="center">
                 <Anchor

@@ -2,6 +2,7 @@ import DataTable from '@/components/ui/DataTable';
 import {
   ActionIcon,
   Alert,
+  Badge,
   Button,
   Group,
   NumberInput,
@@ -12,6 +13,7 @@ import {
   Text,
   TextInput,
   Title,
+  Tooltip,
 } from '@mantine/core';
 import { useMediaQuery } from '@mantine/hooks';
 import {
@@ -29,6 +31,7 @@ import type {
   DiamondSourceRow,
   DiamondSourceType,
 } from '@/features/calculators/diamond/types';
+import { VERIFIED_SOURCE_IDS } from '@/features/calculators/diamond/diamond-data';
 import { parseNumberInput } from '@/utils';
 
 interface DiamondSourceTableProps {
@@ -47,7 +50,7 @@ interface DiamondSourceTableProps {
 const COVERAGE_NOTES: Record<DiamondSourceType, string> = {
   gain: 'This calculator does not include every possible diamond income source by default. Common extras include Level 8 affection date, Luminary codex, Wyrmbone Ruins, Lifetime achievements, and World Tree Covenant. Add missing entries as custom sources.',
   spend:
-    'This calculator does not include every possible diamond spend source by default. Common extras include Shovel event, Fate treasure hunt items, Aurora Crystal, and Auction House. Add missing entries as custom sources.',
+    'This calculator does not include every possible diamond spend source by default. Common extras include Treasure Hunt shovel packs, Fate treasure hunt items, Aurora Crystal, and Auction House. Add missing entries as custom sources.',
 };
 
 export default function DiamondSourceTable({
@@ -102,8 +105,17 @@ export default function DiamondSourceTable({
         size="xs"
         styles={customInputStyles}
       />
-    ) : (
+    ) : VERIFIED_SOURCE_IDS.has(source.id) ? (
       source.label
+    ) : (
+      <Group gap={6} wrap="wrap" component="span">
+        <span>{source.label}</span>
+        <Tooltip label="Community estimate; the game's data doesn't list this amount">
+          <Badge size="xs" variant="light" color="gray" tabIndex={0}>
+            Estimate
+          </Badge>
+        </Tooltip>
+      </Group>
     );
 
   const renderCadenceInput = (source: DiamondSourceRow) => (

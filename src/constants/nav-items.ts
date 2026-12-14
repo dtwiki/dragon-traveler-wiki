@@ -132,7 +132,7 @@ export const NAV_ITEMS: NavItem[] = [
         icon: IoBook,
         children: [
           routeLeaf('beginnerQa', 'Beginner Q&A'),
-          routeLeaf('shovelEvent'),
+          routeLeaf('shovelEvent', 'Treasure Hunt (Shovel Event)'),
         ],
       },
       {
