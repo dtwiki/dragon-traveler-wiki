@@ -640,18 +640,6 @@ export const ROUTE_CATALOG = [
     },
   },
   {
-    id: 'beginnerQa',
-    pattern: '/toolbox/beginner-qa',
-    searchKeywords: 'beginner guide faq help tutorial',
-    summary:
-      'Fast answers for early progression, spending priorities and event planning.',
-    meta: {
-      title: 'Beginner Q&A',
-      description:
-        'Translated beginner guide covering summoning priorities, diamond spending, progression mechanics, events, guild tips, and affection gifts.',
-    },
-  },
-  {
     id: 'starUpgradeCalculator',
     pattern: '/toolbox/star-upgrade-calculator',
     searchKeywords: 'calculator star upgrade cost',
@@ -689,19 +677,6 @@ export const ROUTE_CATALOG = [
     },
   },
   {
-    id: 'shovelEvent',
-    pattern: '/toolbox/shovel-event',
-    searchKeywords:
-      'shovel event treasure hunt digging layers efficiency bombs rockets',
-    summary:
-      'Strategy for the Treasure Hunt shovel event, which runs for 7 days about every 6 weeks: spend timing, efficiency checks and stop points.',
-    meta: {
-      title: 'Treasure Hunt (Shovel Event) Guide',
-      description:
-        'Plan the Treasure Hunt shovel event, which runs for 7 days about every 6 weeks, with layer targets, spend timing and efficiency checks.',
-    },
-  },
-  {
     id: 'dtdle',
     pattern: '/toolbox/dtdle',
     searchKeywords:
@@ -734,6 +709,12 @@ export const ROUTE_META: readonly RouteCatalogEntry[] = ROUTE_CATALOG;
 export const ROUTE_PATH = Object.fromEntries(
   ROUTE_CATALOG.map(({ id, pattern }) => [id, pattern]),
 ) as Record<RouteId, string>;
+
+/** Paths of removed pages, kept working by redirecting to their replacement. */
+export const RETIRED_ROUTE_REDIRECTS: ReadonlyMap<string, string> = new Map([
+  ['/toolbox/beginner-qa', ROUTE_PATH.faq],
+  ['/toolbox/shovel-event', ROUTE_PATH.faq],
+]);
 
 export function getRouteById(id: RouteId): RouteCatalogEntry {
   const route = ROUTE_CATALOG.find((entry) => entry.id === id);

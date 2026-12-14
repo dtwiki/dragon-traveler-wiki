@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import {
   BASE_URL,
   DEFAULT_IMAGE,
+  RETIRED_ROUTE_REDIRECTS,
   ROUTE_META,
   ROUTE_PATH,
   SITE_NAME,
@@ -42,6 +43,10 @@ export const LEGACY_ROUTE_ALIASES = new Map([
   ...ROUTE_META.filter(({ pattern }) => pattern.startsWith('/toolbox/')).map(
     ({ pattern }) => [pattern.replace('/toolbox/', '/guides/'), pattern],
   ),
+  ...[...RETIRED_ROUTE_REDIRECTS].flatMap(([retiredPath, targetPath]) => [
+    [retiredPath, targetPath],
+    [retiredPath.replace('/toolbox/', '/guides/'), targetPath],
+  ]),
 ]);
 
 export function normalizeTypeKey(value) {

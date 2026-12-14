@@ -55,11 +55,7 @@ const FAQ_SECTIONS: FAQSection[] = [
         question: 'Where can I find beginner and progression advice?',
         answer: (
           <>
-            Start with the{' '}
-            <Anchor component={Link} to="/toolbox/beginner-qa">
-              Beginner Q&amp;A
-            </Anchor>{' '}
-            for early-game priorities and spending, then use the{' '}
+            Use the{' '}
             <Anchor component={Link} to="/tier-list">
               Tier List
             </Anchor>{' '}
@@ -67,19 +63,23 @@ const FAQ_SECTIONS: FAQSection[] = [
             <Anchor component={Link} to="/teams">
               Teams
             </Anchor>{' '}
-            to plan your lineup. Treat tier lists as guidance: your copies, gear
-            and team synergy matter as much as a ranking.
+            to plan your lineup, and{' '}
+            <Anchor component={Link} to="/toolbox/useful-links">
+              Useful Links
+            </Anchor>{' '}
+            for community guides. Treat tier lists as guidance: your copies,
+            gear and team synergy matter as much as a ranking.
           </>
         ),
         icon: IoHelpCircleOutline,
         color: 'cyan',
       },
       {
-        question: 'How do I quickly find characters, gear, or guides?',
+        question: 'How do I quickly find characters, gear, or tools?',
         answer: (
           <>
             Use the global search button in the header (or press /) when you
-            know part of a name; it jumps straight to entries and guide pages.
+            know part of a name; it jumps straight to entries and tool pages.
             Use the sidebar to browse by category.
           </>
         ),

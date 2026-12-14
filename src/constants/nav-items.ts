@@ -8,7 +8,6 @@ import {
 } from './route-meta.ts';
 import {
   IoAlbumsOutline,
-  IoBook,
   IoCalculatorOutline,
   IoCalendar,
   IoConstructOutline,
@@ -17,6 +16,7 @@ import {
   IoFlameOutline,
   IoGameControllerOutline,
   IoGift,
+  IoHelpCircleOutline,
   IoHome,
   IoLibraryOutline,
   IoPeopleOutline,
@@ -132,15 +132,7 @@ export const NAV_ITEMS: NavItem[] = [
           routeLeaf('diamondCalculator'),
         ],
       },
-      {
-        label: 'Guides',
-        icon: IoBook,
-        children: [
-          routeLeaf('beginnerQa', 'Beginner Q&A'),
-          routeLeaf('shovelEvent', 'Treasure Hunt (Shovel Event)'),
-          routeLeaf('faq'),
-        ],
-      },
+      { ...routeLeaf('faq'), icon: IoHelpCircleOutline },
       { ...routeLeaf('dtdle'), icon: IoExtensionPuzzleOutline },
     ],
   },

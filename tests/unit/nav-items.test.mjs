@@ -64,10 +64,11 @@ test('pages sit in the group players expect', () => {
   ]);
 });
 
-test('toolbox holds calculators, guides and DTdle; site pages live in the footer', () => {
-  assert.deepEqual(getActiveGroupKeys(ROUTE_PATH.faq), [
+test('toolbox holds calculators, the FAQ and DTdle; site pages live in the footer', () => {
+  assert.deepEqual(getActiveGroupKeys(ROUTE_PATH.faq), ['Toolbox']);
+  assert.deepEqual(getActiveGroupKeys(ROUTE_PATH.starUpgradeCalculator), [
     'Toolbox',
-    'Toolbox>Guides',
+    'Toolbox>Calculators',
   ]);
   assert.deepEqual(getActiveGroupKeys(ROUTE_PATH.dtdle), ['Toolbox']);
   const paths = leafPaths(NAV_ITEMS);
