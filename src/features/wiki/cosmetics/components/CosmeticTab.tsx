@@ -1,3 +1,4 @@
+import TwReleaseBadge from '@/components/ui/TwReleaseBadge';
 import UpcomingReleaseBadge from '@/components/ui/UpcomingReleaseBadge';
 import DataTable from '@/components/ui/DataTable';
 import type { ChipFilterGroup } from '@/components/common/EntityFilter';
@@ -30,7 +31,7 @@ import {
   matchesCosmeticFilters,
   type CosmeticFilters,
 } from '../utils';
-import { formatIsoDate, todayIsoDate } from '@/utils/timestamps';
+import { todayIsoDate } from '@/utils/timestamps';
 
 function CosmeticStatusBadges({ item }: { item: CollectibleBase }) {
   return (
@@ -38,14 +39,7 @@ function CosmeticStatusBadges({ item }: { item: CollectibleBase }) {
       {item.release_date && isUpcoming(item, todayIsoDate()) && (
         <UpcomingReleaseBadge label="Releases" date={item.release_date} />
       )}
-      {item.tw_release_date && (
-        <Badge variant="light" color="gray" size="sm">
-          TW release{' '}
-          <time dateTime={item.tw_release_date}>
-            {formatIsoDate(item.tw_release_date)}
-          </time>
-        </Badge>
-      )}
+      {item.tw_release_date && <TwReleaseBadge date={item.tw_release_date} />}
       {item.hidden && (
         <Badge variant="light" color="gray" size="sm">
           Hidden

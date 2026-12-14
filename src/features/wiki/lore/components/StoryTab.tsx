@@ -3,6 +3,7 @@ import FilteredListShell from '@/components/layout/FilteredListShell';
 import ListPageShell from '@/components/layout/ListPageShell';
 import { ListPageLoading } from '@/components/layout/PageLoadingSkeleton';
 import RegionBadges from '@/components/ui/RegionBadges';
+import TwReleaseBadge from '@/components/ui/TwReleaseBadge';
 import SafeImage from '@/components/ui/SafeImage';
 import { StaticSurface } from '@/components/ui/Surface';
 import { useGradientAccent } from '@/hooks';
@@ -132,12 +133,7 @@ export default function StoryTab({
                           </Badge>
                         )}
                         {chapter.kind === 'side' && chapter.tw_release_date && (
-                          <Badge variant="light" color="gray" size="sm">
-                            TW release{' '}
-                            <time dateTime={chapter.tw_release_date}>
-                              {formatIsoDate(chapter.tw_release_date)}
-                            </time>
-                          </Badge>
+                          <TwReleaseBadge date={chapter.tw_release_date} />
                         )}
                         <RegionBadges
                           isGlobal={chapter.is_global}

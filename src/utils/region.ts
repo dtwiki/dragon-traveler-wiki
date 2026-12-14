@@ -62,7 +62,8 @@ export function getRegionStatus(
  * Marks entries whose announced global release date has arrived as global,
  * so filters, badges, counts and search treat them as released before the
  * data repo catches up. Only for `release_date` fields that hold the global
- * release day (characters); cosmetics and lore use theirs for the TW/CN day.
+ * release day; TW-only rows such as cosmetics and lore keep their TW/CN day in
+ * `tw_release_date`.
  * Returns the same array when nothing changes.
  */
 export function withArrivedGlobalReleases<
