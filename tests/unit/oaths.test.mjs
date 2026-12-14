@@ -6,16 +6,16 @@ import {
   starKey,
 } from '../../src/features/wiki/oaths/utils.ts';
 
-test('formatStarLevel names star, Purple, Red, Legendary and Divine levels', () => {
+test('formatStarLevel names star, Purple, Red, Rainbow Star and Divinity levels', () => {
   assert.equal(formatStarLevel({ stars: 5, value: 0 }), '5 Star');
   assert.equal(formatStarLevel({ stars: 7, value: 0 }), 'Purple 1');
   assert.equal(formatStarLevel({ stars: 12, value: 0 }), 'Purple 6');
   assert.equal(formatStarLevel({ stars: 13, value: 0 }), 'Red 1');
   assert.equal(formatStarLevel({ stars: 18, value: 0 }), 'Red 6');
-  assert.equal(formatStarLevel({ stars: 19, value: 0 }), 'Legendary');
+  assert.equal(formatStarLevel({ stars: 19, value: 0 }), 'Rainbow Star');
   assert.equal(
     formatStarLevel({ stars: 19, awakening: 3, value: 0 }),
-    'Divine 3',
+    'Divinity 3',
   );
 });
 

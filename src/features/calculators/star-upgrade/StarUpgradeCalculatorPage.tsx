@@ -3,7 +3,7 @@ import DataCorrectionButton from '@/components/tools/DataCorrectionButton';
 import SafeImage from '@/components/ui/SafeImage';
 import DataFetchError from '@/components/ui/DataFetchError';
 import { QUALITY_ICON_MAP } from '@/assets';
-import { parseNumberInput } from '@/utils';
+import { getLatestTimestamp, parseNumberInput } from '@/utils';
 import StatCard from '@/components/ui/StatCard';
 import { StaticSurface } from '@/components/ui/Surface';
 import {
@@ -153,15 +153,20 @@ export default function StarUpgradeCalculatorPage() {
     return formatDate(date);
   }, [daysNeeded]);
 
+  const lastUpdated = useMemo(
+    () => getLatestTimestamp([...rawStarLevels, ...heartTrials]),
+    [rawStarLevels, heartTrials],
+  );
+
   const levelOptions = starLevels.map((level) => ({
     value: level.value,
-    label: `${level.label} • ${level.copies} copies / ${level.fodder} fodder`,
+    label: `${level.label} • ${level.copies} ${level.copies === 1 ? 'copy' : 'copies'} / ${level.fodder} fodder`,
   }));
 
   return (
     <Container size={PAGE_WIDTH.WIDE} py={{ base: 'lg', sm: 'xl' }}>
       <Stack gap="lg">
-        <ListPageHeader title="Star Upgrade Calculator">
+        <ListPageHeader title="Star Upgrade Calculator" timestamp={lastUpdated}>
           <DataCorrectionButton entityType="star upgrade calculator" />
         </ListPageHeader>
 
