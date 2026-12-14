@@ -72,6 +72,9 @@ export default function BannersPage() {
           banner.name,
           banner.character_slug &&
             characterByIdentity.get(banner.character_slug)?.name,
+          ...(banner.characters ?? []).map(
+            (slug) => characterByIdentity.get(slug)?.name,
+          ),
           ...(banner.wyrmspells ?? []).map((slug) => wyrmspellNames.get(slug)),
         ),
     );
@@ -88,7 +91,7 @@ export default function BannersPage() {
         <ListPageHeader
           title="Banners"
           timestamp={mostRecentUpdate}
-          description="Every dated Limited Summon, Featured Return and wyrmspell banner, including those the game has already scheduled."
+          description="Every dated Limited Summon, Featured Return, wyrmspell and Mythical Summon banner, including those the game has already scheduled."
         >
           <Group gap="xs">
             <ExportButton data={banners} filename="banners.json" />

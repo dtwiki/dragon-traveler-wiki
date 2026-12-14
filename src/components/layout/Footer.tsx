@@ -1,5 +1,6 @@
 import { GITHUB_REPO_URL } from '@/constants/github';
 import { getGlassStyles } from '@/constants/glass';
+import { ROUTE_PATH } from '@/constants/route-meta';
 import { ICON_TEXT_FLEX_STYLE } from '@/constants/styles';
 import { IMAGE_SIZE, PAGE_WIDTH } from '@/constants/ui';
 import { useDarkMode, useGradientAccent } from '@/hooks';
@@ -12,7 +13,7 @@ import {
   Stack,
   Text,
 } from '@mantine/core';
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { Link } from 'react-router';
 import {
   IoBulb,
@@ -22,10 +23,15 @@ import {
   IoWarning,
 } from 'react-icons/io5';
 
-const DATA_SOURCE_URL = 'https://www.gamekee.com/lhlr/';
-
 const LEGAL_DISCLAIMER =
   'This is an unofficial, fan-run wiki and is not affiliated with or endorsed by GameTree. Dragon Traveler names, assets, and related intellectual property belong to GameTree.';
+
+const SITE_LINKS = [
+  { label: 'Changelog', to: ROUTE_PATH.changelog },
+  { label: 'Useful Links', to: ROUTE_PATH.usefulLinks },
+  { label: 'Community Guidelines', to: ROUTE_PATH.communityGuidelines },
+  { label: 'Privacy Policy', to: ROUTE_PATH.privacy },
+];
 
 export default function Footer() {
   const [showLegal, setShowLegal] = useState(false);
@@ -91,6 +97,21 @@ export default function Footer() {
             ))}
           </Group>
 
+          <Group gap={6} justify="center" wrap="wrap">
+            {SITE_LINKS.map((link, index) => (
+              <Fragment key={link.to}>
+                {index > 0 && (
+                  <Text size="xs" c="dimmed" aria-hidden="true">
+                    •
+                  </Text>
+                )}
+                <Anchor component={Link} to={link.to} size="xs" c={accentColor}>
+                  {link.label}
+                </Anchor>
+              </Fragment>
+            ))}
+          </Group>
+
           <Group gap="xs" justify="center" wrap="wrap">
             <Text size="xs" c="dimmed">
               © {currentYear} Dragon Traveler Wiki
@@ -129,39 +150,9 @@ export default function Footer() {
               <Text size="xs" c="dimmed" ta="center" maw={600}>
                 {LEGAL_DISCLAIMER}
               </Text>
-              <Text size="xs" c="dimmed">
-                Data source:{' '}
-                <Anchor
-                  href={DATA_SOURCE_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  size="xs"
-                  c={accentColor}
-                >
-                  GameKee Wiki
-                </Anchor>
+              <Text size="xs" c="dimmed" ta="center">
+                Game data is mined from the Dragon Traveler game client.
               </Text>
-              <Group gap={4} justify="center">
-                <Anchor
-                  component={Link}
-                  to="/community-guidelines"
-                  size="xs"
-                  c={accentColor}
-                >
-                  Community Guidelines
-                </Anchor>
-                <Text size="xs" c="dimmed">
-                  •
-                </Text>
-                <Anchor
-                  component={Link}
-                  to="/privacy"
-                  size="xs"
-                  c={accentColor}
-                >
-                  Privacy Policy
-                </Anchor>
-              </Group>
             </Stack>
           </Collapse>
         </Stack>

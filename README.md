@@ -10,7 +10,7 @@ Open [dtwiki.org](https://dtwiki.org).
 
 - Databases for characters, artifacts, gear with Gear Resonance levels, relics, noble phantasms, wyrms and their Stellar Power and Dragon Crown progression, wyrmspells with their Magical Star Charts, howlkins with their star upgrades, subclasses, status effects, profile cosmetics, chat stickers, wallpapers and themes, the in-game soundtrack, summon banner history, bosses, the main story campaign with its enemy lineups, class talent trees, runestones with their summon odds, Wyrmbone Ruins and the faction Trials with their boss floors, Temporal Rift weather and seasons, character affection rewards, gifts and bonuses, and the class and faction Oaths with their ratings, levels and Oath Advanced stats, plus the story's lore and full dialogue.
 - Game events and redemption codes trackers, resources, and useful links.
-- Tier list and team builders, calculators, guides, and a daily character guessing game.
+- Tier list and team builders, calculators, an FAQ, and a daily character guessing game.
 - Community accounts (Discord/GitHub sign-in) to publish, vote on, and report public teams and tier lists, with moderation tools.
 - Fuzzy global search, keyboard shortcuts, and dark/light themes.
 
