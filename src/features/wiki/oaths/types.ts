@@ -59,7 +59,7 @@ export interface OathAdvancement extends OathEntryBase {
 }
 
 export interface OathValue {
-  /** The game's star level: 1 to 6, then Purple 1 to 6, Red 1 to 6 and Legendary. */
+  /** The game's star level: 1 to 6, then Purple 1 to 6, Red 1 to 6 and the Rainbow Star. */
   stars: number;
   /** Divine Awakening level. */
   awakening?: number;

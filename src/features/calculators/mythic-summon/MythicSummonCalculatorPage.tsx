@@ -19,6 +19,7 @@ import {
   calculateGuaranteedPulls,
   calculateMilestoneRewards,
   calculateRegularPulls,
+  calculateSummonsUntilGuarantee,
   findSummonsForTarget,
   simulateOnce,
   type SimResult,
@@ -27,7 +28,7 @@ import { useMythicalSummon } from '@/features/wiki/hooks/use-wiki-data';
 import DataFetchError from '@/components/ui/DataFetchError';
 import StatCard from '@/components/ui/StatCard';
 import { StaticSurface } from '@/components/ui/Surface';
-import { parseNumberInput } from '@/utils';
+import { getLatestTimestamp, parseNumberInput } from '@/utils';
 import ResourceBadge from '@/components/ui/ResourceBadge';
 import { useGradientAccent, useIsMobile, useNullableNumber } from '@/hooks';
 import {
@@ -69,6 +70,7 @@ export default function MythicSummonCalculatorPage() {
     retry: retrySummon,
   } = useMythicalSummon();
   const summon = summons[0];
+  const lastUpdated = useMemo(() => getLatestTimestamp(summons), [summons]);
   const rates = useMemo(
     () => (summon ? buildMythicSummonRates(summon) : null),
     [summon],
@@ -139,14 +141,15 @@ export default function MythicSummonCalculatorPage() {
         milestoneShards: 0,
         totalMythicShards: 0,
         totalPulls: safeCurrentPulls,
-        nextGuaranteedPull: 0,
+        nextGuaranteedPull: calculateSummonsUntilGuarantee(safeCurrentPulls, 0),
       };
     }
 
     const totalPulls = safeCurrentPulls + safeNumSummons;
-    const nextGuaranteedPull =
-      GUARANTEE_INTERVAL -
-      (totalPulls % GUARANTEE_INTERVAL || GUARANTEE_INTERVAL);
+    const nextGuaranteedPull = calculateSummonsUntilGuarantee(
+      safeCurrentPulls,
+      safeNumSummons,
+    );
 
     const guaranteedMythicShardsValue =
       calculateExpectedValue(guaranteedShardRates);
@@ -288,8 +291,11 @@ export default function MythicSummonCalculatorPage() {
   return (
     <Container size={PAGE_WIDTH.WIDE} py={{ base: 'lg', sm: 'xl' }}>
       <Stack gap="lg">
-        <ListPageHeader title="Mythic Summon Calculator">
-          <DataCorrectionButton entityType="mythic summon calculator" />
+        <ListPageHeader
+          title="Mythical Summon Calculator"
+          timestamp={lastUpdated}
+        >
+          <DataCorrectionButton entityType="mythical summon calculator" />
         </ListPageHeader>
 
         <Alert

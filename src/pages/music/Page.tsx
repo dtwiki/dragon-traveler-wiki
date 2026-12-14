@@ -7,6 +7,7 @@ import DataCorrectionButton from '@/components/tools/DataCorrectionButton';
 import ExportButton from '@/components/tools/ExportButton';
 import RegionBadges from '@/components/ui/RegionBadges';
 import SafeImage from '@/components/ui/SafeImage';
+import TwReleaseBadge from '@/components/ui/TwReleaseBadge';
 import UpcomingReleaseBadge from '@/components/ui/UpcomingReleaseBadge';
 import { StaticSurface } from '@/components/ui/Surface';
 import { PAGE_WIDTH } from '@/constants/ui';
@@ -18,17 +19,10 @@ import {
 } from '@/features/wiki/music/utils';
 import { useSearchParamText } from '@/hooks/use-search-param-filter';
 import { getLatestTimestamp } from '@/utils';
-import {
-  Badge,
-  Container,
-  Group,
-  SimpleGrid,
-  Stack,
-  Text,
-} from '@mantine/core';
+import { Container, Group, SimpleGrid, Stack, Text } from '@mantine/core';
 import { useMemo, useState } from 'react';
 import { useRegionFiltered } from '@/hooks/use-region-filter';
-import { formatIsoDate, todayIsoDate } from '@/utils/timestamps';
+import { todayIsoDate } from '@/utils/timestamps';
 
 const COVER_SIZE = 96;
 
@@ -108,12 +102,7 @@ export default function MusicPage() {
                           />
                         )}
                         {track.tw_release_date && (
-                          <Badge variant="light" color="gray" size="sm">
-                            TW release{' '}
-                            <time dateTime={track.tw_release_date}>
-                              {formatIsoDate(track.tw_release_date)}
-                            </time>
-                          </Badge>
+                          <TwReleaseBadge date={track.tw_release_date} />
                         )}
                         <RegionBadges
                           isGlobal={track.is_global}

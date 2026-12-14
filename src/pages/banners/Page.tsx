@@ -91,7 +91,7 @@ export default function BannersPage() {
         <ListPageHeader
           title="Banners"
           timestamp={mostRecentUpdate}
-          description="Every dated Limited Summon, Featured Return, wyrmspell and Mythical Summon banner, including those the game has already scheduled."
+          description="Every dated Limited Summon, Featured Return, Wyrmspell and Mythical Summon banner, including those the game has already scheduled."
         >
           <Group gap="xs">
             <ExportButton data={banners} filename="banners.json" />

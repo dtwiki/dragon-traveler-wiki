@@ -20,13 +20,13 @@ export default function HeartTrialRateTable({
   trials: HeartTrial[];
 }) {
   return (
-    <DataTable minWidth={460} withTableBorder pinFirstColumn>
+    <DataTable minWidth={460} pinFirstColumn>
       <Table.Thead>
         <Table.Tr>
           <Table.Th>Quality</Table.Th>
-          <Table.Th ta="center">Sweeps/day</Table.Th>
-          <Table.Th ta="center">Shards per sweep</Table.Th>
-          <Table.Th ta="center">Shards/day</Table.Th>
+          <Table.Th>Sweeps/day</Table.Th>
+          <Table.Th>Shards per sweep</Table.Th>
+          <Table.Th>Shards/day</Table.Th>
         </Table.Tr>
       </Table.Thead>
       <Table.Tbody>
@@ -45,13 +45,13 @@ export default function HeartTrialRateTable({
                   fit="contain"
                 />
               </Table.Td>
-              <Table.Td ta="center">{sweeps.length}</Table.Td>
-              <Table.Td ta="center">
+              <Table.Td>{sweeps.length}</Table.Td>
+              <Table.Td>
                 {chance
                   ? `${first.quantity} at ${first.chance}% (${first.boostedChance}% boosted, 100% at Affection 20)`
                   : first.quantity}
               </Table.Td>
-              <Table.Td ta="center">
+              <Table.Td>
                 {chance
                   ? `${formatShards(getHeartTrialShardsPerDay(sweeps, 'base'))} / ${formatShards(getHeartTrialShardsPerDay(sweeps, 'boosted'))} / ${formatShards(getHeartTrialShardsPerDay(sweeps, 'affection20'))}`
                   : formatShards(getHeartTrialShardsPerDay(sweeps, 'base'))}

@@ -1,4 +1,4 @@
-export type StarTier = 'base' | 'purple' | 'red' | 'legendary' | 'divine';
+export type StarTier = 'base' | 'purple' | 'red' | 'rainbow' | 'divinity';
 
 export interface StarLevelEntry {
   stars: number;
@@ -10,6 +10,7 @@ export interface StarLevelEntry {
 export interface StarTierData {
   name: string;
   levels: StarLevelEntry[];
+  last_updated: number;
 }
 
 export interface StarLevel {

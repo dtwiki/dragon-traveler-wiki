@@ -20,6 +20,20 @@ export function calculateGuaranteedPulls(
   return 1 + Math.floor((summons - firstGuaranteedPull) / GUARANTEE_INTERVAL);
 }
 
+/**
+ * Summons until the next guaranteed shard pull once `summons` more are made.
+ * Every GUARANTEE_INTERVAL-th summon is guaranteed, so at a multiple of the
+ * interval the summon just made was the guaranteed one and the next is a full
+ * interval away.
+ */
+export function calculateSummonsUntilGuarantee(
+  currentPulls: number,
+  summons: number,
+): number {
+  const totalPulls = currentPulls + Math.max(summons, 0);
+  return GUARANTEE_INTERVAL - (totalPulls % GUARANTEE_INTERVAL);
+}
+
 export function calculateRegularPulls(
   currentPulls: number,
   summons: number,

@@ -3,6 +3,7 @@ import test from 'node:test';
 import {
   balanceNavColumns,
   getActiveGroupKeys,
+  groupNavLeafRuns,
   isNavGroup,
   NAV_ITEMS,
 } from '../../src/constants/nav-items.ts';
@@ -123,4 +124,34 @@ test('every database and toolbox page appears in exactly one column', () => {
     assert.ok(columns.length <= 3);
     assert.deepEqual(columns.flat(), item.children);
   }
+});
+
+test('loose leaves in a dropdown column form one block after their group', () => {
+  const toolbox = NAV_ITEMS.find((item) => item.label === 'Toolbox');
+  const blocks = groupNavLeafRuns(toolbox.children);
+  assert.equal(blocks.length, 2);
+  assert.equal(blocks[0].label, 'Calculators');
+  assert.deepEqual(
+    blocks[1].map(({ path }) => path),
+    [ROUTE_PATH.faq, ROUTE_PATH.dtdle],
+  );
+});
+
+test('groupNavLeafRuns keeps order and splits leaf runs at groups', () => {
+  const leaf = (path) => ({ label: path, path });
+  const group = (label) => ({ label, children: [leaf(`/${label}`)] });
+  const blocks = groupNavLeafRuns([
+    leaf('/a'),
+    group('g1'),
+    leaf('/b'),
+    leaf('/c'),
+    group('g2'),
+  ]);
+  assert.deepEqual(blocks, [
+    [leaf('/a')],
+    group('g1'),
+    [leaf('/b'), leaf('/c')],
+    group('g2'),
+  ]);
+  assert.deepEqual(groupNavLeafRuns([]), []);
 });

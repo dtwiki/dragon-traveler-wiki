@@ -58,18 +58,13 @@ export default function StarUpgradeReferenceTable({
           expanded={opened}
           transitionDuration={parseInt(TRANSITION.NORMAL, 10)}
         >
-          <DataTable
-            minWidth={480}
-            highlightOnHover
-            withTableBorder
-            pinFirstColumn
-          >
+          <DataTable minWidth={480} highlightOnHover pinFirstColumn>
             <Table.Thead>
               <Table.Tr>
                 <Table.Th>Star Level</Table.Th>
-                <Table.Th ta="right">5 Star Copies</Table.Th>
-                <Table.Th ta="right">6 Star Fodder</Table.Th>
-                <Table.Th ta="right">Divine Crystals</Table.Th>
+                <Table.Th>5 Star Copies</Table.Th>
+                <Table.Th>6 Star Fodder</Table.Th>
+                <Table.Th>Divine Crystals</Table.Th>
               </Table.Tr>
             </Table.Thead>
             <Table.Tbody>
@@ -108,13 +103,13 @@ export default function StarUpgradeReferenceTable({
                         ) : null}
                       </Group>
                     </Table.Td>
-                    <Table.Td ta="right">
+                    <Table.Td>
                       <Text fw={emphasized ? 700 : 500}>{level.copies}</Text>
                     </Table.Td>
-                    <Table.Td ta="right">
+                    <Table.Td>
                       <Text fw={emphasized ? 700 : 500}>{level.fodder}</Text>
                     </Table.Td>
-                    <Table.Td ta="right">
+                    <Table.Td>
                       <Text fw={emphasized ? 700 : 500}>
                         {level.divineCrystals > 0 ? level.divineCrystals : '-'}
                       </Text>

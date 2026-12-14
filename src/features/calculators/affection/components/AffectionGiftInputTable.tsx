@@ -34,14 +34,19 @@ export default function AffectionGiftInputTable({
   compact,
 }: AffectionGiftInputTableProps) {
   return (
-    <DataTable minWidth={compact ? undefined : 560} aria-label="Gifts you own">
+    <DataTable
+      minWidth={compact ? undefined : 560}
+      // Phones: tighter cells so the longest gift name, the count and its total fit.
+      horizontalSpacing={compact ? 6 : undefined}
+      aria-label="Gifts you own"
+    >
       <Table.Thead>
         <Table.Tr>
           <Table.Th>Gift</Table.Th>
-          {!compact && <Table.Th ta="right">Points</Table.Th>}
+          {!compact && <Table.Th>Points</Table.Th>}
           {!compact && <Table.Th>Favoured by</Table.Th>}
           <Table.Th w={compact ? 88 : 130}>Owned</Table.Th>
-          <Table.Th ta="right">Total</Table.Th>
+          <Table.Th>Total</Table.Th>
         </Table.Tr>
       </Table.Thead>
       <Table.Tbody>
@@ -78,9 +83,7 @@ export default function AffectionGiftInputTable({
                   badges
                 )}
               </Table.Td>
-              {!compact && (
-                <Table.Td ta="right">{gift.points.toLocaleString()}</Table.Td>
-              )}
+              {!compact && <Table.Td>{gift.points.toLocaleString()}</Table.Td>}
               {!compact && (
                 <Table.Td>
                   <FactionCell gift={gift} />
@@ -103,7 +106,7 @@ export default function AffectionGiftInputTable({
                   thousandSeparator=","
                 />
               </Table.Td>
-              <Table.Td ta="right">
+              <Table.Td>
                 <Text size="sm" fw={count > 0 ? 600 : undefined}>
                   {(gift.points * count).toLocaleString()}
                 </Text>

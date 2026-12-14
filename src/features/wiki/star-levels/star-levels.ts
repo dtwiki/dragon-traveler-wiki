@@ -4,20 +4,21 @@ const TIER_NAME_MAP: Record<string, StarTier> = {
   Base: 'base',
   Purple: 'purple',
   Red: 'red',
-  Diamond: 'legendary',
-  Divinity: 'divine',
+  Rainbow: 'rainbow',
+  Divinity: 'divinity',
 };
 
+/** Level names as the game writes them: "Purple 6", "Rainbow Star", "Divinity 2". */
 function getLevelLabel(tierName: string, stars: number): string {
-  if (tierName === 'Base') return stars === 5 ? '5 Star' : '6 Star';
-  if (tierName === 'Diamond') return 'Legendary';
-  if (tierName === 'Divinity') return `Divine ${stars}`;
+  if (tierName === 'Base') return `${stars} Star`;
+  if (tierName === 'Rainbow') return 'Rainbow Star';
   return `${tierName} ${stars}`;
 }
 
+/** Saved character star levels use these values, so they must not change. */
 function getLevelValue(tierName: string, stars: number): string {
   if (tierName === 'Base') return String(stars);
-  if (tierName === 'Diamond') return 'legendary';
+  if (tierName === 'Rainbow') return 'legendary';
   if (tierName === 'Purple') return `p${stars}`;
   if (tierName === 'Red') return `r${stars}`;
   if (tierName === 'Divinity') return `d${stars}`;

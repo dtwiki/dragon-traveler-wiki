@@ -21,8 +21,8 @@ export default function AffectionGiftTierTable({
     <DataTable stackOnMobile minWidth={480} aria-label="Gifts to close the gap">
       <Table.Thead>
         <Table.Tr>
-          <Table.Th ta="right">Points each</Table.Th>
-          <Table.Th ta="right">Gifts needed</Table.Th>
+          <Table.Th>Points each</Table.Th>
+          <Table.Th>Gifts needed</Table.Th>
           <Table.Th>Gifts</Table.Th>
         </Table.Tr>
       </Table.Thead>
@@ -38,12 +38,12 @@ export default function AffectionGiftTierTable({
           const otherCount = tier.gifts.length - shown.length;
           return (
             <Table.Tr key={tier.points}>
-              <Table.Td ta="right">
+              <Table.Td>
                 <Text size="sm" fw={600}>
                   {tier.points.toLocaleString()} points
                 </Text>
               </Table.Td>
-              <Table.Td data-label="Gifts needed" ta="right">
+              <Table.Td data-label="Gifts needed">
                 {tier.needed.toLocaleString()}
               </Table.Td>
               <Table.Td data-label="Gifts">

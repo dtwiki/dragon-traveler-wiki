@@ -23,7 +23,7 @@ import {
 } from '@/features/wiki/hooks/use-wiki-data';
 import { useGradientAccent, useIsMobile } from '@/hooks';
 import { useRegionFiltered } from '@/hooks/use-region-filter';
-import { parseNumberInput } from '@/utils';
+import { getLatestTimestamp, parseNumberInput } from '@/utils';
 import {
   Alert,
   Anchor,
@@ -117,11 +117,20 @@ export default function AffectionCalculatorPage() {
     label: `${level.name} • ${level.points.toLocaleString()} total`,
   }));
   const factions = character?.factions ?? null;
+  const lastUpdated = useMemo(
+    () =>
+      getLatestTimestamp([
+        ...levelsResult.data,
+        ...gifts,
+        ...tracksResult.data,
+      ]),
+    [levelsResult.data, gifts, tracksResult.data],
+  );
 
   return (
     <Container size={PAGE_WIDTH.WIDE} py={{ base: 'lg', sm: 'xl' }}>
       <Stack gap="lg">
-        <ListPageHeader title="Affection Calculator">
+        <ListPageHeader title="Affection Calculator" timestamp={lastUpdated}>
           <DataCorrectionButton entityType="affection calculator" />
         </ListPageHeader>
 

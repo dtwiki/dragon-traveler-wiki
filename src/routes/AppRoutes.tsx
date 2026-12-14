@@ -498,7 +498,7 @@ export default function AppRoutes() {
           element={<StarUpgradeCalculator />}
         />
         <Route
-          path={ROUTE_PATH.mythicSummonCalculator}
+          path={ROUTE_PATH.mythicalSummonCalculator}
           element={<MythicSummonCalculator />}
         />
         <Route

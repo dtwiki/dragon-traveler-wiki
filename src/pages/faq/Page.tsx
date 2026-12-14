@@ -144,8 +144,8 @@ const FAQ_SECTIONS: FAQSection[] = [
               Star Upgrade Calculator
             </Anchor>
             ,{' '}
-            <Anchor component={Link} to="/toolbox/mythic-summon-calculator">
-              Mythic Summon Calculator
+            <Anchor component={Link} to="/toolbox/mythical-summon-calculator">
+              Mythical Summon Calculator
             </Anchor>
             ,{' '}
             <Anchor component={Link} to="/toolbox/diamond-calculator">

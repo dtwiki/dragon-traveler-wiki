@@ -8,8 +8,8 @@ export const TIER_ORDER: Record<StarTier, number> = {
   base: 0,
   purple: 1,
   red: 2,
-  legendary: 3,
-  divine: 4,
+  rainbow: 3,
+  divinity: 4,
 };
 
 // Rendered on an HTML5 canvas, not through CSS, so these can't reference
@@ -19,8 +19,8 @@ export const TIER_GLOW: Record<StarTier, string> = {
   base: '#9e9e9e',
   purple: '#ce93d8',
   red: '#ef9a9a',
-  legendary: '#ffcc02',
-  divine: '#80deea',
+  rainbow: '#ffcc02',
+  divinity: '#80deea',
 };
 
 // ── Chart config ─────────────────────────────────────────────────────────────

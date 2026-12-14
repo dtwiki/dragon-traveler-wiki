@@ -632,7 +632,7 @@ export const ROUTE_CATALOG = [
     pattern: '/toolbox/faq',
     searchKeywords: 'faq frequently asked questions help guide beginner',
     summary:
-      'Quick answers about using the wiki: finding pages, where its data comes from, and community publishing.',
+      'Quick answers about using the wiki: finding pages, where its data comes from, saved settings, and community publishing.',
     meta: {
       title: 'FAQ',
       description:
@@ -652,16 +652,16 @@ export const ROUTE_CATALOG = [
     },
   },
   {
-    id: 'mythicSummonCalculator',
-    pattern: '/toolbox/mythic-summon-calculator',
+    id: 'mythicalSummonCalculator',
+    pattern: '/toolbox/mythical-summon-calculator',
     searchKeywords:
-      'mythic summon calculator pull rates rewards pity simulation',
+      'mythical mythic summon calculator pull rates rewards pity simulation',
     summary:
       'Forecast Mythical Summon outcomes and work out the pulls you need for your goals.',
     meta: {
-      title: 'Mythic Summon Calculator',
+      title: 'Mythical Summon Calculator',
       description:
-        'Estimate Mythic Summon outcomes and required pulls to budget resources with confidence.',
+        'Estimate Mythical Summon outcomes and required pulls to budget resources with confidence.',
     },
   },
   {
@@ -723,10 +723,15 @@ export const ROUTE_PATH = Object.fromEntries(
   ROUTE_CATALOG.map(({ id, pattern }) => [id, pattern]),
 ) as Record<RouteId, string>;
 
-/** Paths of removed pages, kept working by redirecting to their replacement. */
+/**
+ * Paths of removed pages, kept working by redirecting to their replacement. The
+ * bare Toolbox section has no page of its own, so it leads to the FAQ.
+ */
 export const RETIRED_ROUTE_REDIRECTS: ReadonlyMap<string, string> = new Map([
+  ['/toolbox', ROUTE_PATH.faq],
   ['/toolbox/beginner-qa', ROUTE_PATH.faq],
   ['/toolbox/shovel-event', ROUTE_PATH.faq],
+  ['/toolbox/mythic-summon-calculator', ROUTE_PATH.mythicalSummonCalculator],
 ]);
 
 export function getRouteById(id: RouteId): RouteCatalogEntry {

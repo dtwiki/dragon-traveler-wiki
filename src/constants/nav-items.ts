@@ -128,7 +128,7 @@ export const NAV_ITEMS: NavItem[] = [
         icon: IoCalculatorOutline,
         children: [
           routeLeaf('starUpgradeCalculator'),
-          routeLeaf('mythicSummonCalculator'),
+          routeLeaf('mythicalSummonCalculator'),
           routeLeaf('diamondCalculator'),
           routeLeaf('affectionCalculator'),
         ],
@@ -199,6 +199,24 @@ export function balanceNavColumns<T extends NavLeaf | NavGroup>(
     end = start;
   }
   return columns;
+}
+
+/**
+ * Splits a dropdown column into blocks: each group on its own, and each run of
+ * consecutive leaves together, so loose leaves read as one headerless list
+ * instead of being spaced apart like empty groups.
+ */
+export function groupNavLeafRuns(
+  children: (NavLeaf | NavGroup)[],
+): (NavGroup | NavLeaf[])[] {
+  const blocks: (NavGroup | NavLeaf[])[] = [];
+  for (const child of children) {
+    const last = blocks[blocks.length - 1];
+    if (isNavGroup(child)) blocks.push(child);
+    else if (Array.isArray(last)) last.push(child);
+    else blocks.push([child]);
+  }
+  return blocks;
 }
 
 export function isNavPathActive(navPath: string, pathname: string) {
