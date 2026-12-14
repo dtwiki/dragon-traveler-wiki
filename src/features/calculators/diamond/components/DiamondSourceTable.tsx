@@ -16,6 +16,7 @@ import {
   TextInput,
   Title,
   Tooltip,
+  VisuallyHidden,
 } from '@mantine/core';
 import { useMediaQuery } from '@mantine/hooks';
 import { useId, useState } from 'react';
@@ -141,7 +142,7 @@ export default function DiamondSourceTable({
       max={365}
       size="xs"
       placeholder={isWide ? 'days' : undefined}
-      hideControls={isMobile}
+      hideControls={isWide || isMobile}
       styles={source.isCustom ? customInputStyles : undefined}
     />
   );
@@ -161,7 +162,7 @@ export default function DiamondSourceTable({
       max={999999999}
       size="xs"
       thousandSeparator=","
-      hideControls={isMobile}
+      hideControls={isWide || isMobile}
       styles={source.isCustom ? customInputStyles : undefined}
     />
   );
@@ -216,20 +217,24 @@ export default function DiamondSourceTable({
           </Collapse>
         </Alert>
         {isWide ? (
-          <DataTable minWidth={480} highlightOnHover withTableBorder>
+          <DataTable minWidth={400} highlightOnHover>
             <Table.Thead>
               <Table.Tr>
-                <Table.Th w={48} />
+                <Table.Th w={1}>
+                  <VisuallyHidden>Enabled</VisuallyHidden>
+                </Table.Th>
                 <Table.Th>Source</Table.Th>
-                <Table.Th w={110}>Every (days)</Table.Th>
-                <Table.Th w={110}>Amount</Table.Th>
-                <Table.Th w={56}>Action</Table.Th>
+                <Table.Th w={80}>Every (days)</Table.Th>
+                <Table.Th w={112}>Amount</Table.Th>
+                <Table.Th w={1}>
+                  <VisuallyHidden>Remove</VisuallyHidden>
+                </Table.Th>
               </Table.Tr>
             </Table.Thead>
             <Table.Tbody>
               {sources.map((source) => (
                 <Table.Tr key={source.id} style={getRowStyle(source)}>
-                  <Table.Td w={48}>{renderToggle(source)}</Table.Td>
+                  <Table.Td>{renderToggle(source)}</Table.Td>
                   <Table.Td>{renderName(source)}</Table.Td>
                   <Table.Td>{renderCadenceInput(source)}</Table.Td>
                   <Table.Td>{renderAmountInput(source)}</Table.Td>

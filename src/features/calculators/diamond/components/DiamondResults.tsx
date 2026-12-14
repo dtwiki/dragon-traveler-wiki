@@ -71,7 +71,7 @@ export default function DiamondResults({
             color={netPerMonth >= 0 ? 'green' : 'red'}
           />
         </SimpleGrid>
-        <Table withTableBorder>
+        <Table>
           <Table.Tbody>
             <Table.Tr>
               <Table.Td>Net per day</Table.Td>
