@@ -1,47 +1,48 @@
-import type { DropRate } from '@/features/calculators/mythic-summon/drop-rates';
+import { toDropRates, type DropRate } from './drop-rates.ts';
+import type {
+  MythicalSummon,
+  MythicalSummonMilestone,
+} from '@/features/wiki/banners/types';
 
-export const MYTHIC_LUMINARY_SHARD_RATES: DropRate[] = [
-  { chance: 0.07, amount: 5 },
-  { chance: 0.13, amount: 3 },
-  { chance: 0.06, amount: 2 },
-  { chance: 0.14, amount: 1 },
-];
+export const WISHING_LILY = 'wishing_lily';
+export const SUBSTITUTE_DOLL_FRAGMENT = '6_star_substitute_doll_fragment';
+export const DIAMOND = 'diamond';
 
-export const WISHING_LILY_RATES: DropRate[] = [
-  { chance: 0.015, amount: 30 },
-  { chance: 0.05, amount: 25 },
-  { chance: 0.1, amount: 10 },
-  { chance: 0.035, amount: 5 },
-];
-
-export const SUBSTITUTE_DOLL_FRAGMENT_RATES: DropRate[] = [
-  { chance: 0.02, amount: 10 },
-  { chance: 0.1, amount: 8 },
-  { chance: 0.273, amount: 5 },
-];
-
-export const DIAMOND_RATES: DropRate[] = [
-  { chance: 0.0001, amount: 30000 },
-  { chance: 0.001, amount: 8888 },
-  { chance: 0.0059, amount: 3000 },
-];
-
-// Each summon guarantees 5-9 Wishing Lilies (average: 7).
+// The game states this in its UI text (txt_ShenhuaGacha_UI7); the config
+// tables do not carry it.
 export const WISHING_LILY_BONUS_MIN = 5;
 export const WISHING_LILY_BONUS_MAX = 9;
-export const GUARANTEED_WISHING_LILIES_PER_SUMMON = 7;
+export const GUARANTEED_WISHING_LILIES_PER_SUMMON =
+  (WISHING_LILY_BONUS_MIN + WISHING_LILY_BONUS_MAX) / 2;
 
-export type Milestone = {
-  summons: number;
-  shards: number;
-};
+/** The game text says every 5 summons guarantee shards. */
+export const GUARANTEE_INTERVAL = 5;
 
-export const MILESTONES: Milestone[] = [
-  { summons: 10, shards: 2 },
-  { summons: 30, shards: 3 },
-  { summons: 60, shards: 4 },
-  { summons: 90, shards: 6 },
-  { summons: 150, shards: 10 },
-  { summons: 240, shards: 15 },
-  { summons: 300, shards: 20 },
-];
+export interface MythicSummonRates {
+  shardRates: DropRate[];
+  guaranteedShardRates: DropRate[];
+  /** Item drop rates by resource slug, in the game's order. */
+  itemRates: Map<string, DropRate[]>;
+  milestones: MythicalSummonMilestone[];
+}
+
+export function buildMythicSummonRates(
+  summon: MythicalSummon,
+): MythicSummonRates {
+  const itemRates = new Map<string, DropRate[]>();
+  for (const drop of summon.item_drops) {
+    const rates = itemRates.get(drop.resource_slug) ?? [];
+    rates.push(...toDropRates([drop]));
+    itemRates.set(drop.resource_slug, rates);
+  }
+  return {
+    shardRates: toDropRates(summon.shard_drops),
+    guaranteedShardRates: toDropRates(summon.guaranteed_shard_drops),
+    itemRates,
+    milestones: [...summon.milestones].sort((a, b) => a.summons - b.summons),
+  };
+}
+
+export function itemRatesFor(rates: MythicSummonRates, slug: string) {
+  return rates.itemRates.get(slug) ?? [];
+}

@@ -1,4 +1,5 @@
 import type { Character } from '@/features/characters/types';
+import { isTwOnly, type RegionScoped } from '../../../utils/region.ts';
 import { buildRing, fnv1aHash32, pickFromRing } from './ring-hash.ts';
 
 const EXCLUDED_QUALITIES = new Set(['N', 'C']);
@@ -11,6 +12,17 @@ const SCHEDULE_EPOCH = '2026-07-05';
 /** Characters eligible to be a daily answer: quality "R" or better. */
 export function getEligibleCharacters(characters: Character[]): Character[] {
   return characters.filter((c) => !EXCLUDED_QUALITIES.has(c.quality));
+}
+
+/**
+ * Characters that can be a daily answer: global ones only, whatever the
+ * reader's region setting, so every reader gets the same puzzle and nobody is
+ * asked for a character their server doesn't have. Callers pass characters
+ * after `withArrivedGlobalReleases`, so released ones join the pool on their
+ * global release day.
+ */
+export function getAnswerPool<T extends RegionScoped>(candidates: T[]): T[] {
+  return candidates.filter((c) => !isTwOnly(c));
 }
 
 /** UTC-based date math, safe for any positive or negative day offset. */

@@ -2,30 +2,29 @@ import DataTable from '@/components/ui/DataTable';
 import ListPageHeader from '@/components/layout/ListPageHeader';
 import DataCorrectionButton from '@/components/tools/DataCorrectionButton';
 import MythicSummonReference from '@/features/calculators/mythic-summon/components/MythicSummonReference';
+import MythicSummonBanners from '@/features/calculators/mythic-summon/components/MythicSummonBanners';
+import { calculateExpectedValue } from '@/features/calculators/mythic-summon/drop-rates';
 import {
-  calculateConditionalGuaranteedValue,
-  calculateExpectedValue,
-  calculateGuaranteedDropValue,
-} from '@/features/calculators/mythic-summon/drop-rates';
-import {
-  DIAMOND_RATES,
+  buildMythicSummonRates,
+  DIAMOND,
+  GUARANTEE_INTERVAL,
   GUARANTEED_WISHING_LILIES_PER_SUMMON,
-  MILESTONES,
-  MYTHIC_LUMINARY_SHARD_RATES,
-  SUBSTITUTE_DOLL_FRAGMENT_RATES,
+  itemRatesFor,
+  SUBSTITUTE_DOLL_FRAGMENT,
+  WISHING_LILY,
   WISHING_LILY_BONUS_MAX,
   WISHING_LILY_BONUS_MIN,
-  WISHING_LILY_RATES,
 } from '@/features/calculators/mythic-summon/mythic-summon-data';
 import {
   calculateGuaranteedPulls,
   calculateMilestoneRewards,
   calculateRegularPulls,
-  computePityTriggerProbability,
   findSummonsForTarget,
   simulateOnce,
   type SimResult,
 } from '@/features/calculators/mythic-summon/mythic-summon-model';
+import { useMythicalSummon } from '@/features/wiki/hooks/use-wiki-data';
+import DataFetchError from '@/components/ui/DataFetchError';
 import StatCard from '@/components/ui/StatCard';
 import { StaticSurface } from '@/components/ui/Surface';
 import { parseNumberInput } from '@/utils';
@@ -40,8 +39,8 @@ import {
   Group,
   NumberInput,
   SimpleGrid,
+  Skeleton,
   Stack,
-  Switch,
   Table,
   Text,
   Title,
@@ -62,25 +61,62 @@ export default function MythicSummonCalculatorPage() {
   const [numSummons, safeNumSummons, setNumSummons] = useNullableNumber(100);
   const [currentPulls, safeCurrentPulls, setCurrentPulls] =
     useNullableNumber(0);
-  const [conditionalPity, setConditionalPity] = useState(false);
   const [simResult, setSimResult] = useState<SimResult | null>(null);
+  const {
+    data: summons,
+    loading: summonLoading,
+    error: summonError,
+    retry: retrySummon,
+  } = useMythicalSummon();
+  const summon = summons[0];
+  const rates = useMemo(
+    () => (summon ? buildMythicSummonRates(summon) : null),
+    [summon],
+  );
+  const shardRates = useMemo(() => rates?.shardRates ?? [], [rates]);
+  const guaranteedShardRates = useMemo(
+    () => rates?.guaranteedShardRates ?? [],
+    [rates],
+  );
+  const milestones = useMemo(() => rates?.milestones ?? [], [rates]);
+  const wishingLilyRates = useMemo(
+    () => (rates ? itemRatesFor(rates, WISHING_LILY) : []),
+    [rates],
+  );
+  const substituteDollRates = useMemo(
+    () => (rates ? itemRatesFor(rates, SUBSTITUTE_DOLL_FRAGMENT) : []),
+    [rates],
+  );
+  const diamondRates = useMemo(
+    () => (rates ? itemRatesFor(rates, DIAMOND) : []),
+    [rates],
+  );
 
   const handleSimulate = useCallback(() => {
     setSimResult(
       simulateOnce({
         currentPulls: safeCurrentPulls,
         numSummons: safeNumSummons,
-        conditionalPity,
-        shardRates: MYTHIC_LUMINARY_SHARD_RATES,
-        wishingLilyRates: WISHING_LILY_RATES,
-        substituteDollRates: SUBSTITUTE_DOLL_FRAGMENT_RATES,
-        diamondRates: DIAMOND_RATES,
-        milestones: MILESTONES,
+        shardRates,
+        guaranteedShardRates,
+        wishingLilyRates,
+        substituteDollRates,
+        diamondRates,
+        milestones,
         wishingLilyBonusMin: WISHING_LILY_BONUS_MIN,
         wishingLilyBonusMax: WISHING_LILY_BONUS_MAX,
       }),
     );
-  }, [safeCurrentPulls, safeNumSummons, conditionalPity]);
+  }, [
+    safeCurrentPulls,
+    safeNumSummons,
+    shardRates,
+    guaranteedShardRates,
+    wishingLilyRates,
+    substituteDollRates,
+    diamondRates,
+    milestones,
+  ]);
 
   const [targetShards, setTargetShards] = useState<number | null>(null);
   const [targetWishingLilies, setTargetWishingLilies] = useState<number | null>(
@@ -108,14 +144,12 @@ export default function MythicSummonCalculatorPage() {
     }
 
     const totalPulls = safeCurrentPulls + safeNumSummons;
-    const nextGuaranteedPull = 5 - (totalPulls % 5 || 5);
+    const nextGuaranteedPull =
+      GUARANTEE_INTERVAL -
+      (totalPulls % GUARANTEE_INTERVAL || GUARANTEE_INTERVAL);
 
-    // Calculate mythic shards with 5th pull mechanic.
-    // In conditional pity mode, the guarantee only fires if the first 4 pulls
-    // in that group of 5 all missed (P(pity) = (1-0.40)^4 ≈ 12.96%).
-    const guaranteedMythicShardsValue = conditionalPity
-      ? calculateConditionalGuaranteedValue(MYTHIC_LUMINARY_SHARD_RATES)
-      : calculateGuaranteedDropValue(MYTHIC_LUMINARY_SHARD_RATES);
+    const guaranteedMythicShardsValue =
+      calculateExpectedValue(guaranteedShardRates);
 
     // Count how many guaranteed pulls we get
     const guaranteedPulls = calculateGuaranteedPulls(
@@ -128,9 +162,7 @@ export default function MythicSummonCalculatorPage() {
     );
 
     // Regular pulls have the normal drop rate
-    const mythicShardsPerRegularSummon = calculateExpectedValue(
-      MYTHIC_LUMINARY_SHARD_RATES,
-    );
+    const mythicShardsPerRegularSummon = calculateExpectedValue(shardRates);
 
     // Guaranteed pulls have 100% chance to get a mythic shard drop
     const mythicShardsFromRegular = mythicShardsPerRegularSummon * regularPulls;
@@ -138,27 +170,15 @@ export default function MythicSummonCalculatorPage() {
       guaranteedMythicShardsValue * guaranteedPulls;
     const mythicShards = mythicShardsFromRegular + mythicShardsFromGuaranteed;
 
-    const milestoneShards = calculateMilestoneRewards(MILESTONES, totalPulls);
+    const milestoneShards = calculateMilestoneRewards(milestones, totalPulls);
     const totalMythicShards = mythicShards + milestoneShards;
 
-    const wishingLiliesPerSummon = calculateExpectedValue(WISHING_LILY_RATES);
-    const substituteDollFragmentsPerSummon = calculateExpectedValue(
-      SUBSTITUTE_DOLL_FRAGMENT_RATES,
-    );
-    const diamondsPerSummon = calculateExpectedValue(DIAMOND_RATES);
+    const wishingLiliesPerSummon = calculateExpectedValue(wishingLilyRates);
+    const substituteDollFragmentsPerSummon =
+      calculateExpectedValue(substituteDollRates);
+    const diamondsPerSummon = calculateExpectedValue(diamondRates);
 
-    // In conditional pity mode the 5th pull only "locks out" other resources
-    // when pity fires (prob = (1-0.40)^4 ≈ 12.96%). The rest of the time it
-    // acts like a regular pull and can drop everything normally.
-    const pityTriggerProb = computePityTriggerProbability(
-      MYTHIC_LUMINARY_SHARD_RATES,
-      conditionalPity,
-    );
-    const effectiveRegularPulls =
-      regularPulls + guaranteedPulls * (1 - pityTriggerProb);
-
-    const wishingLiliesFromRates =
-      wishingLiliesPerSummon * effectiveRegularPulls;
+    const wishingLiliesFromRates = wishingLiliesPerSummon * regularPulls;
     const wishingLiliesBonus =
       GUARANTEED_WISHING_LILIES_PER_SUMMON * safeNumSummons;
     const totalWishingLilies = wishingLiliesFromRates + wishingLiliesBonus;
@@ -168,49 +188,46 @@ export default function MythicSummonCalculatorPage() {
       wishingLilies: totalWishingLilies,
       wishingLiliesFromRates,
       wishingLiliesBonus,
-      substituteDollFragments:
-        substituteDollFragmentsPerSummon * effectiveRegularPulls,
-      diamonds: diamondsPerSummon * effectiveRegularPulls,
+      substituteDollFragments: substituteDollFragmentsPerSummon * regularPulls,
+      diamonds: diamondsPerSummon * regularPulls,
       milestoneShards,
       totalMythicShards,
       totalPulls,
       nextGuaranteedPull,
     };
-  }, [safeNumSummons, safeCurrentPulls, conditionalPity]);
+  }, [
+    safeNumSummons,
+    safeCurrentPulls,
+    shardRates,
+    guaranteedShardRates,
+    milestones,
+    wishingLilyRates,
+    substituteDollRates,
+    diamondRates,
+  ]);
 
   const nextMilestone = useMemo(() => {
-    return MILESTONES.find((m) => m.summons > results.totalPulls);
-  }, [results.totalPulls]);
+    return milestones.find((m) => m.summons > results.totalPulls);
+  }, [milestones, results.totalPulls]);
 
   // Reverse calculator: how many summons are needed to reach each target?
   const reverseResults = useMemo(() => {
     const requiredSummons: Record<string, number | null> = {};
 
-    const mythicShardPerRegular = calculateExpectedValue(
-      MYTHIC_LUMINARY_SHARD_RATES,
-    );
-    const mythicShardPerGuaranteed = conditionalPity
-      ? calculateConditionalGuaranteedValue(MYTHIC_LUMINARY_SHARD_RATES)
-      : calculateGuaranteedDropValue(MYTHIC_LUMINARY_SHARD_RATES);
-    const wishingLilyPerRegular = calculateExpectedValue(WISHING_LILY_RATES);
-    const substituteDollsPerRegular = calculateExpectedValue(
-      SUBSTITUTE_DOLL_FRAGMENT_RATES,
-    );
-    const diamondsPerRegular = calculateExpectedValue(DIAMOND_RATES);
+    const mythicShardPerRegular = calculateExpectedValue(shardRates);
+    const mythicShardPerGuaranteed =
+      calculateExpectedValue(guaranteedShardRates);
+    const wishingLilyPerRegular = calculateExpectedValue(wishingLilyRates);
+    const substituteDollsPerRegular =
+      calculateExpectedValue(substituteDollRates);
+    const diamondsPerRegular = calculateExpectedValue(diamondRates);
 
-    const pityTriggerProb = computePityTriggerProbability(
-      MYTHIC_LUMINARY_SHARD_RATES,
-      conditionalPity,
-    );
-
-    const getExpectedBySummons = (summons: number) => {
-      const regularPulls = calculateRegularPulls(safeCurrentPulls, summons);
-      const guaranteedPulls = summons - regularPulls;
-      const effectiveRegularPulls =
-        regularPulls + guaranteedPulls * (1 - pityTriggerProb);
+    const getExpectedBySummons = (count: number) => {
+      const regularPulls = calculateRegularPulls(safeCurrentPulls, count);
+      const guaranteedPulls = count - regularPulls;
       const milestoneBonus =
-        calculateMilestoneRewards(MILESTONES, safeCurrentPulls + summons) -
-        calculateMilestoneRewards(MILESTONES, safeCurrentPulls);
+        calculateMilestoneRewards(milestones, safeCurrentPulls + count) -
+        calculateMilestoneRewards(milestones, safeCurrentPulls);
 
       return {
         mythicShards:
@@ -218,37 +235,37 @@ export default function MythicSummonCalculatorPage() {
           mythicShardPerGuaranteed * guaranteedPulls +
           milestoneBonus,
         wishingLilies:
-          wishingLilyPerRegular * effectiveRegularPulls +
-          GUARANTEED_WISHING_LILIES_PER_SUMMON * summons,
-        substituteDolls: substituteDollsPerRegular * effectiveRegularPulls,
-        diamonds: diamondsPerRegular * effectiveRegularPulls,
+          wishingLilyPerRegular * regularPulls +
+          GUARANTEED_WISHING_LILIES_PER_SUMMON * count,
+        substituteDolls: substituteDollsPerRegular * regularPulls,
+        diamonds: diamondsPerRegular * regularPulls,
       };
     };
 
     if (targetShards && targetShards > 0) {
       requiredSummons['mythic_luminary_shard'] = findSummonsForTarget(
-        (summons) => getExpectedBySummons(summons).mythicShards,
+        (count) => getExpectedBySummons(count).mythicShards,
         targetShards,
       );
     }
 
     if (targetWishingLilies && targetWishingLilies > 0) {
-      requiredSummons['wishing_lily'] = findSummonsForTarget(
-        (summons) => getExpectedBySummons(summons).wishingLilies,
+      requiredSummons[WISHING_LILY] = findSummonsForTarget(
+        (count) => getExpectedBySummons(count).wishingLilies,
         targetWishingLilies,
       );
     }
 
     if (targetSubstituteDolls && targetSubstituteDolls > 0) {
-      requiredSummons['6_star_substitute_doll_fragment'] = findSummonsForTarget(
-        (summons) => getExpectedBySummons(summons).substituteDolls,
+      requiredSummons[SUBSTITUTE_DOLL_FRAGMENT] = findSummonsForTarget(
+        (count) => getExpectedBySummons(count).substituteDolls,
         targetSubstituteDolls,
       );
     }
 
     if (targetDiamonds && targetDiamonds > 0) {
-      requiredSummons['diamond'] = findSummonsForTarget(
-        (summons) => getExpectedBySummons(summons).diamonds,
+      requiredSummons[DIAMOND] = findSummonsForTarget(
+        (count) => getExpectedBySummons(count).diamonds,
         targetDiamonds,
       );
     }
@@ -260,16 +277,18 @@ export default function MythicSummonCalculatorPage() {
     targetSubstituteDolls,
     targetDiamonds,
     safeCurrentPulls,
-    conditionalPity,
+    shardRates,
+    guaranteedShardRates,
+    milestones,
+    wishingLilyRates,
+    substituteDollRates,
+    diamondRates,
   ]);
 
   return (
     <Container size={PAGE_WIDTH.WIDE} py={{ base: 'lg', sm: 'xl' }}>
       <Stack gap="lg">
-        <ListPageHeader
-          title="Mythic Summon Calculator"
-          description="Forecast summon outcomes and reverse-calculate required pulls for your goals."
-        >
+        <ListPageHeader title="Mythic Summon Calculator">
           <DataCorrectionButton entityType="mythic summon calculator" />
         </ListPageHeader>
 
@@ -279,10 +298,24 @@ export default function MythicSummonCalculatorPage() {
           title="About this calculator"
           icon={<IoInformationCircleOutline />}
         >
-          Calculate the average resource yield from Mythic Summons, including
-          both drop rates and milestone rewards. Enter the number of summons to
-          see expected returns.
+          Calculate the average resource yield from Mythical Summons, including
+          drop rates and milestone rewards, using the game&apos;s drop tables.
+          Each summon drops shards of your chosen SSR EX Luminary or one item,
+          and every {GUARANTEE_INTERVAL}th summon guarantees shards. Enter the
+          number of summons to see expected returns.
         </Alert>
+
+        {summonError && (
+          <DataFetchError
+            title="Could not load the Mythical Summon rates"
+            message={summonError.message}
+            onRetry={retrySummon}
+          />
+        )}
+
+        <MythicSummonBanners />
+
+        {summonLoading && <Skeleton height={120} radius="md" />}
 
         <StaticSurface p={{ base: 'sm', sm: 'lg' }}>
           <Stack gap="md">
@@ -413,18 +446,6 @@ export default function MythicSummonCalculatorPage() {
                 leftSection={<IoSparkles />}
               />
             </SimpleGrid>
-            <Switch
-              checked={conditionalPity}
-              onChange={(e) => setConditionalPity(e.currentTarget.checked)}
-              color={accent.primary}
-              label="Conditional pity"
-              description={
-                conditionalPity
-                  ? '5th pull only guarantees a shard if the first 4 all missed (P ≈ 12.96%)'
-                  : '5th pull always guarantees a shard regardless of earlier pulls'
-              }
-              size="sm"
-            />
             <Group gap="xs" wrap="wrap">
               <Text size="sm" c="dimmed">
                 Total pulls: <strong>{results.totalPulls}</strong>
@@ -495,9 +516,7 @@ export default function MythicSummonCalculatorPage() {
                 value={results.substituteDollFragments.toFixed(1)}
                 color="cyan"
                 subtitle="From regular-pull drop rates"
-                resourceSlug={
-                  isMobile ? undefined : '6_star_substitute_doll_fragment'
-                }
+                resourceSlug={isMobile ? undefined : SUBSTITUTE_DOLL_FRAGMENT}
                 showIcon={false}
                 showTitle={isMobile}
                 showResourceQuantity={false}
@@ -605,17 +624,14 @@ export default function MythicSummonCalculatorPage() {
 
         <Divider my="md" />
 
-        <MythicSummonReference
-          shardRates={MYTHIC_LUMINARY_SHARD_RATES}
-          wishingLilyRates={WISHING_LILY_RATES}
-          substituteDollRates={SUBSTITUTE_DOLL_FRAGMENT_RATES}
-          diamondRates={DIAMOND_RATES}
-          guaranteedWishingLilies={GUARANTEED_WISHING_LILIES_PER_SUMMON}
-          milestones={MILESTONES}
-          totalPulls={results.totalPulls}
-          conditionalPity={conditionalPity}
-          accentColor={accent.primary}
-        />
+        {rates && (
+          <MythicSummonReference
+            rates={rates}
+            guaranteedWishingLilies={GUARANTEED_WISHING_LILIES_PER_SUMMON}
+            totalPulls={results.totalPulls}
+            accentColor={accent.primary}
+          />
+        )}
       </Stack>
     </Container>
   );

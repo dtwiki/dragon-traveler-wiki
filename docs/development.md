@@ -117,15 +117,16 @@ Data-fetching hooks for wiki entities live in `features/wiki/hooks/use-wiki-data
 | `/codes`                                                         | Redemption codes tracker                 |
 | `/events`                                                        | Game events tracker                      |
 | `/changelog`                                                     | Changelog                                |
-| `/toolbox/beginner-qa`                                           | Beginner Q&A                             |
 | `/toolbox/faq`                                                   | FAQ                                      |
 | `/toolbox/star-upgrade-calculator`                               | Star upgrade calculator                  |
 | `/toolbox/mythic-summon-calculator`                              | Mythic summon calculator                 |
 | `/toolbox/diamond-calculator`                                    | Diamond calculator                       |
-| `/toolbox/shovel-event`                                          | Shovel event guide                       |
+| `/toolbox/affection-calculator`                                  | Affection calculator                     |
 | `/toolbox/dtdle`                                                 | Daily character guessing game            |
 
 Routes are defined in `ROUTE_CATALOG` (`constants/route-meta.ts`) and mounted in `routes/AppRoutes.tsx`. After the Vite build, `scripts/generate-route-pages.mjs` writes a static HTML page with each route's metadata, so direct links work on GitHub Pages and carry page-specific previews. Published teams and tier lists get pages too, and so does the profile of each person who has published something (from `GET /v1/users`, which leaves out suspended and banned accounts): the script reads them from the community API at `VITE_API_BASE_URL`. If the API can't be reached, the build logs a warning and leaves those pages out. Items published after a build have no page until the next deploy. Until then GitHub Pages serves `404.html` for them with an HTTP 404 status, but the app still renders them.
+
+Removed pages stay reachable through `RETIRED_ROUTE_REDIRECTS` in `constants/route-meta.ts`: the router redirects each old path (and its `/guides/` form) to the replacement page, and the build writes a static page for it whose canonical link points at the replacement.
 
 ## Data integration
 
@@ -154,7 +155,7 @@ Fetched entity collections are checked at runtime for their expected top-level s
 
 Entries with `is_global: false` exist only on the TW/CN server so far. The "Server content" setting (`contexts/region*.ts`, stored under `ui:regionMode`) lists them beside global ones by default, or hides them with "Global only". Data hooks always return every entry, so detail pages find TW/CN-only entries from direct links. Lists hide them through the shared helpers in `utils/region.ts` and `hooks/use-region-filter.ts`: `useFilteredPageData`, `useSecondaryTabList`, `useAdjacentItems` and `SearchDataProvider` apply the setting themselves; other lists and counts wrap their data in `useRegionFiltered`. Detail pages that list related entries (a character's noble phantasms, a gear set's recommended characters) filter them with `filterRelatedByRegion`, which keeps every link on a TW/CN-only page. Mark entries with `RegionBadges`, put `TwOnlyNotice` at the top of a detail page, and `RegionNote` above lists that can hold many TW/CN-only entries.
 
-A TW/CN-only character whose `release_date` (its announced global release) is set is "Coming to Global": `getRegionStatus` classifies it, and `RegionBadges`, `TwOnlyBadge`, `TwOnlyNotice` and search results show the date when given `globalReleaseDate`. Until that date "Global only" still hides them. The data repo flips `is_global` only when its data is next updated, so `useCharacters` runs `withArrivedGlobalReleases`, which treats a character whose date is today or earlier (UTC) as global everywhere: lists, badges, counts and search; pass `getGlobalReleaseDate` to `RegionNote` so the hidden-count note says how many are coming soon. Other files' `release_date` fields mean other things (such as a TW release or an unlock day), so only characters pass it.
+A TW/CN-only character whose `release_date` (its announced global release) is set is "Coming to Global": `getRegionStatus` classifies it, and `RegionBadges`, `TwOnlyBadge`, `TwOnlyNotice` and search results show the date when given `globalReleaseDate`. Until that date "Global only" still hides them. The data repo flips `is_global` only when its data is next updated, so `useCharacters` runs `withArrivedGlobalReleases`, which treats a character whose date is today or earlier (UTC) as global everywhere: lists, badges, counts and search; pass `getGlobalReleaseDate` to `RegionNote` so the hidden-count note says how many are coming soon. DTdle draws its daily answers from global characters only (`getAnswerPool`), whatever the setting, so every reader shares one puzzle. Other files' `release_date` fields mean other things (such as a TW release or an unlock day), so only characters pass it.
 
 ### Community-published content
 
@@ -233,7 +234,7 @@ All skeleton layouts live in `components/layout/PageLoadingSkeleton.tsx` and are
 Container widths come from `PAGE_WIDTH` in `constants/ui.ts`, chosen by page type so pages of the same kind line up:
 
 - **`PAGE_WIDTH.WIDE`** — grids, tables, and detail layouts (list and detail pages, tools, community pages)
-- **`PAGE_WIDTH.READING`** — prose-heavy pages (FAQ, guides, changelog, policies), kept narrow for line length
+- **`PAGE_WIDTH.READING`** — prose-heavy pages (FAQ, changelog, policies), kept narrow for line length
 - **`PAGE_WIDTH.NARROW`** — single messages and small forms (not found, sign-in prompts)
 
 Loading skeletons and heroes use the same widths so a page doesn't shift when it loads. Grids use the shared column constants: `CARD_GRID_COLS` for entity summary cards, `CHARACTER_GRID_COLS` for portrait grids, `BUILDER_GRID_COLS` for builder pools and tier rows, and `CODE_GRID_COLS` / `EVENT_GRID_COLS` for those trackers.
@@ -270,7 +271,7 @@ A table that fits its card has no scroll container, so its sticky header sticks 
 
 Exceptions keep a plain Mantine `Table`:
 
-- Small fixed tables that always fit their card and never scroll (calculator summaries, Heart Trial rates, affection rewards, golden alliance bonuses).
+- Small fixed tables that always fit their card and never scroll (calculator summaries, affection rewards, golden alliance bonuses).
 - The Oracle Scroll progression tables (`OracleScrollDetails`), which scroll vertically inside a fixed-height box with Mantine's own sticky header (`Table.ScrollContainer` with `mah`); `DataTable`'s sticky header follows the page, not an inner scroll box.
 
 ### Dates

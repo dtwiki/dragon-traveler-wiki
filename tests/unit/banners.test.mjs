@@ -25,6 +25,7 @@ test('bannerStatus is live from the start day until the end day', () => {
 test('groupBannersByMonth puts the newest month and banner first', () => {
   const months = groupBannersByMonth([
     banner('old', 'limited', '2026-05-28'),
+    banner('mythical', 'mythical', '2026-06-11'),
     banner('wyrm', 'wyrmspell', '2026-06-11'),
     banner('rerun', 'featured_return', '2026-06-11'),
     banner('new', 'limited', '2026-06-25'),
@@ -32,7 +33,7 @@ test('groupBannersByMonth puts the newest month and banner first', () => {
   assert.deepEqual(
     months.map(({ month, banners }) => [month, banners.map((b) => b.slug)]),
     [
-      ['2026-06', ['new', 'rerun', 'wyrm']],
+      ['2026-06', ['new', 'rerun', 'wyrm', 'mythical']],
       ['2026-05', ['old']],
     ],
   );

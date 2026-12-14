@@ -55,6 +55,9 @@ export default function BannerCard({ banner, status }: BannerCardProps) {
             {banner.character_slug && (
               <CharacterTag slug={banner.character_slug} size="md" />
             )}
+            {banner.characters?.map((slug) => (
+              <CharacterTag key={slug} slug={slug} size="md" />
+            ))}
             {banner.wyrmspells?.map((slug) => (
               <WyrmspellBadge key={slug} slug={slug} />
             ))}

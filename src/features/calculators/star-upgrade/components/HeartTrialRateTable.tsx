@@ -1,44 +1,65 @@
 import { Table } from '@mantine/core';
 import { QUALITY_ICON_MAP } from '@/assets';
+import DataTable from '@/components/ui/DataTable';
 import SafeImage from '@/components/ui/SafeImage';
+import type { HeartTrial } from '@/features/wiki/affection/types';
+import {
+  getHeartTrialShardsPerDay,
+  getHeartTrialSweeps,
+  hasShardChance,
+  HEART_TRIAL_QUALITIES,
+} from '@/features/calculators/star-upgrade/star-upgrade-model';
 
-const SWEEP_RATES = [
-  {
-    quality: 'SSR EX',
-    sweeps: 2,
-    shards: '1 (2 at Affection 20)',
-  },
-  { quality: 'SSR+', sweeps: 3, shards: '3' },
-  { quality: 'SSR', sweeps: 3, shards: '6' },
-  { quality: 'SR', sweeps: 3, shards: '15' },
-] as const;
+function formatShards(value: number): string {
+  return Number.isInteger(value) ? String(value) : value.toFixed(1);
+}
 
-export default function HeartTrialRateTable() {
+export default function HeartTrialRateTable({
+  trials,
+}: {
+  trials: HeartTrial[];
+}) {
   return (
-    <Table withTableBorder withColumnBorders>
+    <DataTable minWidth={460} withTableBorder pinFirstColumn>
       <Table.Thead>
         <Table.Tr>
-          <Table.Th ta="center">Quality</Table.Th>
+          <Table.Th>Quality</Table.Th>
           <Table.Th ta="center">Sweeps/day</Table.Th>
+          <Table.Th ta="center">Shards per sweep</Table.Th>
           <Table.Th ta="center">Shards/day</Table.Th>
         </Table.Tr>
       </Table.Thead>
       <Table.Tbody>
-        {SWEEP_RATES.map((rate) => (
-          <Table.Tr key={rate.quality}>
-            <Table.Td>
-              <SafeImage
-                src={QUALITY_ICON_MAP[rate.quality]}
-                alt={rate.quality}
-                h={20}
-                fit="contain"
-              />
-            </Table.Td>
-            <Table.Td ta="center">{rate.sweeps}</Table.Td>
-            <Table.Td ta="center">{rate.shards}</Table.Td>
-          </Table.Tr>
-        ))}
+        {HEART_TRIAL_QUALITIES.map((quality) => {
+          const sweeps = getHeartTrialSweeps(trials, quality);
+          if (sweeps.length === 0) return null;
+          const [first] = sweeps;
+          const chance = hasShardChance(sweeps);
+          return (
+            <Table.Tr key={quality}>
+              <Table.Td>
+                <SafeImage
+                  src={QUALITY_ICON_MAP[quality]}
+                  alt={quality}
+                  h={20}
+                  fit="contain"
+                />
+              </Table.Td>
+              <Table.Td ta="center">{sweeps.length}</Table.Td>
+              <Table.Td ta="center">
+                {chance
+                  ? `${first.quantity} at ${first.chance}% (${first.boostedChance}% boosted, 100% at Affection 20)`
+                  : first.quantity}
+              </Table.Td>
+              <Table.Td ta="center">
+                {chance
+                  ? `${formatShards(getHeartTrialShardsPerDay(sweeps, 'base'))} / ${formatShards(getHeartTrialShardsPerDay(sweeps, 'boosted'))} / ${formatShards(getHeartTrialShardsPerDay(sweeps, 'affection20'))}`
+                  : formatShards(getHeartTrialShardsPerDay(sweeps, 'base'))}
+              </Table.Td>
+            </Table.Tr>
+          );
+        })}
       </Table.Tbody>
-    </Table>
+    </DataTable>
   );
 }

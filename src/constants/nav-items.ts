@@ -8,15 +8,15 @@ import {
 } from './route-meta.ts';
 import {
   IoAlbumsOutline,
-  IoBook,
   IoCalculatorOutline,
   IoCalendar,
   IoConstructOutline,
   IoCubeOutline,
-  IoEllipsisHorizontalOutline,
+  IoExtensionPuzzleOutline,
   IoFlameOutline,
   IoGameControllerOutline,
   IoGift,
+  IoHelpCircleOutline,
   IoHome,
   IoLibraryOutline,
   IoPeopleOutline,
@@ -25,7 +25,12 @@ import {
   IoTrophy,
 } from 'react-icons/io5';
 
-export type NavLeaf = { label: string; path: string };
+export type NavLeaf = {
+  label: string;
+  path: string;
+  /** Shown when the leaf sits beside groups, so it lines up with their icons. */
+  icon?: ComponentType;
+};
 export type NavGroup = {
   label: string;
   icon?: ComponentType;
@@ -125,26 +130,11 @@ export const NAV_ITEMS: NavItem[] = [
           routeLeaf('starUpgradeCalculator'),
           routeLeaf('mythicSummonCalculator'),
           routeLeaf('diamondCalculator'),
+          routeLeaf('affectionCalculator'),
         ],
       },
-      {
-        label: 'Strategy Guides',
-        icon: IoBook,
-        children: [
-          routeLeaf('beginnerQa', 'Beginner Q&A'),
-          routeLeaf('shovelEvent'),
-        ],
-      },
-      {
-        label: 'Misc',
-        icon: IoEllipsisHorizontalOutline,
-        children: [
-          routeLeaf('faq'),
-          routeLeaf('usefulLinks'),
-          routeLeaf('dtdle'),
-          routeLeaf('changelog'),
-        ],
-      },
+      { ...routeLeaf('faq'), icon: IoHelpCircleOutline },
+      { ...routeLeaf('dtdle'), icon: IoExtensionPuzzleOutline },
     ],
   },
   { ...routeLeaf('tierList'), icon: IoTrophy },
