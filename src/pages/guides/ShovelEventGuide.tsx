@@ -4,19 +4,17 @@ import ListPageHeader from '@/components/layout/ListPageHeader';
 import DataCorrectionButton from '@/components/tools/DataCorrectionButton';
 import ResourceBadge from '@/components/ui/ResourceBadge';
 import { StaticSurface } from '@/components/ui/Surface';
-import { BREAKPOINTS, PAGE_WIDTH } from '@/constants/ui';
+import { PAGE_WIDTH } from '@/constants/ui';
 import type { ReactNode } from 'react';
 import {
   Code,
   Container,
   List,
-  Paper,
   Stack,
   Table,
   Text,
   Title,
 } from '@mantine/core';
-import { useMediaQuery } from '@mantine/hooks';
 
 const TARGET_ROWS = [
   {
@@ -78,43 +76,21 @@ interface GuideTableProps<Row> {
   minWidth: number;
 }
 
-/** Table on wider screens; stacked label/value cards on phones. */
+/** Rows stack into label/value cards on phones. */
 function GuideTable<Row extends Record<string, ReactNode>>({
   columns,
   rows,
   minWidth,
 }: GuideTableProps<Row>) {
-  const isWide = useMediaQuery(BREAKPOINTS.XS);
   const [primary, ...rest] = columns;
 
-  if (!isWide) {
-    return (
-      <Stack gap="xs">
-        {rows.map((row, index) => (
-          <Paper key={index} withBorder p="sm" radius="sm">
-            <Stack gap={6}>
-              <Text fw={600} component="div">
-                {row[primary.key]}
-              </Text>
-              {rest.map((column) => (
-                <div key={String(column.key)}>
-                  <Text size="xs" c="dimmed">
-                    {column.label}
-                  </Text>
-                  <Text size="sm" component="div">
-                    {row[column.key]}
-                  </Text>
-                </div>
-              ))}
-            </Stack>
-          </Paper>
-        ))}
-      </Stack>
-    );
-  }
-
   return (
-    <DataTable minWidth={minWidth} highlightOnHover pinFirstColumn>
+    <DataTable
+      minWidth={minWidth}
+      highlightOnHover
+      pinFirstColumn
+      stackOnMobile
+    >
       <Table.Thead>
         <Table.Tr>
           {columns.map((column) => (
@@ -129,7 +105,9 @@ function GuideTable<Row extends Record<string, ReactNode>>({
               <Text fw={600}>{row[primary.key]}</Text>
             </Table.Td>
             {rest.map((column) => (
-              <Table.Td key={String(column.key)}>{row[column.key]}</Table.Td>
+              <Table.Td key={String(column.key)} data-label={column.label}>
+                <div>{row[column.key]}</div>
+              </Table.Td>
             ))}
           </Table.Tr>
         ))}
@@ -155,10 +133,7 @@ export default function ShovelEventGuide() {
   return (
     <Container size={PAGE_WIDTH.READING} py={{ base: 'lg', sm: 'xl' }}>
       <Stack gap="lg">
-        <ListPageHeader
-          title="Treasure Hunt (Shovel Event) Guide"
-          description="Practical strategy for the Treasure Hunt shovel event, which runs for 7 days about every 6 weeks: spend timing, efficiency checks, and stop points."
-        >
+        <ListPageHeader title="Treasure Hunt (Shovel Event) Guide">
           <DataCorrectionButton entityType="shovel event guide" />
         </ListPageHeader>
 

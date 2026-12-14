@@ -1,3 +1,4 @@
+import DataTable from '@/components/ui/DataTable';
 import TranslationNote from '@/components/common/TranslationNote';
 import ListPageHeader from '@/components/layout/ListPageHeader';
 import DataCorrectionButton from '@/components/tools/DataCorrectionButton';
@@ -151,10 +152,7 @@ export default function BeginnerQA() {
   return (
     <Container size={PAGE_WIDTH.READING} py={{ base: 'lg', sm: 'xl' }}>
       <Stack gap="lg">
-        <ListPageHeader
-          title="Beginner Q&A"
-          description="Fast answers for early progression, spending priorities, and event planning."
-        >
+        <ListPageHeader title="Beginner Q&A">
           <DataCorrectionButton entityType="Beginner Q&A guide" />
         </ListPageHeader>
 
@@ -366,8 +364,8 @@ export default function BeginnerQA() {
               <br />
               Guild Expedition priority:
               <Box mt="xs">
-                <Table
-                  striped
+                <DataTable
+                  minWidth={360}
                   withTableBorder
                   withColumnBorders
                   horizontalSpacing={6}
@@ -400,7 +398,7 @@ export default function BeginnerQA() {
                       ),
                     )}
                   </Table.Tbody>
-                </Table>
+                </DataTable>
               </Box>
             </QA>
           </Stack>

@@ -249,10 +249,7 @@ export default function DiamondCalculatorPage() {
   return (
     <Container size={PAGE_WIDTH.WIDE} py={{ base: 'lg', sm: 'xl' }}>
       <Stack gap="lg">
-        <ListPageHeader
-          title="Diamond Calculator"
-          description="Estimate average gain, spend, runway, and projected balance by date."
-        >
+        <ListPageHeader title="Diamond Calculator">
           <DataCorrectionButton entityType="diamond calculator" />
         </ListPageHeader>
 

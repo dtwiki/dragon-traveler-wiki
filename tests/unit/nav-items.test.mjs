@@ -64,6 +64,17 @@ test('pages sit in the group players expect', () => {
   ]);
 });
 
+test('toolbox holds calculators, guides and DTdle; site pages live in the footer', () => {
+  assert.deepEqual(getActiveGroupKeys(ROUTE_PATH.faq), [
+    'Toolbox',
+    'Toolbox>Guides',
+  ]);
+  assert.deepEqual(getActiveGroupKeys(ROUTE_PATH.dtdle), ['Toolbox']);
+  const paths = leafPaths(NAV_ITEMS);
+  assert.ok(!paths.includes(ROUTE_PATH.changelog));
+  assert.ok(!paths.includes(ROUTE_PATH.usefulLinks));
+});
+
 const leaf = (label) => ({ label, path: `/${label}` });
 const group = (label, size) => ({
   label,

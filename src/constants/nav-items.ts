@@ -13,7 +13,7 @@ import {
   IoCalendar,
   IoConstructOutline,
   IoCubeOutline,
-  IoEllipsisHorizontalOutline,
+  IoExtensionPuzzleOutline,
   IoFlameOutline,
   IoGameControllerOutline,
   IoGift,
@@ -25,7 +25,12 @@ import {
   IoTrophy,
 } from 'react-icons/io5';
 
-export type NavLeaf = { label: string; path: string };
+export type NavLeaf = {
+  label: string;
+  path: string;
+  /** Shown when the leaf sits beside groups, so it lines up with their icons. */
+  icon?: ComponentType;
+};
 export type NavGroup = {
   label: string;
   icon?: ComponentType;
@@ -128,23 +133,15 @@ export const NAV_ITEMS: NavItem[] = [
         ],
       },
       {
-        label: 'Strategy Guides',
+        label: 'Guides',
         icon: IoBook,
         children: [
           routeLeaf('beginnerQa', 'Beginner Q&A'),
           routeLeaf('shovelEvent', 'Treasure Hunt (Shovel Event)'),
-        ],
-      },
-      {
-        label: 'Misc',
-        icon: IoEllipsisHorizontalOutline,
-        children: [
           routeLeaf('faq'),
-          routeLeaf('usefulLinks'),
-          routeLeaf('dtdle'),
-          routeLeaf('changelog'),
         ],
       },
+      { ...routeLeaf('dtdle'), icon: IoExtensionPuzzleOutline },
     ],
   },
   { ...routeLeaf('tierList'), icon: IoTrophy },
