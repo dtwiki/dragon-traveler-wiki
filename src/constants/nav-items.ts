@@ -130,6 +130,7 @@ export const NAV_ITEMS: NavItem[] = [
           routeLeaf('starUpgradeCalculator'),
           routeLeaf('mythicSummonCalculator'),
           routeLeaf('diamondCalculator'),
+          routeLeaf('affectionCalculator'),
         ],
       },
       { ...routeLeaf('faq'), icon: IoHelpCircleOutline },

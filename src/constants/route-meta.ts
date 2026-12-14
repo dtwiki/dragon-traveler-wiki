@@ -677,6 +677,19 @@ export const ROUTE_CATALOG = [
     },
   },
   {
+    id: 'affectionCalculator',
+    pattern: '/toolbox/affection-calculator',
+    searchKeywords:
+      'affection calculator gifts points level favourite favorite faction',
+    summary:
+      'Work out the affection points to a target level and how far the gifts you own get you.',
+    meta: {
+      title: 'Affection Calculator',
+      description:
+        'Calculate the affection points a character needs to reach a target level, how far your gifts go, and how many gifts of each value close the gap.',
+    },
+  },
+  {
     id: 'dtdle',
     pattern: '/toolbox/dtdle',
     searchKeywords:

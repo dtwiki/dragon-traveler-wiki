@@ -147,9 +147,13 @@ const FAQ_SECTIONS: FAQSection[] = [
             <Anchor component={Link} to="/toolbox/mythic-summon-calculator">
               Mythic Summon Calculator
             </Anchor>
-            , and{' '}
+            ,{' '}
             <Anchor component={Link} to="/toolbox/diamond-calculator">
               Diamond Calculator
+            </Anchor>
+            , and{' '}
+            <Anchor component={Link} to="/toolbox/affection-calculator">
+              Affection Calculator
             </Anchor>{' '}
             under Toolbox &gt; Calculators.
           </>
