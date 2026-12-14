@@ -9,7 +9,11 @@ import {
   getNavigationPatterns,
   getRouteSummary,
 } from '../../src/constants/route-meta.ts';
-import { LEGACY_ROUTE_ALIASES } from '../../scripts/generate-route-pages.mjs';
+import {
+  getHomeSectionLinks,
+  LEGACY_ROUTE_ALIASES,
+  toGuidesPath,
+} from '../../scripts/generate-route-pages.mjs';
 
 const normalizePattern = (pattern) => pattern.replace(/:[^/]+/g, ':param');
 
@@ -73,11 +77,38 @@ test('retired guide pages redirect to the FAQ, with static pages for crawlers', 
       ROUTE_PATH.faq,
     );
   }
-  for (const retiredPath of RETIRED_ROUTE_REDIRECTS.keys()) {
+  for (const [retiredPath, targetPath] of RETIRED_ROUTE_REDIRECTS) {
     assert.ok(
       !ROUTE_META.some(({ pattern }) => pattern === retiredPath),
       `Retired path still has a page: ${retiredPath}`,
     );
+    assert.ok(
+      !RETIRED_ROUTE_REDIRECTS.has(targetPath),
+      `Retired path redirects to another retired path: ${retiredPath}`,
+    );
+  }
+});
+
+test('the bare Toolbox and Guides paths redirect to the FAQ', () => {
+  assert.equal(RETIRED_ROUTE_REDIRECTS.get('/toolbox'), ROUTE_PATH.faq);
+  assert.equal(LEGACY_ROUTE_ALIASES.get('/toolbox'), ROUTE_PATH.faq);
+  assert.equal(LEGACY_ROUTE_ALIASES.get('/guides'), ROUTE_PATH.faq);
+});
+
+test('toGuidesPath only rewrites the leading Toolbox segment', () => {
+  assert.equal(toGuidesPath('/toolbox'), '/guides');
+  assert.equal(toGuidesPath('/toolbox/faq'), '/guides/faq');
+  assert.equal(toGuidesPath('/toolboxes'), '/toolboxes');
+});
+
+test('the old Mythic Summon Calculator path redirects to the Mythical one', () => {
+  const newPath = ROUTE_PATH.mythicalSummonCalculator;
+  assert.equal(newPath, '/toolbox/mythical-summon-calculator');
+  for (const oldPath of [
+    '/toolbox/mythic-summon-calculator',
+    '/guides/mythic-summon-calculator',
+  ]) {
+    assert.equal(LEGACY_ROUTE_ALIASES.get(oldPath), newPath);
   }
 });
 
@@ -111,4 +142,23 @@ test('getRouteSummary resolves the summary of the matching route only', () => {
   assert.match(getRouteSummary('/characters'), /^Every character/);
   assert.equal(getRouteSummary('/characters/athena'), undefined);
   assert.equal(getRouteSummary('/no-such-page'), undefined);
+});
+
+test('the home page fallback links the database, footer and Toolbox pages', () => {
+  const paths = getHomeSectionLinks(ROUTE_META, '').map(({ url }) => url);
+  for (const path of [
+    ROUTE_PATH.characters,
+    ROUTE_PATH.changelog,
+    ROUTE_PATH.faq,
+    ROUTE_PATH.usefulLinks,
+    ROUTE_PATH.starUpgradeCalculator,
+    ROUTE_PATH.mythicalSummonCalculator,
+    ROUTE_PATH.diamondCalculator,
+    ROUTE_PATH.affectionCalculator,
+    ROUTE_PATH.dtdle,
+  ]) {
+    assert.ok(paths.includes(path), `Missing home link: ${path}`);
+  }
+  assert.ok(!paths.includes(ROUTE_PATH.account));
+  assert.ok(!paths.some((path) => path.includes(':')));
 });

@@ -38,6 +38,11 @@ const DEFAULT_SOCIAL_IMAGE = {
   cardType: 'summary_large_image',
 };
 
+/** The pre-Toolbox `/guides` form of a `/toolbox` path. */
+export function toGuidesPath(toolboxPath) {
+  return toolboxPath.replace(/^\/toolbox(?=\/|$)/, '/guides');
+}
+
 export const LEGACY_ROUTE_ALIASES = new Map([
   ['/useful-links', '/toolbox/useful-links'],
   ...ROUTE_META.filter(({ pattern }) => pattern.startsWith('/toolbox/')).map(
@@ -45,7 +50,7 @@ export const LEGACY_ROUTE_ALIASES = new Map([
   ),
   ...[...RETIRED_ROUTE_REDIRECTS].flatMap(([retiredPath, targetPath]) => [
     [retiredPath, targetPath],
-    [retiredPath.replace('/toolbox/', '/guides/'), targetPath],
+    [toGuidesPath(retiredPath), targetPath],
   ]),
 ]);
 
@@ -231,6 +236,20 @@ export function buildBreadcrumbJsonLd(items) {
       item: url,
     })),
   });
+}
+
+/** Links in the home page's static fallback: top-level pages and the Toolbox pages. */
+export function getHomeSectionLinks(routes = ROUTE_META, baseUrl = BASE_URL) {
+  return routes
+    .filter(
+      ({ pattern }) =>
+        /^\/(toolbox\/)?[^/:*]+$/.test(pattern) &&
+        !NOINDEX_PATHS.includes(pattern),
+    )
+    .map(({ meta, pattern }) => ({
+      title: meta.title,
+      url: `${baseUrl}${pattern}`,
+    }));
 }
 
 export function buildHomeHtml(
@@ -1005,13 +1024,7 @@ export async function writeRoutePages() {
   );
 
   const homeMeta = routeMetaByPattern.get(ROUTE_PATH.home);
-  const sectionLinks = ROUTE_META.filter(
-    ({ pattern }) =>
-      /^\/[^/:*]+$/.test(pattern) && !NOINDEX_PATHS.includes(pattern),
-  ).map(({ meta, pattern }) => ({
-    title: meta.title,
-    url: `${BASE_URL}${pattern}`,
-  }));
+  const sectionLinks = getHomeSectionLinks();
   writeFileSync(
     indexHtmlPath,
     buildHomeHtml(

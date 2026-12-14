@@ -11,6 +11,7 @@ import {
   calculateGuaranteedPulls,
   calculateMilestoneRewards,
   calculateRegularPulls,
+  calculateSummonsUntilGuarantee,
   findSummonsForTarget,
   rollDropTable,
   simulateOnce,
@@ -85,6 +86,21 @@ test('calculateGuaranteedPulls counts one guaranteed pull per completed group of
   // Starting mid-group: 3 pulls in, next guarantee is 2 pulls away.
   assert.equal(calculateGuaranteedPulls(3, 1), 0);
   assert.equal(calculateGuaranteedPulls(3, 2), 1);
+});
+
+test('calculateSummonsUntilGuarantee counts to the next guaranteed summon', () => {
+  assert.equal(calculateSummonsUntilGuarantee(0, 0), 5);
+  assert.equal(calculateSummonsUntilGuarantee(0, 3), 2);
+  assert.equal(calculateSummonsUntilGuarantee(0, 5), 5);
+  assert.equal(calculateSummonsUntilGuarantee(0, 9), 1);
+  assert.equal(calculateSummonsUntilGuarantee(0, 100), 5);
+});
+
+test('calculateSummonsUntilGuarantee with no summons counts from the current pulls', () => {
+  assert.equal(calculateSummonsUntilGuarantee(3, 0), 2);
+  assert.equal(calculateSummonsUntilGuarantee(5, 0), 5);
+  assert.equal(calculateSummonsUntilGuarantee(4, 0), 1);
+  assert.equal(calculateSummonsUntilGuarantee(2, 3), 5);
 });
 
 test('calculateRegularPulls is the complement of guaranteed pulls', () => {
