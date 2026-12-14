@@ -38,7 +38,6 @@ import {
   findEntityByParam,
   shouldRedirectToEntitySlug,
 } from '@/utils/entity-slug';
-import { entityIconKey } from '@/utils/asset-utils';
 import { compareQualityThenName } from '@/utils/quality';
 import {
   Badge,
@@ -54,7 +53,7 @@ import { useEffect, useMemo } from 'react';
 import { useNavigate, useParams } from 'react-router';
 
 function getTreasureSectionId(treasure: ArtifactTreasure) {
-  return `treasure-${entityIconKey(treasure).replace(/_/g, '-')}`;
+  return `treasure-${treasure.slug.replace(/_/g, '-')}`;
 }
 
 export default function ArtifactPage() {

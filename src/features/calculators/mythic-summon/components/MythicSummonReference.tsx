@@ -14,7 +14,7 @@ import {
   type MythicSummonRates,
 } from '@/features/calculators/mythic-summon/mythic-summon-data';
 
-const SHARD_SLUG = 'mythic_luminary_shard';
+const SHARD_SLUG = 'luminary_shard';
 const REGULAR_PULLS_PER_GROUP = GUARANTEE_INTERVAL - 1;
 
 function formatChance(chance: number): string {

@@ -32,6 +32,7 @@ function keepActiveTabInView(list: HTMLDivElement | null) {
     centreActiveTab(list, 'instant'),
   );
   const observeSizes = () => {
+    resizeObserver.disconnect();
     resizeObserver.observe(list);
     list
       .querySelectorAll('[role="tab"]')

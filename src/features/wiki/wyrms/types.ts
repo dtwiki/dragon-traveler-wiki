@@ -13,7 +13,7 @@ export const WYRM_PHASE_ORDER: WyrmPhase[] = [
 export interface WyrmSkill {
   name: string;
   /** Same in every locale (from the English name); names the icon file. */
-  slug?: string;
+  slug: string;
   description: string;
   tags?: SkillTag[];
 }
