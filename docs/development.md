@@ -121,6 +121,7 @@ Data-fetching hooks for wiki entities live in `features/wiki/hooks/use-wiki-data
 | `/toolbox/star-upgrade-calculator`                               | Star upgrade calculator                  |
 | `/toolbox/mythic-summon-calculator`                              | Mythic summon calculator                 |
 | `/toolbox/diamond-calculator`                                    | Diamond calculator                       |
+| `/toolbox/affection-calculator`                                  | Affection calculator                     |
 | `/toolbox/dtdle`                                                 | Daily character guessing game            |
 
 Routes are defined in `ROUTE_CATALOG` (`constants/route-meta.ts`) and mounted in `routes/AppRoutes.tsx`. After the Vite build, `scripts/generate-route-pages.mjs` writes a static HTML page with each route's metadata, so direct links work on GitHub Pages and carry page-specific previews. Published teams and tier lists get pages too, and so does the profile of each person who has published something (from `GET /v1/users`, which leaves out suspended and banned accounts): the script reads them from the community API at `VITE_API_BASE_URL`. If the API can't be reached, the build logs a warning and leaves those pages out. Items published after a build have no page until the next deploy. Until then GitHub Pages serves `404.html` for them with an HTTP 404 status, but the app still renders them.
