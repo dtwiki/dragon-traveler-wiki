@@ -1,0 +1,259 @@
+/**
+ * The game's battle tables, as the data repository exports them to
+ * `data/global/battle/` (one file per table, ids kept). Only the columns the
+ * engine reads are typed; rows carry the rest unchanged.
+ */
+
+export interface HeroRow {
+  id: number;
+  slug: string | null;
+  AtkSpd: number;
+  GeneralAttack: number[];
+  HeroSkill: number;
+  attack_radius: number;
+}
+
+export interface HeroSkillRow {
+  id: number;
+  BaseHero: number;
+  Star: number;
+  Skill: number[];
+  TalentSkill: number;
+  UltraSkill: number;
+}
+
+export interface BattleSkillRow {
+  id: number;
+  Skill_Type: number;
+  askill_id: number[];
+  pskill_id: number[];
+  ultraskill_id: number;
+}
+
+export interface ActiveSkillRow {
+  id: number;
+  skill_type: number;
+  attack_speed_flag: number;
+  conditions: string;
+  cd_begin: number[];
+  cd_duration: number[];
+  cost: number;
+  cost_type: number;
+  priority: number;
+  team_cd: number;
+  step_list: number[];
+}
+
+export interface ActiveSkillItemRow {
+  id: number;
+  duration: number;
+  askill_factor_id: number[];
+}
+
+export interface ActiveSkillFactorRow {
+  id: number;
+  action: number[];
+  delay_time: number;
+  exe_num_max: number;
+  loop_circle_time: number;
+  select_target: number;
+}
+
+export interface PassiveSkillRow {
+  id: number;
+  trigger_event: number;
+  conditions: string;
+  pskill_factor: number[];
+  exe_num_max: number;
+}
+
+export interface PassiveSkillFactorRow {
+  id: number;
+  action: number[];
+  conditions: string;
+  delay_time: number;
+  select_target: number;
+}
+
+export interface ActionRow {
+  id: number;
+  action_type: number;
+  action_param: string;
+  action_param_id: number;
+  action_param_limit: string;
+  condition: string;
+  other_param: number;
+  other_param2: number;
+}
+
+export interface SelectTargetRow {
+  id: number;
+  source: number;
+  select_num: number;
+}
+
+export interface ConditionRow {
+  id: number;
+  condition_type: number;
+  func: string;
+  random_chance: string;
+}
+
+export interface FunctionRow {
+  id: number;
+  func: string;
+}
+
+export interface BuffRow {
+  id: number;
+  buff_tag: number;
+  buff_factor: number[];
+  life_circle: number[];
+  overlay_type: number;
+  overlay_num_max: number[];
+}
+
+export interface BuffFactorRow {
+  id: number;
+  factor_type: number;
+  factor_param: string;
+  action: number[];
+  exe_begin_time: number;
+  exe_loop_circle: number;
+  exe_loop_num_max: number;
+}
+
+export interface ProjectileRow {
+  id: number;
+  logic_create: number[];
+  logic_trigger: number[];
+}
+
+export interface ProjectileLogicRow {
+  id: number;
+  action: number[];
+  exe_delay: number;
+  select_target: number;
+}
+
+export interface PropRow {
+  id: number;
+  Desc: string;
+  Type: number;
+}
+
+/** File name (under `data/global/battle/`) of each table the engine reads. */
+export const BATTLE_TABLE_FILES = {
+  heroes: 'heroes.json',
+  heroSkills: 'heroes-skill.json',
+  battleSkills: 'battle-skill.json',
+  activeSkills: 'a-skill.json',
+  activeSkillItems: 'a-skill-item.json',
+  activeSkillFactors: 'a-skill-factor.json',
+  passiveSkills: 'p-skill.json',
+  passiveSkillFactors: 'p-skill-factor.json',
+  actions: 'universal-action.json',
+  conditions: 'universal-condition.json',
+  selectTargets: 'universal-select-target.json',
+  functions: 'universal-function.json',
+  buffs: 'buff.json',
+  buffFactors: 'buff-factor.json',
+  projectiles: 'projectile.json',
+  projectileLogic: 'projectile-logic.json',
+  props: 'prop.json',
+} as const;
+
+export type BattleTableName = keyof typeof BATTLE_TABLE_FILES;
+
+interface RowTypes {
+  heroes: HeroRow;
+  heroSkills: HeroSkillRow;
+  battleSkills: BattleSkillRow;
+  activeSkills: ActiveSkillRow;
+  activeSkillItems: ActiveSkillItemRow;
+  activeSkillFactors: ActiveSkillFactorRow;
+  passiveSkills: PassiveSkillRow;
+  passiveSkillFactors: PassiveSkillFactorRow;
+  actions: ActionRow;
+  conditions: ConditionRow;
+  selectTargets: SelectTargetRow;
+  functions: FunctionRow;
+  buffs: BuffRow;
+  buffFactors: BuffFactorRow;
+  projectiles: ProjectileRow;
+  projectileLogic: ProjectileLogicRow;
+  props: PropRow;
+}
+
+export type BattleTables = {
+  [Name in BattleTableName]: ReadonlyMap<number, RowTypes[Name]>;
+};
+
+export type RawBattleTables = {
+  [Name in BattleTableName]: readonly RowTypes[Name][];
+};
+
+export function battleTablePath(name: BattleTableName): string {
+  return `data/global/battle/${BATTLE_TABLE_FILES[name]}`;
+}
+
+/** Index each table's rows by id; a repeated id means the export is broken. */
+export function indexBattleTables(raw: RawBattleTables): BattleTables {
+  const index = <Row extends { id: number }>(
+    name: BattleTableName,
+    rows: readonly Row[],
+  ): ReadonlyMap<number, Row> => {
+    const map = new Map<number, Row>();
+    for (const row of rows) {
+      if (map.has(row.id)) {
+        throw new Error(`${BATTLE_TABLE_FILES[name]} repeats id ${row.id}`);
+      }
+      map.set(row.id, row);
+    }
+    return map;
+  };
+  return {
+    heroes: index('heroes', raw.heroes),
+    heroSkills: index('heroSkills', raw.heroSkills),
+    battleSkills: index('battleSkills', raw.battleSkills),
+    activeSkills: index('activeSkills', raw.activeSkills),
+    activeSkillItems: index('activeSkillItems', raw.activeSkillItems),
+    activeSkillFactors: index('activeSkillFactors', raw.activeSkillFactors),
+    passiveSkills: index('passiveSkills', raw.passiveSkills),
+    passiveSkillFactors: index('passiveSkillFactors', raw.passiveSkillFactors),
+    actions: index('actions', raw.actions),
+    conditions: index('conditions', raw.conditions),
+    selectTargets: index('selectTargets', raw.selectTargets),
+    functions: index('functions', raw.functions),
+    buffs: index('buffs', raw.buffs),
+    buffFactors: index('buffFactors', raw.buffFactors),
+    projectiles: index('projectiles', raw.projectiles),
+    projectileLogic: index('projectileLogic', raw.projectileLogic),
+    props: index('props', raw.props),
+  };
+}
+
+/** Fetch every table the engine reads, given a JSON fetcher for a data path. */
+export async function loadBattleTables(
+  fetchJson: (path: string) => Promise<unknown>,
+): Promise<BattleTables> {
+  const names = Object.keys(BATTLE_TABLE_FILES) as BattleTableName[];
+  const loaded = await Promise.all(
+    names.map(async (name) => {
+      const rows = await fetchJson(battleTablePath(name));
+      const isRow = (row: unknown) =>
+        typeof row === 'object' &&
+        row !== null &&
+        typeof (row as { id?: unknown }).id === 'number';
+      if (!Array.isArray(rows) || !rows.every(isRow)) {
+        throw new Error(`${battleTablePath(name)} is not an array of rows`);
+      }
+      return [name, rows] as const;
+    }),
+  );
+  // Rows are checked for ids only: the columns come from the data export, whose
+  // own tests check them.
+  return indexBattleTables(
+    Object.fromEntries(loaded) as unknown as RawBattleTables,
+  );
+}

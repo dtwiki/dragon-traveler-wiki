@@ -47,6 +47,7 @@ src/
 ├── features/        # Feature modules — each is self-contained
 │   ├── characters/
 │   ├── community/   # Community accounts, publishing, and moderation client (has its own README)
+│   ├── simulator/   # Battle simulator engine that runs the game's skill data (has its own README)
 │   ├── teams/
 │   ├── tier-list/
 │   └── wiki/        # All wiki database features (artifacts, gear, relics, wyrms, etc.)
