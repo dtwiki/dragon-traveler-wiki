@@ -100,11 +100,10 @@ test('only characters with battle data can be picked, up to their last star row'
   assert.equal(maxStar(tables, 'nobody'), 1);
 });
 
-test('the team shares stats and a skill level; the dummy gets its own', () => {
+test('each slot brings its stats, the team shares a skill level and the dummy has its own', () => {
   const [unit] = teamUnits(
     tables,
-    [{ slug: 'lorilin_ssr', star: 6 }],
-    DEFAULT_SHARED_STATS,
+    [{ slug: 'lorilin_ssr', star: 6, stats: DEFAULT_SHARED_STATS }],
     7,
   );
   assert.equal(unit.id, 'lorilin_ssr');

@@ -8,12 +8,15 @@ against a training dummy that never acts.
 
 ## Modules
 
-| File         | Role                                                                                                                                                      |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `tables.ts`  | Types for the battle tables in `data/global/battle/` (exported by the data repository's `dtdata mine battle-data`), loading them and indexing them by id. |
-| `formula.ts` | The tables' expression language: parse once, evaluate many times.                                                                                         |
-| `loadout.ts` | A character's battle skills at a star, with a level for each skill type.                                                                                  |
-| `engine.ts`  | `simulate()`: a timeline of events in milliseconds.                                                                                                       |
+| File                   | Role                                                                                                                                                                |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `tables.ts`            | Types for the battle tables in `data/global/battle/` (exported by the data repository's `dtdata mine battle-data`), loading them and indexing them by id.           |
+| `formula.ts`           | The tables' expression language: parse once, evaluate many times.                                                                                                   |
+| `loadout.ts`           | A character's battle skills at a star, with a level for each skill type.                                                                                            |
+| `engine.ts`            | `simulate()`: a timeline of events in milliseconds.                                                                                                                 |
+| `stat-preset.ts`       | Characters' stats from the stat files in `data/global/` (`class-stats`, `class-peak-levels`, `character-stats`, `star-levels`), and the star names the page offers. |
+| `simulator-model.ts`   | What the page feeds the engine (team, stats, dummy) and how it shows results.                                                                                       |
+| `use-battle-tables.ts` | Loads the battle tables and the stat files for the page.                                                                                                            |
 
 ## The data, as the engine reads it
 
@@ -79,6 +82,15 @@ confirmed or corrected with recordings of real fights.
 - Projectiles hit as they are created; travel time isn't modelled.
 - Passives with `trigger_event` 30 run once when the fight starts. Other
   triggers aren't known yet.
+- A character's stats before gear are their class's Class Level stats plus the
+  Peak level bonus, times their aptitude and star multiplier (`StarMag`). The
+  game's `AttrFormula` names the attributes behind each stat (base, star
+  multiplier, aptitude, flat and percent bonuses) but combines them in code.
+  Gear, relics and the other bonus systems aren't included yet.
+- Battle star numbers are `HeroesStar` ids, so the star tiers' levels count up
+  from 5 Star (5) to the Rainbow Star (19), and Divinity 1 is 20, the highest
+  star with its own skill rows. Divinity levels keep the Rainbow Star's
+  multiplier.
 - The dummy stands within every range check and is always at full HP, so HP-based
   damage stays the same for the whole fight.
 
