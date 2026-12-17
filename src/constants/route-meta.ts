@@ -690,6 +690,19 @@ export const ROUTE_CATALOG = [
     },
   },
   {
+    id: 'battleSimulator',
+    pattern: '/toolbox/battle-simulator',
+    searchKeywords:
+      'battle simulator sim damage dps team training dummy skills experimental',
+    summary:
+      "Run a team against a training dummy with the game's own skill data and compare damage.",
+    meta: {
+      title: 'Battle Simulator',
+      description:
+        "Experimental battle simulator: run a team of up to five against a training dummy using the game's own skill data, and compare damage by character and skill.",
+    },
+  },
+  {
     id: 'dtdle',
     pattern: '/toolbox/dtdle',
     searchKeywords:

@@ -97,6 +97,7 @@ const DiamondCalculator = lazy(
 const AffectionCalculator = lazy(
   () => import('@/pages/guides/AffectionCalculator'),
 );
+const BattleSimulator = lazy(() => import('@/pages/guides/BattleSimulator'));
 const Dtdle = lazy(() => import('@/pages/guides/Dtdle'));
 const NotFound = lazy(() => import('@/pages/not-found/Page'));
 
@@ -504,6 +505,10 @@ export default function AppRoutes() {
         <Route
           path={ROUTE_PATH.diamondCalculator}
           element={<DiamondCalculator />}
+        />
+        <Route
+          path={ROUTE_PATH.battleSimulator}
+          element={<BattleSimulator />}
         />
         <Route
           path={ROUTE_PATH.affectionCalculator}

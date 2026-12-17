@@ -155,6 +155,7 @@ test('the home page fallback links the database, footer and Toolbox pages', () =
     ROUTE_PATH.mythicalSummonCalculator,
     ROUTE_PATH.diamondCalculator,
     ROUTE_PATH.affectionCalculator,
+    ROUTE_PATH.battleSimulator,
     ROUTE_PATH.dtdle,
   ]) {
     assert.ok(paths.includes(path), `Missing home link: ${path}`);
