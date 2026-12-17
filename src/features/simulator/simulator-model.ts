@@ -5,7 +5,7 @@ import type { BattleTables } from './tables.ts';
 
 export const TEAM_SIZE = 5;
 
-/** Stats every character gets, so a run compares skill kits rather than builds. */
+/** A character's stats as their stat screen shows them. */
 export interface SharedStats {
   attack: number;
   hp: number;
@@ -23,6 +23,7 @@ export interface DummyStats {
 export interface TeamSlot {
   slug: string;
   star: number;
+  stats: SharedStats;
 }
 
 export const DEFAULT_SHARED_STATS: SharedStats = {
@@ -92,16 +93,14 @@ export function maxStar(tables: BattleTables, slug: string): number {
 export function teamUnits(
   tables: BattleTables,
   slots: readonly TeamSlot[],
-  stats: SharedStats,
   skillLevel: number,
 ): UnitInput[] {
   const levels = Object.fromEntries(
     Object.values(SKILL_TYPES).map((type) => [type, skillLevel]),
   );
-  const props = sharedStatProps(stats);
   return slots.map((slot) => ({
     id: slot.slug,
-    stats: props,
+    stats: sharedStatProps(slot.stats),
     loadout: resolveCharacter(tables, slot.slug, slot.star, levels),
   }));
 }

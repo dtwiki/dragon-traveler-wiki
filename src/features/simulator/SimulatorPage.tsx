@@ -19,6 +19,14 @@ import {
   type DummyStats,
   type SharedStats,
 } from '@/features/simulator/simulator-model';
+import {
+  classGrades,
+  isClassLevelMaxed,
+  maxLevelSettings,
+  presetStats,
+  starChoices,
+  type LevelSettings,
+} from '@/features/simulator/stat-preset';
 import { useBattleTables } from '@/features/simulator/use-battle-tables';
 import { useGradientAccent } from '@/hooks';
 import { useRegionFiltered } from '@/hooks/use-region-filter';
@@ -29,6 +37,8 @@ import {
   Container,
   Group,
   NumberInput,
+  SegmentedControl,
+  Select,
   SimpleGrid,
   Skeleton,
   Stack,
@@ -47,6 +57,10 @@ interface Slot {
   slug: string | null;
   star: number | null;
 }
+
+type StatsMode = 'preset' | 'shared';
+
+const GRADE_NAMES = ['Ⅰ', 'Ⅱ', 'Ⅲ', 'Ⅳ', 'Ⅴ'];
 
 const DEFAULT_DURATION_SECONDS = 60;
 const MAX_DURATION_SECONDS = 600;
@@ -70,6 +84,12 @@ function numberValue(value: string | number, fallback: number): number {
   return parsed == null || parsed < 0 ? fallback : parsed;
 }
 
+function clamp(value: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, value));
+}
+
+const formatStat = (value: number) => Math.round(value).toLocaleString();
+
 export default function SimulatorPage() {
   const { accent } = useGradientAccent();
   const battle = useBattleTables();
@@ -79,7 +99,9 @@ export default function SimulatorPage() {
   const [slots, setSlots] = useState<Slot[]>(() =>
     Array.from({ length: TEAM_SIZE }, () => ({ slug: null, star: null })),
   );
+  const [statsMode, setStatsMode] = useState<StatsMode>('preset');
   const [stats, setStats] = useState<SharedStats>(DEFAULT_SHARED_STATS);
+  const [levelChoice, setLevelChoice] = useState<LevelSettings | null>(null);
   const [dummy, setDummy] = useState<DummyStats>(DEFAULT_DUMMY_STATS);
   const [skillLevel, setSkillLevel] = useState(MAX_SKILL_LEVEL);
   const [durationSeconds, setDurationSeconds] = useState(
@@ -90,7 +112,38 @@ export default function SimulatorPage() {
   const [result, setResult] = useState<SimulationResult | null>(null);
   const [runError, setRunError] = useState<string | null>(null);
 
-  const { tables } = battle;
+  const { tables, stats: statTables } = battle;
+  const grades = useMemo(
+    () => (statTables ? classGrades(statTables) : []),
+    [statTables],
+  );
+  const levelSettings =
+    levelChoice ?? (statTables ? maxLevelSettings(statTables) : null);
+  const peakLevels = statTables?.peakLevels ?? [];
+  const peakEnabled =
+    statTables != null &&
+    levelSettings != null &&
+    isClassLevelMaxed(statTables, levelSettings);
+
+  /** The star a slot runs at: its pick, or the highest star it offers. */
+  const slotStar = (slot: Slot): number | null => {
+    if (!slot.slug || !tables || !statTables) return null;
+    const choices = starChoices(statTables.stars, maxStar(tables, slot.slug));
+    const top = choices[choices.length - 1]?.star ?? null;
+    return slot.star != null && choices.some((c) => c.star === slot.star)
+      ? slot.star
+      : top;
+  };
+
+  const slotStats = (slug: string, star: number): SharedStats =>
+    statsMode === 'preset' && statTables && levelSettings
+      ? presetStats(statTables, slug, star, levelSettings)
+      : stats;
+
+  const setLevel = (change: Partial<LevelSettings>) => {
+    if (!levelSettings) return;
+    setLevelChoice({ ...levelSettings, ...change });
+  };
   const characters = useMemo(() => {
     if (!tables) return [];
     const slugs = simulatableSlugs(tables);
@@ -116,15 +169,14 @@ export default function SimulatorPage() {
     if (!tables) return;
     try {
       const team = slots.flatMap((slot) => {
-        if (!slot.slug) return [];
-        const top = maxStar(tables, slot.slug);
-        const star = Math.min(top, Math.max(1, slot.star ?? top));
-        return [{ slug: slot.slug, star }];
+        const star = slotStar(slot);
+        if (!slot.slug || star == null) return [];
+        return [{ slug: slot.slug, star, stats: slotStats(slot.slug, star) }];
       });
       setResult(
         simulate(
           tables,
-          teamUnits(tables, team, stats, skillLevel),
+          teamUnits(tables, team, skillLevel),
           dummyUnit(dummy),
           {
             durationMs: durationSeconds * 1000,
@@ -155,11 +207,13 @@ export default function SimulatorPage() {
           title="Experimental"
         >
           The simulator runs the game&apos;s own skill data: a team of up to
-          five fights a training dummy that never fights back. Everyone gets the
-          same stats below, so results compare skill kits rather than builds.
-          Some mechanics aren&apos;t simulated yet, and those are listed after
-          each run. Crit, team energy and several other rules are still being
-          checked against real fights, so treat the numbers as estimates.
+          five fights a training dummy that never fights back. Stats come from
+          each character&apos;s Class Level, aptitude and star, without gear or
+          other bonuses; or give everyone the same stats to compare skill kits
+          rather than builds. Some mechanics aren&apos;t simulated yet, and
+          those are listed after each run. Crit, team energy and several other
+          rules are still being checked against real fights, so treat the
+          numbers as estimates.
         </Alert>
 
         {battle.error && (
@@ -187,8 +241,24 @@ export default function SimulatorPage() {
             ) : (
               <SimpleGrid cols={{ base: 1, sm: 2, lg: 5 }} spacing="md">
                 {slots.map((slot, index) => {
-                  const top =
-                    slot.slug && tables ? maxStar(tables, slot.slug) : null;
+                  const star = slotStar(slot);
+                  const choices =
+                    slot.slug && tables && statTables
+                      ? starChoices(
+                          statTables.stars,
+                          maxStar(tables, slot.slug),
+                        )
+                      : [];
+                  let preview: string | null = null;
+                  if (slot.slug && star != null && statsMode === 'preset') {
+                    try {
+                      const own = slotStats(slot.slug, star);
+                      preview = `Attack ${formatStat(own.attack)} · HP ${formatStat(own.hp)}`;
+                    } catch (error) {
+                      preview =
+                        error instanceof Error ? error.message : String(error);
+                    }
+                  }
                   return (
                     <Stack key={index} gap="xs">
                       <SimulatorCharacterSelect
@@ -200,22 +270,27 @@ export default function SimulatorPage() {
                           setSlot(index, { slug, star: null })
                         }
                       />
-                      <NumberInput
+                      <Select
                         label="Star"
-                        description={
-                          top ? `Skills change up to star ${top}` : undefined
-                        }
                         disabled={!slot.slug}
-                        min={1}
-                        max={top ?? 1}
-                        value={slot.star ?? top ?? ''}
+                        allowDeselect={false}
+                        data={choices.map((c) => ({
+                          value: String(c.star),
+                          label: c.label,
+                        }))}
+                        value={star == null ? null : String(star)}
                         onChange={(value) =>
                           setSlot(index, {
                             ...slot,
-                            star: parseNumberInput(value),
+                            star: value == null ? null : Number(value),
                           })
                         }
                       />
+                      {preview && (
+                        <Text size="xs" c="dimmed">
+                          {preview}
+                        </Text>
+                      )}
                     </Stack>
                   );
                 })}
@@ -232,26 +307,104 @@ export default function SimulatorPage() {
                 Settings
               </Group>
             </Title>
-            <Text size="sm" c="dimmed">
-              Stats for every character, as shown on their stat screen.
-            </Text>
-            <SimpleGrid cols={{ base: 2, sm: 3, lg: 5 }} spacing="md">
-              {STAT_FIELDS.map(([key, label]) => (
-                <NumberInput
-                  key={key}
-                  label={label}
-                  min={0}
-                  thousandSeparator=","
-                  value={stats[key]}
-                  onChange={(value) =>
-                    setStats((current) => ({
-                      ...current,
-                      [key]: numberValue(value, 0),
-                    }))
-                  }
-                />
-              ))}
-            </SimpleGrid>
+            <SegmentedControl
+              value={statsMode}
+              onChange={(value) => setStatsMode(value as StatsMode)}
+              data={[
+                { value: 'preset', label: 'From Class Level and star' },
+                { value: 'shared', label: 'Same for everyone' },
+              ]}
+              style={{ alignSelf: 'flex-start' }}
+            />
+            {statsMode === 'preset' ? (
+              <>
+                <Text size="sm" c="dimmed">
+                  Every class at this Class Level. Each character&apos;s stats
+                  are their class&apos;s stats times their aptitude and star
+                  multiplier, without gear, relics or other bonuses. How the
+                  game combines these isn&apos;t confirmed yet, so treat them as
+                  approximate.
+                </Text>
+                <SimpleGrid cols={{ base: 2, sm: 3, lg: 5 }} spacing="md">
+                  <Select
+                    label="Class Level grade"
+                    allowDeselect={false}
+                    disabled={!levelSettings}
+                    data={grades.map(({ grade }) => ({
+                      value: String(grade),
+                      label: GRADE_NAMES[grade - 1] ?? String(grade),
+                    }))}
+                    value={levelSettings ? String(levelSettings.grade) : null}
+                    onChange={(value) => {
+                      const grade = grades.find(
+                        (g) => String(g.grade) === value,
+                      );
+                      if (!grade || !levelSettings) return;
+                      setLevel({
+                        grade: grade.grade,
+                        level: Math.min(levelSettings.level, grade.maxLevel),
+                      });
+                    }}
+                  />
+                  <NumberInput
+                    label="Class Level"
+                    disabled={!levelSettings}
+                    min={1}
+                    max={
+                      grades.find((g) => g.grade === levelSettings?.grade)
+                        ?.maxLevel
+                    }
+                    value={levelSettings?.level ?? ''}
+                    onChange={(value) => {
+                      const top =
+                        grades.find((g) => g.grade === levelSettings?.grade)
+                          ?.maxLevel ?? 1;
+                      setLevel({ level: clamp(numberValue(value, 1), 1, top) });
+                    }}
+                  />
+                  <NumberInput
+                    label="Peak level"
+                    description="After the last Class Level"
+                    disabled={!peakEnabled}
+                    min={peakLevels[0]?.level}
+                    max={peakLevels[peakLevels.length - 1]?.level}
+                    value={peakEnabled ? (levelSettings?.peakLevel ?? '') : ''}
+                    onChange={(value) =>
+                      setLevel({
+                        peakLevel: clamp(
+                          numberValue(value, 0),
+                          peakLevels[0]?.level ?? 0,
+                          peakLevels[peakLevels.length - 1]?.level ?? 0,
+                        ),
+                      })
+                    }
+                  />
+                </SimpleGrid>
+              </>
+            ) : (
+              <>
+                <Text size="sm" c="dimmed">
+                  Stats for every character, as shown on their stat screen.
+                </Text>
+                <SimpleGrid cols={{ base: 2, sm: 3, lg: 5 }} spacing="md">
+                  {STAT_FIELDS.map(([key, label]) => (
+                    <NumberInput
+                      key={key}
+                      label={label}
+                      min={0}
+                      thousandSeparator=","
+                      value={stats[key]}
+                      onChange={(value) =>
+                        setStats((current) => ({
+                          ...current,
+                          [key]: numberValue(value, 0),
+                        }))
+                      }
+                    />
+                  ))}
+                </SimpleGrid>
+              </>
+            )}
             <SimpleGrid cols={{ base: 2, sm: 3, lg: 5 }} spacing="md">
               <NumberInput
                 label="Skill level"
