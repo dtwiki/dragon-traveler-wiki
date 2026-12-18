@@ -104,6 +104,19 @@ export interface SelectTargetRow {
   id: number;
   source: number;
   select_num: number;
+  /** A `UniversalFilter` row candidates must pass, or 0. */
+  filter: number;
+}
+
+/** Which candidates a target selection keeps. */
+export interface FilterRow {
+  id: number;
+  /** Sides, seen from the selecting unit: 1 self, 2 ally, 4 enemy ("" any). */
+  iff: string;
+  /** Kinds of unit: 1 Luminary, 2 Wyrm, 4 summon ("" any). */
+  type_id: string;
+  /** A condition on the candidate `T`, with `S` the selecting unit. */
+  prop_func: string;
 }
 
 export interface ConditionRow {
@@ -171,6 +184,7 @@ export const BATTLE_TABLE_FILES = {
   actions: 'universal-action.json',
   conditions: 'universal-condition.json',
   selectTargets: 'universal-select-target.json',
+  filters: 'universal-filter.json',
   functions: 'universal-function.json',
   buffs: 'buff.json',
   buffFactors: 'buff-factor.json',
@@ -193,6 +207,7 @@ interface RowTypes {
   actions: ActionRow;
   conditions: ConditionRow;
   selectTargets: SelectTargetRow;
+  filters: FilterRow;
   functions: FunctionRow;
   buffs: BuffRow;
   buffFactors: BuffFactorRow;
@@ -240,6 +255,7 @@ export function indexBattleTables(raw: RawBattleTables): BattleTables {
     actions: index('actions', raw.actions),
     conditions: index('conditions', raw.conditions),
     selectTargets: index('selectTargets', raw.selectTargets),
+    filters: index('filters', raw.filters),
     functions: index('functions', raw.functions),
     buffs: index('buffs', raw.buffs),
     buffFactors: index('buffFactors', raw.buffFactors),

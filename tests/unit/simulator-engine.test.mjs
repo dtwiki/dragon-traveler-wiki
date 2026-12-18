@@ -108,6 +108,7 @@ function baseTables() {
       { id: 27, source: 1, select_num: 99 },
       { id: 50, source: 50, select_num: 1 },
     ],
+    filters: [],
     functions: [
       { id: 1, func: '(F_900011<=0?F_900011:0)' },
       { id: 900011, func: '($FUNC$)*(1+S.P_801/100)*(-1)' },
@@ -459,6 +460,7 @@ test('tables load by path and reject repeated ids or non-row data', async () => 
     'universal-action.json': raw.actions,
     'universal-condition.json': raw.conditions,
     'universal-select-target.json': raw.selectTargets,
+    'universal-filter.json': raw.filters,
     'universal-function.json': raw.functions,
     'buff.json': raw.buffs,
     'buff-factor.json': raw.buffFactors,
@@ -720,4 +722,78 @@ test('casting pays its cost actions, spending or removing buffs', () => {
     [1500, 500],
     [2500, 500],
   ]);
+});
+
+test('target filters narrow candidates by side, kind and condition', () => {
+  /** The general attack hits "enemies" through a filter with these columns. */
+  const filtered = (columns) => {
+    const raw = baseTables();
+    raw.selectTargets.push({ id: 52, source: 10, select_num: 1, filter: 7 });
+    raw.filters.push({
+      id: 7,
+      iff: '4',
+      type_id: '1',
+      prop_func: '',
+      ...columns,
+    });
+    raw.activeSkillFactors[0].select_target = 52;
+    return run(raw);
+  };
+  const hitCount = (columns) => filtered(columns).hits.length;
+  assert.equal(hitCount({}), 3);
+  assert.equal(hitCount({ iff: '' }), 3);
+  assert.equal(hitCount({ iff: '1,2' }), 0);
+  assert.equal(hitCount({ type_id: '' }), 3);
+  assert.equal(hitCount({ type_id: '2,4' }), 0);
+  assert.equal(hitCount({ prop_func: 'T.P_2>=1000000&&S.P_61==1000' }), 3);
+  assert.equal(hitCount({ prop_func: 'T.P_2>1000000' }), 0);
+  // A condition the engine can't read keeps the candidate and is counted.
+  const unknown = filtered({ prop_func: 'CampHad_T_101' });
+  assert.equal(unknown.hits.length, 3);
+  assert.deepEqual(unknown.unsupported, {
+    'formula name CampHad_T_N': 3,
+  });
+});
+
+test('ally filters tell the selecting unit from its allies', () => {
+  const withAllyFilter = (iff) => {
+    const raw = withPassives(
+      baseTables(),
+      [passive(60, { pskill_factor: [70] })],
+      [{ ...passiveFactor(70, [45]), select_target: 53 }],
+      [action(45, { action_type: 5, action_param_id: 94 })],
+    );
+    raw.selectTargets.push({ id: 53, source: 8, select_num: 99, filter: 8 });
+    raw.filters.push({ id: 8, iff, type_id: '1', prop_func: '' });
+    raw.buffs.push({
+      id: 94,
+      buff_tag: 1,
+      gain_debuff: 2,
+      buff_factor: [95],
+      life_circle: [0],
+      overlay_type: 1,
+      overlay_num_max: [1],
+    });
+    raw.buffFactors.push({
+      id: 95,
+      factor_type: 2,
+      factor_param: '801;100',
+      action: [],
+      exe_begin_time: 0,
+      exe_loop_circle: 0,
+      exe_loop_num_max: 0,
+    });
+    return run(raw).hits[0].damage;
+  };
+  assert.equal(withAllyFilter('1,2'), 1000);
+  assert.equal(withAllyFilter('2'), 500);
+});
+
+test('a missing target filter is an error', () => {
+  const raw = baseTables();
+  raw.selectTargets.push({ id: 52, source: 10, select_num: 1, filter: 99 });
+  raw.activeSkillFactors[0].select_target = 52;
+  const result = run(raw);
+  assert.equal(result.totalDamage, 0);
+  assert.deepEqual(result.errors, ['Target filter 99 is missing']);
 });
