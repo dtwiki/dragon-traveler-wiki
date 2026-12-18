@@ -34,6 +34,8 @@ import type {
 export const PROPS = {
   currentHp: 1,
   maxHp: 2,
+  /** Current HP over Max HP (0-1), which "below 50% HP" checks read. */
+  hpRatio: 3,
   defenseGrowth: 28,
   unitType: 34,
   attack: 61,
@@ -82,6 +84,10 @@ const TRIGGERS = {
   afterChange: 7,
   afterDealing: 8,
   beforeTaking: 9,
+  /** A unit (`P1`) is attacked, by `P3`: dodged hits too. */
+  attacked: 10,
+  /** A unit (`P1`) takes an HP change from `P3`. */
+  taken: 11,
   castStart: 16,
   castEnd: 17,
   timer: 24,
@@ -483,6 +489,10 @@ export function simulate(
   };
 
   const prop = (unit: Unit, id: number): number => {
+    if (id === PROPS.hpRatio) {
+      const max = prop(unit, PROPS.maxHp);
+      return max > 0 ? prop(unit, PROPS.currentHp) / max : 0;
+    }
     const derived = DERIVED_PROPS[id];
     if (!derived) return rawProp(unit, id);
     const [main, percent, extra] = derived;
@@ -788,9 +798,14 @@ export function simulate(
     if (change < 0 && target.side !== dealer.side) {
       recordDamage(scope, -change);
     }
+    let fell = false;
     if (target !== enemy) {
       const hp = rawProp(target, PROPS.currentHp) + change;
-      target.base.set(PROPS.currentHp, Math.min(prop(target, PROPS.maxHp), hp));
+      target.base.set(
+        PROPS.currentHp,
+        Math.max(0, Math.min(prop(target, PROPS.maxHp), hp)),
+      );
+      fell = change < 0 && hp <= 0;
     }
     // After a change, D1 is the change itself for trigger 7 ("heals for 40% of
     // the damage dealt" is `D1*(-0.4)`) and the target's HP before it for
@@ -801,6 +816,22 @@ export function simulate(
       dealer,
       event(rawProp(target, PROPS.currentHp) - change, dealer),
     );
+    // The unit taking it hears of it as well, with `D1` the change and `P3` the
+    // dealer ("steals the attacker's Attack" reads `P3`). Every hit lands here,
+    // so trigger 10's dodges ("each time damage is dodged", `D3%4<2`) never come.
+    const taken: EventData = {
+      params: event(change, target).params,
+      units: [target, target, dealer],
+    };
+    emit(TRIGGERS.attacked, target, taken);
+    emit(TRIGGERS.taken, target, taken);
+    // A summon brought to 0 HP is defeated. The team doesn't fall: a Luminary
+    // at 0 HP fights on ("Dies after attacking" too), and its defeat is listed
+    // as not simulated.
+    if (fell) {
+      if (target.summon) leave(target);
+      else report('defeating a Luminary');
+    }
   };
 
   // D5 is why a buff ended: 2 broken (shields), 3 dispelled. Neither happens
