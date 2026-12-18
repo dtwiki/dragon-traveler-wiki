@@ -24,6 +24,7 @@ const empty = {
   actions: [],
   conditions: [],
   selectTargets: [],
+  filters: [],
   functions: [],
   buffs: [],
   buffFactors: [],

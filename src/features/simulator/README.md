@@ -61,7 +61,13 @@ against a training dummy that never acts.
   `P2.IFF_S` is how they relate: 1 the same unit, 2 allies, 4 enemies.
 - **Targets** (`universal-select-target.json`) by `source`: 1 the projectile's
   hit target, 2 the projectile itself, 3 self, 5 the cast target, 8 allies,
-  10 enemies.
+  10 enemies. A selection's `filter` (`universal-filter.json`) then keeps the
+  candidates on the sides in `iff`, seen from the selecting unit (1 self, 2
+  other allies, 4 enemies: "grants [Fervor] to 1 other random ally Luminary" is
+  `2`), of the kinds in `type_id` (1 Luminary, 2 Wyrm, 4 summon: "allied
+  Luminaries and Wyrms" is `1,2`) and meeting `prop_func`, a condition on the
+  candidate `T`. Bounces "to other enemies" use it to skip units already hit,
+  so against one dummy they find no one; buffs for summons skip their caster.
 - **Passive triggers** (`p-skill.json` `trigger_event`) aren't named in the
   data. Their meanings come from the skill text of the passives that use them
   and from the event values their conditions read:
@@ -112,6 +118,10 @@ confirmed or corrected with recordings of real fights.
   HP thresholds and so on) are listed as not simulated. Start passives fire for
   their holder whatever their relation limits, which name whom their effects
   reach. Every unit counts as a Luminary.
+- A target filter whose condition uses something the engine can't read yet
+  (factions, projectile counts) keeps the candidate, and the reference is listed
+  as not simulated. Filters' `FilterMainType`, `empty_type` and `immune_flag`
+  aren't used: the skill text doesn't show what they change.
 - A passive's crit-only effects follow a rolled crit flag, so they fire about as
   often as crits land, while damage stays the expected value.
 - A buff that runs out or is spent passes 0 as the reason it ended; the data only

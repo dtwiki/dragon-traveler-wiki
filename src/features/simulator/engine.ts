@@ -19,8 +19,10 @@ import type {
   ActiveSkillRow,
   BattleTables,
   BuffRow,
+  FilterRow,
   PassiveSkillFactorRow,
   PassiveSkillRow,
+  SelectTargetRow,
 } from './tables.ts';
 
 /** Property ids (Prop) the engine reads or writes itself. */
@@ -87,6 +89,8 @@ const SUPPORTED_TRIGGERS = new Set<number>(Object.values(TRIGGERS));
 const RELATIONS = { self: 1, ally: 2, enemy: 4 } as const;
 /** `trigger_limit_entity_detail_type` of a Luminary, which every unit here is. */
 const LUMINARY_ENTITY = 5;
+/** A target filter's `type_id` of a Luminary (the unit kinds of Prop 34). */
+const LUMINARY_TYPE = 1;
 
 /** What produced an HP change (event value D4); its id is D5. */
 const SOURCE_KINDS = {
@@ -350,8 +354,10 @@ export function simulate(
   let energyAt = 0;
   let teamSkillLockUntil = 0;
 
+  let reportCount = 0;
   const report = (what: string) => {
     unsupported[what] = (unsupported[what] ?? 0) + 1;
+    reportCount += 1;
   };
   const fail = (message: string) => {
     if (!errors.includes(message)) errors.push(message);
@@ -570,6 +576,50 @@ export function simulate(
     );
   };
 
+  const listOf = (value: string): number[] =>
+    value
+      .split(',')
+      .filter((part) => part.trim() !== '')
+      .map(Number);
+
+  const passesFilter = (
+    filter: FilterRow,
+    candidate: Unit,
+    scope: Scope,
+  ): boolean => {
+    const sides = listOf(filter.iff);
+    if (sides.length > 0 && !sides.includes(relationOf(scope.actor, candidate)))
+      return false;
+    const kinds = listOf(filter.type_id);
+    if (kinds.length > 0 && !kinds.includes(LUMINARY_TYPE)) return false;
+    if (filter.prop_func.trim() === '') return true;
+    const reported = reportCount;
+    const passes =
+      evaluate(filter.prop_func, { ...scope, target: candidate }) !== 0;
+    // A condition the engine can't fully read (factions, projectile counts)
+    // keeps the candidate rather than guessing it away; it's counted as
+    // unsupported.
+    return passes || reportCount > reported;
+  };
+
+  /** Candidates narrowed by the selection's filter, then cut to `select_num`. */
+  const narrow = (
+    row: SelectTargetRow,
+    candidates: Unit[],
+    scope: Scope,
+  ): Unit[] => {
+    let kept = candidates;
+    if (row.filter > 0) {
+      const filter = tables.filters.get(row.filter);
+      if (!filter) {
+        fail(`Target filter ${row.filter} is missing`);
+        return [];
+      }
+      kept = candidates.filter((unit) => passesFilter(filter, unit, scope));
+    }
+    return row.select_num > 0 ? kept.slice(0, row.select_num) : kept;
+  };
+
   const selectTargets = (selectId: number, scope: Scope): Unit[] => {
     if (selectId <= 0) return [scope.target];
     const row = tables.selectTargets.get(selectId);
@@ -580,20 +630,18 @@ export function simulate(
     const side = scope.actor.side;
     const allies = side === 'team' ? units : [enemy];
     const enemies = side === 'team' ? [enemy] : units;
-    const limit = (list: Unit[]) =>
-      row.select_num > 0 ? list.slice(0, row.select_num) : list;
     switch (row.source) {
       case TARGET_SOURCES.hitTarget:
       case TARGET_SOURCES.castTarget:
-        return [scope.target];
+        return narrow(row, [scope.target], scope);
       case TARGET_SOURCES.projectile:
         return [];
       case TARGET_SOURCES.self:
-        return [scope.actor];
+        return narrow(row, [scope.actor], scope);
       case TARGET_SOURCES.allies:
-        return limit(allies);
+        return narrow(row, allies, scope);
       case TARGET_SOURCES.enemies:
-        return limit(enemies);
+        return narrow(row, enemies, scope);
       default:
         report(`target source ${row.source}`);
         return [];
@@ -1038,7 +1086,7 @@ export function simulate(
     if (row?.source === TARGET_SOURCES.hitTarget && scope.event) {
       const unit =
         scope.event.units[Math.max(1, factor.select_target_point) - 1];
-      return unit ? [unit] : [];
+      return unit ? narrow(row, [unit], scope) : [];
     }
     return selectTargets(factor.select_target, scope);
   };
