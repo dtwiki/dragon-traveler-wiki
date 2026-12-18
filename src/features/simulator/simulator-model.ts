@@ -196,6 +196,7 @@ const UNSUPPORTED_LABELS: [RegExp, string][] = [
   [/^buff fact Buff_(\w+)$/, 'Buff checks of kind $1'],
   [/^buff removal mode (\d+)$/, 'Buff removals of mode $1'],
   [/^stat raised outside an HP change$/, 'Stat raises meant for a single hit'],
+  [/^defeating a Luminary$/, 'Defeating a Luminary or the dummy outright'],
   [
     /^passives triggering each other too deeply$/,
     'Passives setting each other off without end',

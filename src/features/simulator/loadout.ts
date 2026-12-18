@@ -43,10 +43,20 @@ export function maxSkillLevels(): SkillLevels {
 }
 
 function skillLoadout(row: BattleSkillRow, levels: SkillLevels): SkillLoadout {
-  const level = Math.min(
-    MAX_SKILL_LEVEL,
-    Math.max(1, Math.trunc(levels[row.Skill_Type] ?? 1)),
+  return battleSkillLoadout(
+    row,
+    Math.min(
+      MAX_SKILL_LEVEL,
+      Math.max(1, Math.trunc(levels[row.Skill_Type] ?? 1)),
+    ),
   );
+}
+
+/** A battle skill at a level, such as a summon's skill at its summoner's. */
+export function battleSkillLoadout(
+  row: BattleSkillRow,
+  level: number,
+): SkillLoadout {
   return {
     battleSkillId: row.id,
     skillType: row.Skill_Type,

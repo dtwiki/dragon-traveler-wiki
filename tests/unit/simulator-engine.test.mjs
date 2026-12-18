@@ -118,6 +118,8 @@ function baseTables() {
     projectiles: [],
     projectileLogic: [],
     props: [],
+    minions: [],
+    minionAttrs: [],
   };
 }
 
@@ -467,6 +469,8 @@ test('tables load by path and reject repeated ids or non-row data', async () => 
     'projectile.json': raw.projectiles,
     'projectile-logic.json': raw.projectileLogic,
     'prop.json': raw.props,
+    'minion.json': raw.minions,
+    'minion-attr.json': raw.minionAttrs,
   };
   const requested = [];
   const tables = await loadBattleTables(async (path) => {
@@ -796,4 +800,213 @@ test('a missing target filter is an error', () => {
   const result = run(raw);
   assert.equal(result.totalDamage, 0);
   assert.deepEqual(result.errors, ['Target filter 99 is missing']);
+});
+
+/**
+ * The hero with summon 500, which swings the hero's general attack (ASkill 10
+ * as battle skill 101) with 20% of the hero's Attack at level 9, for 1800 ms.
+ * `summonAt` names where the summon action runs: at the fight's start or on
+ * every general attack.
+ */
+function withSummon(summonAt, minion = {}, extraPassives = []) {
+  const raw = baseTables();
+  raw.battleSkills.push({
+    id: 101,
+    Skill_Type: SKILL_TYPES.generalAttack,
+    askill_id: [10],
+    pskill_id: [],
+    ultraskill_id: -1,
+  });
+  raw.minions.push({
+    id: 500,
+    AtkSpd: 1,
+    attr: [],
+    birth_duration: 0,
+    buff_ids: [94],
+    buff_levels: [1],
+    buff_overlays: [1],
+    inherit_props: [31],
+    limit_num: 1,
+    live_duration: [1800],
+    replace_type: 2,
+    skills: [101],
+    ...minion,
+  });
+  raw.minionAttrs.push({
+    id: 31,
+    prop: 1001,
+    inherit_prop_percents: [0.1, 0.2],
+  });
+  raw.buffs.push({
+    id: 94,
+    buff_tag: 37,
+    gain_debuff: 2,
+    buff_factor: [],
+    life_circle: [0],
+    overlay_type: 1,
+    overlay_num_max: [1],
+  });
+  raw.actions.push(action(45, { action_type: 9, action_param_id: 500 }));
+  if (summonAt === 'attack') raw.activeSkillFactors[0].action.push(45);
+  raw.selectTargets.push({ id: 51, source: 10, select_num: 1 });
+  const passives = [...extraPassives];
+  if (summonAt === 'start') {
+    passives.push(passive(60, { pskill_factor: [70] }));
+    raw.passiveSkillFactors.push({
+      ...passiveFactor(70, [45]),
+      select_target: 3,
+    });
+  }
+  return withPassives(raw, passives, [], []);
+}
+
+/**
+ * A passive of the hero that hits the dummy for `damage` on `trigger`, if
+ * `condition` (a formula) holds.
+ */
+function hitOn(id, trigger, damage, overrides = {}, condition = '') {
+  return {
+    row: passive(id, {
+      trigger_event: trigger,
+      pskill_factor: [id],
+      conditions: condition ? String(id) : '',
+      ...overrides,
+    }),
+    condition: condition && {
+      id,
+      condition_type: 2,
+      func: condition,
+      random_chance: '0',
+    },
+    factor: { ...passiveFactor(id, [id]), select_target: 51 },
+    action: hitAction(id, String(damage)),
+  };
+}
+
+function runWithHits(raw, hitters) {
+  raw.battleSkills[0].pskill_id.push(...hitters.map((h) => h.row.id));
+  raw.passiveSkills.push(...hitters.map((h) => h.row));
+  raw.passiveSkillFactors.push(...hitters.map((h) => h.factor));
+  raw.actions.push(...hitters.map((h) => h.action));
+  raw.conditions.push(...hitters.flatMap((h) => h.condition || []));
+  return run(raw);
+}
+
+test("summons fight with a share of their summoner's stats until their time runs out", () => {
+  const result = run(withSummon('start'));
+  assert.deepEqual(damages(result), [
+    [500, 100],
+    [500, 500],
+    [1500, 100],
+    [1500, 500],
+    [2500, 500],
+  ]);
+  // Their damage counts for the summoner, under the skill that summoned them.
+  assert.ok(result.hits.every((hit) => hit.unitId === 'hero'));
+  assert.deepEqual(result.units[0].damageBySkill, { 100: 1700 });
+  assert.deepEqual(result.units[0].castsBySkill, { 100: 3 });
+  assert.deepEqual(result.errors, []);
+  // Stats it has no share of come over whole: here +100% Bonus Damage.
+  const boosted = run(withSummon('start'), {}, { ...HERO_STATS, 801: 100 });
+  assert.deepEqual(damages(boosted).slice(0, 2), [
+    [500, 200],
+    [500, 1000],
+  ]);
+});
+
+test('summoning and leaving fire their triggers for the right units', () => {
+  const result = runWithHits(withSummon('start'), [
+    hitOn(61, 33, 33, { trigger_limit_relation: [2] }, 'P2==S'),
+    hitOn(62, 3, 3, {
+      trigger_limit_relation: [2],
+      trigger_limit_entity_detail_type: [8],
+    }),
+    hitOn(
+      63,
+      34,
+      34,
+      { trigger_limit_relation: [2] },
+      'P1.Buff_T_37>=1&&P1.P_34==4',
+    ),
+    // Only a Luminary leaving fires this, and only summons leave here.
+    hitOn(64, 34, 1000, { trigger_limit_entity_detail_type: [5] }),
+  ]);
+  const passiveHits = damages(result).filter(([, damage]) => damage < 100);
+  assert.deepEqual(passiveHits, [
+    [0, 33],
+    [1800, 3],
+    [1800, 34],
+  ]);
+  assert.deepEqual(result.errors, []);
+});
+
+test("past its limit a summon replaces the oldest or isn't summoned", () => {
+  const counts = (replaceType) => {
+    const raw = withSummon('attack', {
+      replace_type: replaceType,
+      live_duration: [0],
+      skills: [],
+    });
+    const result = runWithHits(raw, [
+      hitOn(61, 33, 33, { trigger_limit_relation: [2] }),
+      hitOn(63, 34, 34, { trigger_limit_relation: [2] }),
+    ]);
+    const count = (damage) =>
+      result.hits.filter((hit) => hit.damage === damage).length;
+    return [count(33), count(34)];
+  };
+  assert.deepEqual(counts(2), [3, 2]);
+  assert.deepEqual(counts(1), [1, 0]);
+});
+
+test('a missing summon is an error', () => {
+  const raw = withSummon('start');
+  raw.minions = [];
+  const result = run(raw);
+  assert.equal(result.totalDamage, 1500);
+  assert.deepEqual(result.errors, ['Summon 500 is missing']);
+});
+
+test('a defeat action ends a summon and is reported against the dummy', () => {
+  const raw = withSummon('start');
+  // The summon swings its own attack (ASkill 13), which hits at 500 ms and
+  // defeats the summon itself at 600 ms; the hero's attack tries to defeat
+  // the dummy.
+  raw.battleSkills[1].askill_id = [13];
+  raw.activeSkills.push(activeSkill(13, { step_list: [21] }));
+  raw.activeSkillItems.push({
+    id: 21,
+    duration: 1000,
+    askill_factor_id: [30, 31],
+  });
+  raw.activeSkillFactors.push({
+    id: 31,
+    action: [47],
+    delay_time: 600,
+    exe_num_max: 1,
+    loop_circle_time: 0,
+    select_target: 3,
+  });
+  raw.activeSkills[0].step_list = [22];
+  raw.activeSkillItems.push({ id: 22, duration: 1000, askill_factor_id: [32] });
+  raw.activeSkillFactors.push({
+    ...raw.activeSkillFactors[0],
+    id: 32,
+    action: [40, 48],
+  });
+  raw.actions.push(
+    action(47, { action_type: 35 }),
+    action(48, { action_type: 35 }),
+  );
+  const result = runWithHits(raw, [
+    hitOn(63, 34, 34, { trigger_limit_relation: [2] }),
+  ]);
+  assert.deepEqual(damages(result), [
+    [500, 100],
+    [500, 500],
+    [600, 34],
+    [1500, 500],
+    [2500, 500],
+  ]);
+  assert.deepEqual(result.unsupported, { 'defeating a Luminary': 3 });
 });

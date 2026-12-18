@@ -3,8 +3,8 @@
 An engine that runs the game's own skill data. Rules come from the battle
 tables and from watching fights. Where the data doesn't say how something works,
 the engine follows an assumption listed below. Anything it can't run yet is
-counted in the result rather than guessed. This first version runs a team
-against a training dummy that never acts.
+counted in the result rather than guessed. This first version runs a team,
+with the units it summons, against a training dummy that never acts.
 
 ## Modules
 
@@ -42,6 +42,19 @@ against a training dummy that never acts.
   before an HP change use it (with Prop 996, "added to the action's result").
   A skill's `cost_action` runs as it's cast, such as spending Awakening stacks
   ("consumes 3 stacks of [Awakening]" is type 30 with `other_param` 3).
+  Type 9 summons a unit (below) and type 35 defeats the target ("Execute foes
+  whose HP falls below 10%", a Mummy that self-destructs).
+- **Summons** (`minion.json`, the `action_param_id` of a type 9 action) fight
+  as units of their summoner's side, with their own `skills` at the level of
+  the skill that summoned them. They start with `buff_ids` (such as tag 37, which
+  "allied summon" conditions check), act after `birth_duration` ms and leave
+  after `live_duration` ms (0 stays). A summoner keeps up to `limit_num` of each:
+  past it, `replace_type` 2 replaces the oldest, others summon nothing. Their
+  stats are their summoner's ("100% of other stats"), but for each
+  `inherit_props` row of `minion-attr.json`: a `prop` at its share
+  (`inherit_prop_percents`, by level) of the summoner's current value, so
+  "inherits 80% of Attack" is `1001` at `0.8`. Fixed `attr` stats are added.
+  Their damage counts for their summoner, under the skill that summoned them.
 - **Damage** is the game's own pipeline in `universal-function.json`. Defense,
   penetration, armor and magic resist ignore, damage bonuses, attributes and
   star power are all formulas there, with `$FUNC$` standing for the skill's raw
@@ -72,19 +85,22 @@ against a training dummy that never acts.
   data. Their meanings come from the skill text of the passives that use them
   and from the event values their conditions read:
 
-  | Trigger  | When                                                                                                 | Event values                                                                                                                                                                                                                                                                                                                                                                                                                           |
-  | -------- | ---------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-  | 1, 4, 30 | the fight starts ("Starts with 3 Overdrive Points", "At the start of battle")                        | none                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-  | 24       | `timer` ms into the fight ("10s after the battle begins")                                            | none                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-  | 6, 9     | before a unit deals (6) or takes (9) an HP change                                                    | as below, with `D1` the target's HP                                                                                                                                                                                                                                                                                                                                                                                                    |
-  | 7, 8     | after a unit deals an HP change                                                                      | `D1` the change (7: "heals 40% of the damage" is `D1*(-0.4)`) or the target's HP before it (8: damage is `D1-P3.P_1`); `D2` the shared function (4 healing, so `D2!=4` is damage); `D3` flags (2 landed, 4 crit); `D4` the source: 9 a skill, 10 a buff ("DoT damage cannot trigger" is `D4!=10`), 11 a passive, 12 a projectile; `D5` the source's id; `D6` the skill's `skill_type`; `P1` the unit, `P2` the dealer, `P3` the target |
-  | 16, 17   | a skill's cast starts (16, "Whenever casting a skill") or ends (17, "After unleashing an Overdrive") | `D2` the active skill, `D3` its `skill_type` (1 and 4 general attacks, 2 skills, 3 Overdrive)                                                                                                                                                                                                                                                                                                                                          |
-  | 25, 26   | a unit gains (25) or loses (26) a buff                                                               | `D1` the buff, `D2` its `buff_tag` (104 Awakening, 106 Deathrattle), `D4` its `gain_debuff` (3 and 6 debuffs), `D5` why it ended (2 broken, 3 dispelled); `P1` the holder, `P2` the caster                                                                                                                                                                                                                                             |
+  | Trigger  | When                                                                                                                    | Event values                                                                                                                                                                                                                                                                                                                                                                                                                           |
+  | -------- | ----------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+  | 1, 4, 30 | the fight starts ("Starts with 3 Overdrive Points", "At the start of battle"), or a summon appears for its own passives | none                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+  | 3        | a unit is defeated ("When an allied Luminary dies", "Destroying a Dwarf Turret")                                        | `P1` the unit; Luminaries are `P1.P_34==1`                                                                                                                                                                                                                                                                                                                                                                                             |
+  | 33       | a summon appears ("whenever an allied summon is generated")                                                             | `P1` the summon, `P2` its summoner (`P2==S` for your own summons)                                                                                                                                                                                                                                                                                                                                                                      |
+  | 34       | a unit leaves the fight ("After a Mummy is defeated", "For each allied summon that dies")                               | `P1` the unit                                                                                                                                                                                                                                                                                                                                                                                                                          |
+  | 24       | `timer` ms into the fight ("10s after the battle begins")                                                               | none                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+  | 6, 9     | before a unit deals (6) or takes (9) an HP change                                                                       | as below, with `D1` the target's HP                                                                                                                                                                                                                                                                                                                                                                                                    |
+  | 7, 8     | after a unit deals an HP change                                                                                         | `D1` the change (7: "heals 40% of the damage" is `D1*(-0.4)`) or the target's HP before it (8: damage is `D1-P3.P_1`); `D2` the shared function (4 healing, so `D2!=4` is damage); `D3` flags (2 landed, 4 crit); `D4` the source: 9 a skill, 10 a buff ("DoT damage cannot trigger" is `D4!=10`), 11 a passive, 12 a projectile; `D5` the source's id; `D6` the skill's `skill_type`; `P1` the unit, `P2` the dealer, `P3` the target |
+  | 16, 17   | a skill's cast starts (16, "Whenever casting a skill") or ends (17, "After unleashing an Overdrive")                    | `D2` the active skill, `D3` its `skill_type` (1 and 4 general attacks, 2 skills, 3 Overdrive)                                                                                                                                                                                                                                                                                                                                          |
+  | 25, 26   | a unit gains (25) or loses (26) a buff                                                                                  | `D1` the buff, `D2` its `buff_tag` (104 Awakening, 106 Deathrattle), `D4` its `gain_debuff` (3 and 6 debuffs), `D5` why it ended (2 broken, 3 dispelled); `P1` the holder, `P2` the caster                                                                                                                                                                                                                                             |
 
   `trigger_limit_relation` says whom the event must be about, seen from the
   passive's holder (1 self, 2 ally, 4 enemy), and
   `trigger_limit_entity_detail_type` what kind of unit (5 Luminary, 6 Wyrm,
-  8 summon). A passive also has a chance (`probability`), cooldowns (`cd_time`,
+  8 summon). A unit's kind is also its `P_34`: 1 Luminary, 4 summon. A passive also has a chance (`probability`), cooldowns (`cd_time`,
   first `cd_time_begin`, in ms) and a use limit (`exe_num_max`, -1 for none).
   In a passive's factors, a target selection with `source` 1 picks event unit
   `P<select_target_point>`.
@@ -114,10 +130,18 @@ confirmed or corrected with recordings of real fights.
 - Crit is an expected-value multiplier from the options. The data has crit
   properties but no formula turning them into a chance.
 - Projectiles hit as they are created; travel time isn't modelled.
-- Passives run on the triggers above; others (deaths, summons, taking damage,
-  HP thresholds and so on) are listed as not simulated. Start passives fire for
-  their holder whatever their relation limits, which name whom their effects
-  reach. Every unit counts as a Luminary.
+- Passives run on the triggers above; others (taking damage, HP thresholds and
+  so on) are listed as not simulated. Start passives fire for their holder
+  whatever their relation limits, which name whom their effects reach. Every
+  unit but a summon counts as a Luminary.
+- Only summons are defeated: the dummy and the team never fall, so effects
+  that defeat them are listed as not simulated. A summon is defeated when a
+  type 35 action hits it, its time runs out or a newer one replaces it; each
+  fires triggers 3 then 34, with no defeating unit (`P2`).
+- Summons don't take their summoner's buffs: `buff.json` has an
+  `inherit_type`, but no skill text shows which value carries a buff over.
+  `Minion.prop_inherit_type` isn't used either, since texts of both values say
+  "100% of all other stats". Where a summon appears isn't modelled.
 - A target filter whose condition uses something the engine can't read yet
   (factions, projectile counts) keeps the candidate, and the reference is listed
   as not simulated. Filters' `FilterMainType`, `empty_type` and `immune_flag`

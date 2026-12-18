@@ -13,6 +13,38 @@ export interface HeroRow {
   attack_radius: number;
 }
 
+/** A summoned unit (m.db `Minion`), created by action type 9. */
+export interface MinionRow {
+  id: number;
+  AtkSpd: number;
+  /** Fixed stats, as `[Prop id, value]`. */
+  attr: [number, number][];
+  /** Time (ms) after appearing before it acts; -1 none. */
+  birth_duration: number;
+  /** Buffs it starts with, with each one's level and stacks. */
+  buff_ids: number[];
+  buff_levels: number[];
+  buff_overlays: number[];
+  /** `MinionAttr` ids: summoner stats it gets a share of. */
+  inherit_props: number[];
+  /** How many one summoner can have at a time (0 no limit). */
+  limit_num: number;
+  /** Lifetime (ms) per level; 0 stays for the fight. */
+  live_duration: number[];
+  /** What happens past the limit: 2 the oldest leaves, else none is summoned. */
+  replace_type: number;
+  /** Its `BattleSkill` ids. */
+  skills: number[];
+}
+
+/** A summoner stat a summon gets a share of (m.db `MinionAttr`). */
+export interface MinionAttrRow {
+  id: number;
+  prop: number;
+  /** The share per level of the skill that summons it. */
+  inherit_prop_percents: number[];
+}
+
 export interface HeroSkillRow {
   id: number;
   BaseHero: number;
@@ -191,6 +223,8 @@ export const BATTLE_TABLE_FILES = {
   projectiles: 'projectile.json',
   projectileLogic: 'projectile-logic.json',
   props: 'prop.json',
+  minions: 'minion.json',
+  minionAttrs: 'minion-attr.json',
 } as const;
 
 export type BattleTableName = keyof typeof BATTLE_TABLE_FILES;
@@ -214,6 +248,8 @@ interface RowTypes {
   projectiles: ProjectileRow;
   projectileLogic: ProjectileLogicRow;
   props: PropRow;
+  minions: MinionRow;
+  minionAttrs: MinionAttrRow;
 }
 
 export type BattleTables = {
@@ -262,6 +298,8 @@ export function indexBattleTables(raw: RawBattleTables): BattleTables {
     projectiles: index('projectiles', raw.projectiles),
     projectileLogic: index('projectileLogic', raw.projectileLogic),
     props: index('props', raw.props),
+    minions: index('minions', raw.minions),
+    minionAttrs: index('minionAttrs', raw.minionAttrs),
   };
 }
 
