@@ -65,6 +65,11 @@ test('references name functions, buffs, event params and the raw value', () => {
   assert.deepEqual(parseRef('C.P_722'), { kind: 'prop', scope: 'C', id: 722 });
   assert.deepEqual(parseRef('$FUNC$'), { kind: 'raw' });
   assert.deepEqual(parseRef('D2'), { kind: 'name', name: 'D2' });
+  assert.deepEqual(parseRef('P1.IFF_P3'), {
+    kind: 'relation',
+    scope: 'P1',
+    other: 'P3',
+  });
   const context = constant({ raw: 50, 'C.P_722': 20, 'C.P_723': 5 });
   assert.equal(
     evaluateFormula('($FUNC$)*(C.P_722/100+1)+C.P_723', context),

@@ -39,6 +39,8 @@ export interface ActiveSkillRow {
   cd_duration: number[];
   cost: number;
   cost_type: number;
+  /** Actions run on the caster as the skill is cast, such as spending stacks. */
+  cost_action: number[];
   priority: number;
   team_cd: number;
   step_list: number[];
@@ -62,7 +64,17 @@ export interface ActiveSkillFactorRow {
 export interface PassiveSkillRow {
   id: number;
   trigger_event: number;
+  /** Who the event must be about, relative to the holder: 1 self, 2 ally, 4 enemy. */
+  trigger_limit_relation: number[];
+  /** What kind of unit the event must be about: 5 Luminary, 6 Wyrm, 8 summon. */
+  trigger_limit_entity_detail_type: number[];
+  /** Delay (ms) after the fight starts, for timed passives. */
+  timer: number;
   conditions: string;
+  /** Per skill level: the chance to trigger (0-1) and the cooldowns (ms). */
+  probability: number[];
+  cd_time: number[];
+  cd_time_begin: number[];
   pskill_factor: number[];
   exe_num_max: number;
 }
@@ -73,6 +85,8 @@ export interface PassiveSkillFactorRow {
   conditions: string;
   delay_time: number;
   select_target: number;
+  /** Which of the event's units (1-3) a "hit target" selection picks. */
+  select_target_point: number;
 }
 
 export interface ActionRow {
@@ -107,6 +121,8 @@ export interface FunctionRow {
 export interface BuffRow {
   id: number;
   buff_tag: number;
+  /** 2 or 5 for a buff, 3 or 6 for a debuff. */
+  gain_debuff: number;
   buff_factor: number[];
   life_circle: number[];
   overlay_type: number;

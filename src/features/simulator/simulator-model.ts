@@ -194,6 +194,12 @@ const UNSUPPORTED_LABELS: [RegExp, string][] = [
   [/^condition type (\d+)$/, 'Conditions of type $1'],
   [/^formula (?:scope|name) (.+)$/, 'Formula references to $1'],
   [/^buff fact Buff_(\w+)$/, 'Buff checks of kind $1'],
+  [/^buff removal mode (\d+)$/, 'Buff removals of mode $1'],
+  [/^stat raised outside an HP change$/, 'Stat raises meant for a single hit'],
+  [
+    /^passives triggering each other too deeply$/,
+    'Passives setting each other off without end',
+  ],
 ];
 
 /** What the run skipped, most frequent first, in words for the page. */
