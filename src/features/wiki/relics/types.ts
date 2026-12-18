@@ -18,6 +18,8 @@ export interface RelicStat {
   base: number;
   per_level: number;
   percent: boolean;
+  /** The attribute id (a.db `Attr`) the stat raises. */
+  attr?: number;
 }
 
 /** A stat a relic raises for Luminaries of one class. */

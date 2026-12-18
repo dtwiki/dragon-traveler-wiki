@@ -6,6 +6,8 @@ export type GearType =
 export interface GearSetBonus {
   quantity: number;
   description: string;
+  /** The bonus as attribute ids (a.db `Attr`) and values. */
+  attrs?: { attr: number; value: number }[];
 }
 
 export interface GearSet {

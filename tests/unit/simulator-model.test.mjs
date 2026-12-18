@@ -113,6 +113,12 @@ test('each slot brings its stats, the team shares a skill level and the dummy ha
     sharedStatProps({ ...DEFAULT_SHARED_STATS, armor: 300 })[PROPS.mainArmor],
     300,
   );
+  assert.equal(
+    sharedStatProps({ ...DEFAULT_SHARED_STATS, attackSpeed: 13 })[
+      PROPS.attackSpeedPercent
+    ],
+    13,
+  );
   const dummy = dummyUnit({ hp: 5000, armor: 100, magicResist: 50 });
   assert.equal(dummy.stats[PROPS.mainHp], 5000);
   assert.equal(dummy.stats[PROPS.mainMagicResist], 50);

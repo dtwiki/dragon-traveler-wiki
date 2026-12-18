@@ -8,15 +8,16 @@ against a training dummy that never acts.
 
 ## Modules
 
-| File                   | Role                                                                                                                                                                |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `tables.ts`            | Types for the battle tables in `data/global/battle/` (exported by the data repository's `dtdata mine battle-data`), loading them and indexing them by id.           |
-| `formula.ts`           | The tables' expression language: parse once, evaluate many times.                                                                                                   |
-| `loadout.ts`           | A character's battle skills at a star, with a level for each skill type.                                                                                            |
-| `engine.ts`            | `simulate()`: a timeline of events in milliseconds.                                                                                                                 |
-| `stat-preset.ts`       | Characters' stats from the stat files in `data/global/` (`class-stats`, `class-peak-levels`, `character-stats`, `star-levels`), and the star names the page offers. |
-| `simulator-model.ts`   | What the page feeds the engine (team, stats, dummy) and how it shows results.                                                                                       |
-| `use-battle-tables.ts` | Loads the battle tables and the stat files for the page.                                                                                                            |
+| File                    | Role                                                                                                                                                                |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `tables.ts`             | Types for the battle tables in `data/global/battle/` (exported by the data repository's `dtdata mine battle-data`), loading them and indexing them by id.           |
+| `formula.ts`            | The tables' expression language: parse once, evaluate many times.                                                                                                   |
+| `loadout.ts`            | A character's battle skills at a star, with a level for each skill type.                                                                                            |
+| `engine.ts`             | `simulate()`: a timeline of events in milliseconds.                                                                                                                 |
+| `stat-preset.ts`        | Characters' stats from the stat files in `data/global/` (`class-stats`, `class-peak-levels`, `character-stats`, `star-levels`), and the star names the page offers. |
+| `gear-relic-bonuses.ts` | Gear, set, Gear Resonance and relic bonuses (from `gear`, `gear-sets`, `gear-resonance`, `relic` and `oracle-scrolls`) and how they raise a character's stats.      |
+| `simulator-model.ts`    | What the page feeds the engine (team, stats, dummy) and how it shows results.                                                                                       |
+| `use-battle-tables.ts`  | Loads the battle tables and the stat files for the page.                                                                                                            |
 
 ## The data, as the engine reads it
 
@@ -87,6 +88,20 @@ confirmed or corrected with recordings of real fights.
   game's `AttrFormula` names the attributes behind each stat (base, star
   multiplier, aptitude, flat and percent bonuses) but combines them in code.
   Gear, relics and the other bonus systems aren't included yet.
+- Gear and relic bonuses add flat stats (`x03` and `x11` attributes, such as
+  103 for Attack) to the stat, then raise it by every percent bonus (`x02` and
+  `x10`) summed: `(stat + flat) * (1 + percent / 100)`. `AttrFormula` lists
+  these attributes, not how they combine. Set bonuses to other attributes
+  (crit, block, energy and so on) aren't applied, and neither are effects only
+  in a set's description.
+- Every piece of a gear quality and slot has the same stats, so gear is one
+  quality for all six pieces. A set's bonus counts once when the character
+  wears its `quantity` of pieces; gear lines and gems roll at random, so their
+  ATK% and HP% totals are inputs.
+- Relics in every oracle scroll room count for every character: each chosen
+  room holds its nine exclusive relics at one category level and star, worth
+  `(base + per_level * (level - 1)) * star multiplier`, with class bonuses only
+  for that class.
 - Battle star numbers are `HeroesStar` ids, so the star tiers' levels count up
   from 5 Star (5) to the Rainbow Star (19), and Divinity 1 is 20, the highest
   star with its own skill rows. Divinity levels keep the Rainbow Star's

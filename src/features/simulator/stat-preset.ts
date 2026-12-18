@@ -183,6 +183,7 @@ export function presetStats(
     magicResist: scale('mdef'),
     penetration:
       base.penetration * character.aptitude.penetration * option.multiplier,
+    attackSpeed: 0,
   };
 }
 
