@@ -24,6 +24,7 @@ const activeSkill = (id, overrides) => ({
   cd_duration: [0],
   cost: 0,
   cost_type: 0,
+  cost_action: [],
   priority: 1,
   team_cd: 0,
   step_list: [],
@@ -118,6 +119,54 @@ function baseTables() {
     props: [],
   };
 }
+
+const passive = (id, overrides) => ({
+  id,
+  trigger_event: 30,
+  trigger_limit_relation: [],
+  trigger_limit_entity_detail_type: [],
+  timer: 0,
+  conditions: '',
+  probability: [1],
+  cd_time: [0],
+  cd_time_begin: [0],
+  pskill_factor: [],
+  exe_num_max: -1,
+  ...overrides,
+});
+
+/** A passive factor that runs `actions` on one of the event's units. */
+const passiveFactor = (id, actions, point = 3) => ({
+  id,
+  action: actions,
+  conditions: '',
+  delay_time: 0,
+  select_target: 27,
+  select_target_point: point,
+});
+
+/** Give the general attack's battle skill passives, with their parts. */
+function withPassives(raw, passives, factors, actions, conditions = []) {
+  raw.battleSkills[0].pskill_id = passives.map((row) => row.id);
+  raw.passiveSkills.push(...passives);
+  raw.passiveSkillFactors.push(...factors);
+  raw.actions.push(...actions);
+  raw.conditions.push(
+    ...conditions.map(([id, func]) => ({
+      id,
+      condition_type: 2,
+      func,
+      random_chance: '0',
+    })),
+  );
+  return raw;
+}
+
+/** A physical hit of `formula`, through the stand-in damage function. */
+const hitAction = (id, formula) =>
+  action(id, { action_param: formula, other_param: 1 });
+
+const damages = (result) => result.hits.map((hit) => [hit.time, hit.damage]);
 
 const HERO_STATS = { 1001: 1000, 1002: 10000, 28: 1 };
 const DUMMY = { id: 'dummy', stats: { 1002: 1000000, 28: 1 } };
@@ -436,4 +485,239 @@ test('tables load by path and reject repeated ids or non-row data', async () => 
     () => indexBattleTables({ ...raw, props: [{ id: 1 }, { id: 1 }] }),
     /prop\.json repeats id 1/,
   );
+});
+
+test('passives after a hit see what it was and do not set themselves off', () => {
+  // D1 is the target's HP before the hit, so D1-P3.P_1 is the damage dealt.
+  const raw = withPassives(
+    baseTables(),
+    [
+      passive(60, {
+        trigger_event: 8,
+        trigger_limit_relation: [1],
+        conditions: '61',
+        pskill_factor: [70],
+      }),
+    ],
+    [passiveFactor(70, [41])],
+    [hitAction(41, '(D1-P3.P_1)*0.2')],
+    [[61, 'D2!=4&&D3%4>=2&&D4!=11&&D6==1']],
+  );
+  const result = run(raw);
+  assert.deepEqual(damages(result), [
+    [500, 500],
+    [500, 100],
+    [1500, 500],
+    [1500, 100],
+    [2500, 500],
+    [2500, 100],
+  ]);
+  assert.deepEqual(result.unsupported, {});
+});
+
+test('passives before a hit raise stats for that hit alone', () => {
+  const raw = withPassives(
+    baseTables(),
+    [
+      passive(60, {
+        trigger_event: 6,
+        conditions: '62',
+        pskill_factor: [70],
+        exe_num_max: 1,
+      }),
+      passive(62, { pskill_factor: [72] }),
+      // Checks between hits that the raised stat is gone again.
+      passive(69, { trigger_event: 16, conditions: '61', pskill_factor: [73] }),
+    ],
+    [
+      passiveFactor(70, [41, 42], 2),
+      passiveFactor(72, [41], 1),
+      passiveFactor(73, [43]),
+    ],
+    [
+      action(41, {
+        action_type: 28,
+        action_param_id: 801,
+        action_param: '100',
+      }),
+      action(42, { action_type: 28, action_param_id: 996, action_param: '50' }),
+      hitAction(43, '3'),
+    ],
+    [
+      [61, 'S.P_801==0'],
+      [62, 'D4==9'],
+    ],
+  );
+  const result = run(raw);
+  assert.deepEqual(damages(result), [
+    [0, 3],
+    [500, 1050],
+    [1000, 3],
+    [1500, 500],
+    [2000, 3],
+    [2500, 500],
+  ]);
+  assert.deepEqual(result.unsupported, {
+    'stat raised outside an HP change': 1,
+  });
+});
+
+test('passive cooldowns, chances and relations limit when they fire', () => {
+  const extraHit = (id, overrides) =>
+    passive(id, {
+      trigger_event: 8,
+      conditions: '61',
+      pskill_factor: [70],
+      ...overrides,
+    });
+  const raw = withPassives(
+    baseTables(),
+    [
+      extraHit(60, { cd_time: [1500] }),
+      extraHit(63, { probability: [0] }),
+      extraHit(64, { trigger_limit_relation: [2] }),
+    ],
+    [passiveFactor(70, [41])],
+    [hitAction(41, '7')],
+    [[61, 'D4!=11']],
+  );
+  assert.deepEqual(damages(run(raw)), [
+    [500, 500],
+    [500, 7],
+    [1500, 500],
+    [2500, 500],
+    [2500, 7],
+  ]);
+});
+
+test('casts, buffs and timers trigger passives', () => {
+  const raw = withPassives(
+    baseTables(),
+    [
+      passive(60, { trigger_event: 16, conditions: '61', pskill_factor: [70] }),
+      passive(65, { trigger_event: 25, conditions: '62', pskill_factor: [71] }),
+      passive(66, { trigger_event: 26, conditions: '63', pskill_factor: [72] }),
+      passive(67, {
+        trigger_event: 24,
+        timer: 1000,
+        exe_num_max: 1,
+        pskill_factor: [73],
+      }),
+      passive(68, { trigger_event: 11 }),
+    ],
+    [
+      passiveFactor(70, [41]),
+      passiveFactor(71, [42], 1),
+      passiveFactor(72, [43], 1),
+      { ...passiveFactor(73, [44]), select_target: 50, select_target_point: 0 },
+    ],
+    [
+      hitAction(41, '3'),
+      hitAction(42, '7'),
+      hitAction(43, '11'),
+      hitAction(44, '13'),
+      action(45, { action_type: 5, action_param_id: 90 }),
+    ],
+    [
+      [61, 'D2==10&&D3==1&&P1==S'],
+      [62, 'D1==90&&D2==7&&D4==3&&P2==S&&P1.IFF_S==4'],
+      [63, 'D1==90'],
+    ],
+  );
+  raw.activeSkillFactors[0].action = [40, 45];
+  raw.buffs.push({
+    id: 90,
+    buff_tag: 7,
+    gain_debuff: 3,
+    buff_factor: [],
+    life_circle: [800],
+    overlay_type: 1,
+    overlay_num_max: [1],
+  });
+  raw.selectTargets.push({ id: 51, source: 10, select_num: 1 });
+  raw.passiveSkillFactors[3].select_target = 51;
+  const result = run(raw);
+  const count = (amount) =>
+    result.hits.filter((hit) => hit.damage === amount).map((hit) => hit.time);
+  assert.deepEqual(count(3), [0, 1000, 2000]);
+  assert.deepEqual(count(7), [500, 1500, 2500]);
+  // The buff gained at 500 runs out at 1300, before it is gained again.
+  assert.deepEqual(count(11), [1300, 2300]);
+  assert.deepEqual(count(13), [1000]);
+  assert.deepEqual(result.unsupported, { 'passive trigger 11': 1 });
+});
+
+test('casting pays its cost actions, spending or removing buffs', () => {
+  const raw = withPassives(
+    baseTables(),
+    [
+      passive(60, { pskill_factor: [70] }),
+      passive(61, { trigger_event: 26, conditions: '64', pskill_factor: [71] }),
+    ],
+    [
+      { ...passiveFactor(70, [45, 45, 46]), select_target: 3 },
+      { ...passiveFactor(71, [42]), select_target: 51 },
+    ],
+    [
+      hitAction(41, '17'),
+      hitAction(42, '19'),
+      action(45, { action_type: 5, action_param_id: 91 }),
+      action(46, { action_type: 5, action_param_id: 92 }),
+      action(47, { action_type: 30, action_param_id: 91, other_param: 1 }),
+      action(48, { action_type: 6, action_param_id: 92 }),
+    ],
+    [
+      [63, 'S.Buff_N_91>=1'],
+      [64, 'D1==91||D1==92'],
+    ],
+  );
+  raw.selectTargets.push({ id: 51, source: 10, select_num: 1 });
+  const stacking = (id, overlayType) => ({
+    id,
+    buff_tag: 1,
+    gain_debuff: 2,
+    buff_factor: [],
+    life_circle: [0],
+    overlay_type: overlayType,
+    overlay_num_max: [9],
+  });
+  raw.buffs.push(stacking(91, 2), stacking(92, 1));
+  raw.battleSkills.push({
+    id: 101,
+    Skill_Type: SKILL_TYPES.ultimate,
+    askill_id: [11],
+    pskill_id: [],
+    ultraskill_id: -1,
+  });
+  raw.heroSkills[0].Skill = [101];
+  // Castable while a stack of buff 91 is left, with no cooldown: only spending
+  // a stack on each cast stops it.
+  raw.activeSkills.push(
+    activeSkill(11, {
+      skill_type: SKILL,
+      priority: 2,
+      conditions: '63',
+      cost_action: [47, 48],
+      step_list: [21],
+    }),
+  );
+  raw.activeSkillItems.push({ id: 21, duration: 500, askill_factor_id: [31] });
+  raw.activeSkillFactors.push({
+    id: 31,
+    action: [41],
+    delay_time: 0,
+    exe_num_max: 1,
+    loop_circle_time: 0,
+    select_target: 0,
+  });
+  const result = run(raw);
+  assert.deepEqual(result.units[0].castsBySkill, { 100: 2, 101: 2 });
+  assert.deepEqual(damages(result), [
+    [0, 19],
+    [0, 17],
+    [500, 19],
+    [500, 17],
+    [1500, 500],
+    [2500, 500],
+  ]);
 });

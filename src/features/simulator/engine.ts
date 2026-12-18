@@ -19,6 +19,7 @@ import type {
   ActiveSkillRow,
   BattleTables,
   BuffRow,
+  PassiveSkillFactorRow,
   PassiveSkillRow,
 } from './tables.ts';
 
@@ -59,15 +60,63 @@ const DERIVED_PROPS: Record<
 const DAMAGE_FUNCTIONS = new Set([1, 2, 3, 7, 8, 9]);
 const CRIT_FUNCTIONS = new Set([1, 2, 7, 8]);
 
-/** `PSkill.trigger_event` of passives that run once when the battle starts. */
-const BATTLE_START_TRIGGER = 30;
+/**
+ * `PSkill.trigger_event` values the engine runs. The data names none of them:
+ * their meanings come from the skill texts of the passives that use them and
+ * from the event values their conditions read (see the README).
+ */
+const TRIGGERS = {
+  setup: 1,
+  enter: 4,
+  beforeDealing: 6,
+  afterChange: 7,
+  afterDealing: 8,
+  beforeTaking: 9,
+  castStart: 16,
+  castEnd: 17,
+  timer: 24,
+  buffGained: 25,
+  buffEnded: 26,
+  battleStart: 30,
+} as const;
+/** Triggers that fire once as the fight starts, in this order. */
+const START_TRIGGERS = [TRIGGERS.setup, TRIGGERS.enter, TRIGGERS.battleStart];
+const SUPPORTED_TRIGGERS = new Set<number>(Object.values(TRIGGERS));
+
+/** `trigger_limit_relation` values: who an event is about, seen from the holder. */
+const RELATIONS = { self: 1, ally: 2, enemy: 4 } as const;
+/** `trigger_limit_entity_detail_type` of a Luminary, which every unit here is. */
+const LUMINARY_ENTITY = 5;
+
+/** What produced an HP change (event value D4); its id is D5. */
+const SOURCE_KINDS = {
+  skill: 9,
+  buff: 10,
+  passive: 11,
+  projectile: 12,
+} as const;
+/** Bits of an HP change's flags (D3). */
+const HIT_FLAGS = { landed: 2, crit: 4 } as const;
+/**
+ * Added to the result of the HP change being worked out, as its Prop row
+ * describes: passives raise it to deal extra damage or to block some.
+ */
+const RESULT_BONUS_PROP = 996;
+const MAX_TRIGGER_DEPTH = 8;
 
 const ACTION_TYPES = {
   changeProp: 2,
   addBuff: 5,
+  removeBuff: 6,
   projectile: 7,
   destroyProjectile: 8,
-  addProp: 28,
+  /**
+   * Raises a stat for the HP change being worked out only: just the passives
+   * that fire before one (triggers 6 and 9) use it.
+   */
+  hitProp: 28,
+  /** Takes `other_param` stacks off a buff, as skills spending Awakening do. */
+  removeStacks: 30,
 } as const;
 
 const BUFF_FACTOR_TYPES = { timedActions: 1, propMods: 2 } as const;
@@ -86,6 +135,8 @@ const OVERLAY_STACKING = 2;
 /** How long a unit with nothing it can cast waits before looking again. */
 const IDLE_RETRY_MS = 100;
 const MAX_FUNCTION_DEPTH = 32;
+/** A bare unit name in a formula, compared by identity as in `P2==S`. */
+const UNIT_NAME = /^(?:[STC]|P\d)$/;
 
 export interface UnitInput {
   id: string;
@@ -148,20 +199,48 @@ interface ActiveState {
   readyAt: number;
 }
 
+interface PassiveState {
+  row: PassiveSkillRow;
+  skill: SkillLoadout;
+  readyAt: number;
+  uses: number;
+}
+
 interface Unit {
+  /** A number naming the unit in formulas, as in `P2==S`. */
+  key: number;
   input: UnitInput;
   side: 'team' | 'enemy';
   base: Map<number, number>;
   buffs: BuffInstance[];
   actives: ActiveState[];
   generalAttacks: ActiveState[];
+  passives: PassiveState[];
   nextGeneral: number;
   result: UnitResult;
 }
 
+/**
+ * What a passive's trigger passes on: values `D1`.. and units `P1`.. (the unit
+ * the event is about, then for HP changes its source and target).
+ */
 interface EventData {
   params: number[];
   units: Unit[];
+}
+
+/** What an action runs as part of, for the HP change events it causes. */
+interface Origin {
+  kind: number;
+  id: number;
+  /** The `skill_type` of the active skill behind it (3 an Overdrive). */
+  skillType: number;
+}
+
+interface HitMod {
+  unit: Unit;
+  prop: number;
+  value: number;
 }
 
 interface Scope {
@@ -171,6 +250,7 @@ interface Scope {
   skill: SkillLoadout;
   raw?: number;
   event?: EventData;
+  origin?: Origin;
 }
 
 interface QueuedEvent {
@@ -277,8 +357,10 @@ export function simulate(
     if (!errors.includes(message)) errors.push(message);
   };
 
+  let nextKey = 1;
   const makeUnit = (input: UnitInput, side: Unit['side']): Unit => {
     const unit: Unit = {
+      key: nextKey++,
       input,
       side,
       base: new Map(
@@ -287,6 +369,7 @@ export function simulate(
       buffs: [],
       actives: [],
       generalAttacks: [],
+      passives: [],
       nextGeneral: 0,
       result: { id: input.id, damage: 0, damageBySkill: {}, castsBySkill: {} },
     };
@@ -306,12 +389,29 @@ export function simulate(
           unit.generalAttacks.push(state);
         else unit.actives.push(state);
       }
+      for (const id of skill.passiveSkillIds) {
+        const row = tables.passiveSkills.get(id);
+        if (!row) {
+          fail(`PSkill ${id} of skill ${skill.battleSkillId} is missing`);
+          continue;
+        }
+        unit.passives.push({
+          row,
+          skill,
+          readyAt: atLevel(row.cd_time_begin, skill.level),
+          uses: 0,
+        });
+      }
     }
     return unit;
   };
 
   const units = team.map((input) => makeUnit(input, 'team'));
   const enemy = makeUnit(dummy, 'enemy');
+  const everyone = [...units, enemy];
+  /** Stats raised for the HP change being worked out, while there is one. */
+  let hitMods: HitMod[] | undefined;
+  let triggerDepth = 0;
 
   const rawProp = (unit: Unit, id: number): number => {
     // The training dummy is always at full HP, so damage it takes never changes
@@ -323,6 +423,9 @@ export function simulate(
       for (const [prop, amount] of instance.mods) {
         if (prop === id) value += amount * instance.stacks;
       }
+    }
+    for (const mod of hitMods ?? []) {
+      if (mod.unit === unit && mod.prop === id) value += mod.value;
     }
     return value;
   };
@@ -358,6 +461,11 @@ export function simulate(
     return undefined;
   };
 
+  const relationOf = (unit: Unit, other: Unit): number => {
+    if (unit === other) return RELATIONS.self;
+    return unit.side === other.side ? RELATIONS.ally : RELATIONS.enemy;
+  };
+
   const context = (scope: Scope, depth = 0): FormulaContext => ({
     resolve(ref: FormulaRef): number {
       switch (ref.kind) {
@@ -378,7 +486,22 @@ export function simulate(
             ? prop(unit, ref.id)
             : buffFact(unit, ref.fact, ref.id);
         }
+        case 'relation': {
+          const unit = scopeUnit(scope, ref.scope);
+          const other = scopeUnit(scope, ref.other);
+          if (!unit || !other) {
+            report(`formula scope ${unit ? ref.other : ref.scope}`);
+            return 0;
+          }
+          return relationOf(unit, other);
+        }
         case 'name': {
+          if (UNIT_NAME.test(ref.name)) {
+            const unit = scopeUnit(scope, ref.name);
+            if (unit) return unit.key;
+            report(`formula scope ${ref.name}`);
+            return 0;
+          }
           const param = /^D(\d)$/.exec(ref.name);
           if (param) return scope.event?.params[Number(param[1]) - 1] ?? 0;
           const condition = /^COND_(\d+)$/.exec(ref.name);
@@ -494,39 +617,121 @@ export function simulate(
     });
   };
 
-  const changeProp = (action: ActionRow, scope: Scope) => {
-    let raw = evaluate(action.action_param, scope);
+  const actionValue = (action: ActionRow, scope: Scope): number => {
+    const raw = evaluate(action.action_param, scope);
     // The limit caps the value's size, as in "3% of the target's Max HP, at most
     // 100% of own Attack".
-    if (action.action_param_limit.trim() !== '') {
-      const limit = Math.abs(evaluate(action.action_param_limit, scope));
-      raw = Math.sign(raw) * Math.min(Math.abs(raw), limit);
-    }
-    const { target } = scope;
-    if (action.action_param_id !== PROPS.currentHp) {
-      target.base.set(
-        action.action_param_id,
-        rawProp(target, action.action_param_id) + raw,
-      );
+    if (action.action_param_limit.trim() === '') return raw;
+    const limit = Math.abs(evaluate(action.action_param_limit, scope));
+    return Math.sign(raw) * Math.min(Math.abs(raw), limit);
+  };
+
+  const changeProp = (action: ActionRow, scope: Scope) => {
+    if (action.action_param_id === PROPS.currentHp) {
+      changeHp(action, scope);
       return;
     }
+    const { target } = scope;
+    target.base.set(
+      action.action_param_id,
+      rawProp(target, action.action_param_id) + actionValue(action, scope),
+    );
+  };
+
+  const changeHp = (action: ActionRow, scope: Scope) => {
     const fn = action.other_param;
-    let change = raw;
-    if (fn > 0) {
-      if (!DAMAGE_FUNCTIONS.has(fn)) {
-        report(`hp change through F_${fn}`);
-        return;
-      }
-      change = runFunction(fn, { ...scope, raw }, 0);
-      if (CRIT_FUNCTIONS.has(fn)) change *= critMultiplier;
+    if (fn > 0 && !DAMAGE_FUNCTIONS.has(fn)) {
+      report(`hp change through F_${fn}`);
+      return;
     }
-    if (change < 0 && target.side !== owner(scope).side) {
+    const dealer = owner(scope);
+    const { target, origin } = scope;
+    const critChance = options.critChance ?? 0;
+    // Damage counts crits as their expected value; the crit flag that passives
+    // react to is rolled, so they fire about as often as crits land.
+    const crit =
+      CRIT_FUNCTIONS.has(fn) && critChance > 0 && random() < critChance;
+    const flags = HIT_FLAGS.landed | (crit ? HIT_FLAGS.crit : 0);
+    const event = (amount: number, about: Unit): EventData => ({
+      params: [
+        amount,
+        fn,
+        flags,
+        origin?.kind ?? 0,
+        origin?.id ?? 0,
+        origin?.skillType ?? 0,
+      ],
+      units: [about, dealer, target],
+    });
+    const outer = hitMods;
+    const mods: HitMod[] = [];
+    hitMods = mods;
+    let change: number;
+    try {
+      const before = rawProp(target, PROPS.currentHp);
+      emit(TRIGGERS.beforeDealing, dealer, event(before, dealer));
+      emit(TRIGGERS.beforeTaking, target, event(before, target));
+      const raw = actionValue(action, scope);
+      change = raw;
+      if (fn > 0) {
+        change = runFunction(fn, { ...scope, raw }, 0);
+        if (CRIT_FUNCTIONS.has(fn)) change *= critMultiplier;
+      }
+      const bonus = mods
+        .filter((mod) => mod.prop === RESULT_BONUS_PROP)
+        .reduce((sum, mod) => sum + mod.value, 0);
+      if (change < 0) change = Math.min(0, change - bonus);
+      else if (change > 0) change = Math.max(0, change + bonus);
+    } finally {
+      hitMods = outer;
+    }
+    if (change < 0 && target.side !== dealer.side) {
       recordDamage(scope, -change);
     }
     if (target !== enemy) {
       const hp = rawProp(target, PROPS.currentHp) + change;
       target.base.set(PROPS.currentHp, Math.min(prop(target, PROPS.maxHp), hp));
     }
+    // After a change, D1 is the change itself for trigger 7 ("heals for 40% of
+    // the damage dealt" is `D1*(-0.4)`) and the target's HP before it for
+    // trigger 8 (the damage dealt is `D1-P3.P_1`).
+    emit(TRIGGERS.afterChange, dealer, event(change, dealer));
+    emit(
+      TRIGGERS.afterDealing,
+      dealer,
+      event(rawProp(target, PROPS.currentHp) - change, dealer),
+    );
+  };
+
+  // D5 is why a buff ended: 2 broken (shields), 3 dispelled. Neither happens
+  // against the dummy, and the value for running out or being spent isn't
+  // known, so it's 0.
+  const buffEvent = (holder: Unit, buff: BuffRow, caster: Unit): EventData => ({
+    params: [buff.id, buff.buff_tag, 0, buff.gain_debuff, 0],
+    units: [holder, caster, holder],
+  });
+
+  const endBuff = (holder: Unit, instance: BuffInstance) => {
+    holder.buffs = holder.buffs.filter((b) => b !== instance);
+    emit(
+      TRIGGERS.buffEnded,
+      holder,
+      buffEvent(holder, instance.buff, instance.caster),
+    );
+  };
+
+  /** Remove a buff from the target, or only `stacks` of it. */
+  const removeBuff = (action: ActionRow, scope: Scope, stacks?: number) => {
+    const { target } = scope;
+    const instance = target.buffs.find(
+      (b) => b.buff.id === action.action_param_id,
+    );
+    if (!instance) return;
+    if (stacks !== undefined && instance.stacks > stacks) {
+      instance.stacks -= stacks;
+      return;
+    }
+    endBuff(target, instance);
   };
 
   const addBuff = (action: ActionRow, scope: Scope) => {
@@ -560,17 +765,26 @@ export function simulate(
       // it: a damage-over-time buff on an enemy scales with `S.P_2`, the caster's
       // Max HP, as its skill text says.
       const caster = owner(scope);
-      const buffScope: Scope = { ...scope, caster, actor: caster, target };
+      const buffScope: Scope = {
+        ...scope,
+        caster,
+        actor: caster,
+        target,
+        origin: {
+          kind: SOURCE_KINDS.buff,
+          id: buff.id,
+          skillType: scope.origin?.skillType ?? 0,
+        },
+      };
       for (const factorId of buff.buff_factor) {
         startBuffFactor(factorId, instance, buffScope);
       }
     }
+    emit(TRIGGERS.buffGained, target, buffEvent(target, buff, owner(scope)));
     if (Number.isFinite(expiresAt)) {
       queue.push(expiresAt, () => {
         const instance = target.buffs.find((b) => b.buff.id === buff.id);
-        if (instance && instance.expiresAt <= now) {
-          target.buffs = target.buffs.filter((b) => b !== instance);
-        }
+        if (instance && instance.expiresAt <= now) endBuff(target, instance);
       });
     }
   };
@@ -618,6 +832,14 @@ export function simulate(
       fail(`Projectile ${action.action_param_id} is missing`);
       return;
     }
+    const projectileScope: Scope = {
+      ...scope,
+      origin: {
+        kind: SOURCE_KINDS.projectile,
+        id: projectile.id,
+        skillType: scope.origin?.skillType ?? 0,
+      },
+    };
     // Travel time is not modelled: the projectile hits as it is created.
     for (const logicId of [
       ...projectile.logic_create,
@@ -629,9 +851,12 @@ export function simulate(
         continue;
       }
       queue.push(now + logic.exe_delay, () => {
-        for (const target of selectTargets(logic.select_target, scope)) {
+        for (const target of selectTargets(
+          logic.select_target,
+          projectileScope,
+        )) {
           for (const actionId of logic.action)
-            runAction(actionId, { ...scope, target });
+            runAction(actionId, { ...projectileScope, target });
         }
       });
     }
@@ -646,11 +871,31 @@ export function simulate(
     if (!checkConditions(action.condition, scope)) return;
     switch (action.action_type) {
       case ACTION_TYPES.changeProp:
-      case ACTION_TYPES.addProp:
         changeProp(action, scope);
+        return;
+      case ACTION_TYPES.hitProp:
+        if (!hitMods) {
+          report('stat raised outside an HP change');
+          return;
+        }
+        hitMods.push({
+          unit: scope.target,
+          prop: action.action_param_id,
+          value: actionValue(action, scope),
+        });
         return;
       case ACTION_TYPES.addBuff:
         addBuff(action, scope);
+        return;
+      case ACTION_TYPES.removeBuff:
+        if (action.other_param !== 0) {
+          report(`buff removal mode ${action.other_param}`);
+          return;
+        }
+        removeBuff(action, scope);
+        return;
+      case ACTION_TYPES.removeStacks:
+        removeBuff(action, scope, Math.max(1, action.other_param));
         return;
       case ACTION_TYPES.projectile:
         launchProjectile(action, scope);
@@ -690,7 +935,15 @@ export function simulate(
     if (row.team_cd > 0) teamSkillLockUntil = now + row.team_cd;
     if (options.energy && row.cost_type === ENERGY_COST_TYPE)
       energy -= row.cost;
+    for (const actionId of row.cost_action) {
+      runAction(actionId, { actor: unit, target: unit, skill });
+    }
     const scope: Scope = { actor: unit, target: enemy, skill };
+    const castEvent: EventData = {
+      params: [0, row.id, row.skill_type],
+      units: [unit, unit, enemy],
+    };
+    emit(TRIGGERS.castStart, unit, castEvent);
     let offset = 0;
     for (const itemId of row.step_list) {
       const item = tables.activeSkillItems.get(itemId);
@@ -698,6 +951,14 @@ export function simulate(
         fail(`ASkill item ${itemId} is missing`);
         continue;
       }
+      const itemScope: Scope = {
+        ...scope,
+        origin: {
+          kind: SOURCE_KINDS.skill,
+          id: item.id,
+          skillType: row.skill_type,
+        },
+      };
       for (const factorId of item.askill_factor_id) {
         const factor = tables.activeSkillFactors.get(factorId);
         if (!factor) {
@@ -711,16 +972,21 @@ export function simulate(
             (offset + factor.delay_time + run * factor.loop_circle_time) *
               scale;
           queue.push(at, () => {
-            for (const target of selectTargets(factor.select_target, scope)) {
+            for (const target of selectTargets(
+              factor.select_target,
+              itemScope,
+            )) {
               for (const actionId of factor.action)
-                runAction(actionId, { ...scope, target });
+                runAction(actionId, { ...itemScope, target });
             }
           });
         }
       }
       offset += item.duration;
     }
-    return Math.max(1, offset * scale);
+    const busy = Math.max(1, offset * scale);
+    queue.push(now + busy, () => emit(TRIGGERS.castEnd, unit, castEvent));
+    return busy;
   };
 
   const affordable = (row: ActiveSkillRow): boolean =>
@@ -763,46 +1029,117 @@ export function simulate(
     queue.push(now + busy, () => think(unit));
   };
 
-  const startPassive = (
-    unit: Unit,
-    row: PassiveSkillRow,
-    skill: SkillLoadout,
-  ) => {
-    if (row.trigger_event !== BATTLE_START_TRIGGER) {
-      report(`passive trigger ${row.trigger_event}`);
-      return;
+  /** A passive factor's targets: "hit target" picks one of the event's units. */
+  const passiveTargets = (
+    factor: PassiveSkillFactorRow,
+    scope: Scope,
+  ): Unit[] => {
+    const row = tables.selectTargets.get(factor.select_target);
+    if (row?.source === TARGET_SOURCES.hitTarget && scope.event) {
+      const unit =
+        scope.event.units[Math.max(1, factor.select_target_point) - 1];
+      return unit ? [unit] : [];
     }
-    const scope: Scope = { actor: unit, target: unit, skill };
+    return selectTargets(factor.select_target, scope);
+  };
+
+  const runPassive = (
+    holder: Unit,
+    passive: PassiveState,
+    event?: EventData,
+  ) => {
+    const { row, skill } = passive;
+    if (passive.readyAt > now) return;
+    if (row.exe_num_max >= 0 && passive.uses >= row.exe_num_max) return;
+    const scope: Scope = {
+      actor: holder,
+      target: holder,
+      skill,
+      event,
+      origin: { kind: SOURCE_KINDS.passive, id: row.id, skillType: 0 },
+    };
     if (!checkConditions(row.conditions, scope)) return;
+    const chance =
+      row.probability.length > 0 ? atLevel(row.probability, skill.level) : 1;
+    if (chance < 1 && random() >= chance) return;
+    passive.uses += 1;
+    passive.readyAt = now + atLevel(row.cd_time, skill.level);
     for (const factorId of row.pskill_factor) {
       const factor = tables.passiveSkillFactors.get(factorId);
       if (!factor) {
         fail(`PSkill factor ${factorId} is missing`);
         continue;
       }
-      queue.push(now + factor.delay_time, () => {
+      const run = () => {
         if (!checkConditions(factor.conditions, scope)) return;
-        for (const target of selectTargets(factor.select_target, scope)) {
+        for (const target of passiveTargets(factor, scope)) {
           for (const actionId of factor.action)
             runAction(actionId, { ...scope, target });
         }
-      });
+      };
+      // Run at once when there is no delay: a passive that fires before an HP
+      // change has to raise its stats before the change is worked out.
+      if (factor.delay_time > 0) queue.push(now + factor.delay_time, run);
+      else run();
     }
   };
+
+  /** Run the passives that `trigger` fires for an event about `subject`. */
+  function emit(trigger: number, subject: Unit, event: EventData) {
+    if (triggerDepth >= MAX_TRIGGER_DEPTH) {
+      report('passives triggering each other too deeply');
+      return;
+    }
+    triggerDepth += 1;
+    try {
+      for (const holder of everyone) {
+        for (const passive of holder.passives) {
+          const { row } = passive;
+          if (row.trigger_event !== trigger) continue;
+          const relations = row.trigger_limit_relation;
+          if (
+            relations.length > 0 &&
+            !relations.includes(relationOf(holder, subject))
+          ) {
+            continue;
+          }
+          const entities = row.trigger_limit_entity_detail_type;
+          if (entities.length > 0 && !entities.includes(LUMINARY_ENTITY)) {
+            continue;
+          }
+          runPassive(holder, passive, event);
+        }
+      }
+    } finally {
+      triggerDepth -= 1;
+    }
+  }
 
   for (const unit of units) {
     if (!unit.base.has(PROPS.currentHp)) {
       unit.base.set(PROPS.currentHp, prop(unit, PROPS.maxHp));
     }
-    for (const skill of unit.input.loadout?.skills ?? []) {
-      for (const id of skill.passiveSkillIds) {
-        const row = tables.passiveSkills.get(id);
-        if (row) startPassive(unit, row, skill);
-        else fail(`PSkill ${id} of skill ${skill.battleSkillId} is missing`);
+  }
+  for (const holder of everyone) {
+    for (const passive of holder.passives) {
+      const trigger = passive.row.trigger_event;
+      if (!SUPPORTED_TRIGGERS.has(trigger)) {
+        report(`passive trigger ${trigger}`);
+      } else if (trigger === TRIGGERS.timer) {
+        queue.push(passive.row.timer, () => runPassive(holder, passive));
       }
     }
-    queue.push(0, () => think(unit));
   }
+  // Start passives fire for their holder alone; their relation limits name
+  // whom their effects reach (as "grants allied Luminaries ...").
+  for (const trigger of START_TRIGGERS) {
+    for (const holder of everyone) {
+      for (const passive of holder.passives) {
+        if (passive.row.trigger_event === trigger) runPassive(holder, passive);
+      }
+    }
+  }
+  for (const unit of units) queue.push(0, () => think(unit));
 
   for (let event = queue.pop(); event; event = queue.pop()) {
     if (event.time > options.durationMs) break;

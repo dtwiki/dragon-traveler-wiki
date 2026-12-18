@@ -10,6 +10,8 @@
  * - `<scope>.P_<id>`: property `<id>` (Prop) of a unit, where the scope names the
  *   unit: `S` the acting unit, `T` the target, `C` a buff's caster, and others;
  * - `<scope>.Buff_<kind>_<id>`: a fact about buff `<id>` on a unit;
+ * - `<scope>.IFF_<other>`: how two units relate (as in `P2.IFF_S==1||P2.IFF_S==2`,
+ *   "P2 is this unit or an ally");
  * - any other name, passed to the context as is.
  */
 
@@ -19,6 +21,7 @@ export type FormulaRef =
   | { kind: 'function'; id: number }
   | { kind: 'prop'; scope: string; id: number }
   | { kind: 'buff'; scope: string; fact: string; id: number }
+  | { kind: 'relation'; scope: string; other: string }
   | { kind: 'name'; name: string };
 
 export interface FormulaContext {
@@ -111,6 +114,8 @@ export function parseRef(name: string): FormulaRef {
     const buff = /^Buff_([A-Z])_(\d+)$/.exec(member);
     if (buff)
       return { kind: 'buff', scope, fact: buff[1], id: Number(buff[2]) };
+    const relation = /^IFF_([A-Za-z]+\d*)$/.exec(member);
+    if (relation) return { kind: 'relation', scope, other: relation[1] };
   }
   return { kind: 'name', name };
 }

@@ -36,8 +36,12 @@ against a training dummy that never acts.
   `action_param_id` by the formula `action_param`, capped in size by
   `action_param_limit`. On current HP (property 1), `other_param` names the shared
   function the value goes through: 1 physical, 2 magic, 3 true damage, 7-9 their
-  Overdrive versions. Type 28 adds to a property; type 5 adds a buff; type 7
-  launches a projectile.
+  Overdrive versions. Type 5 adds a buff, type 6 removes one and type 30 takes
+  `other_param` stacks off one; type 7 launches a projectile. Type 28 raises a
+  property for the HP change being worked out only: just passives that fire
+  before an HP change use it (with Prop 996, "added to the action's result").
+  A skill's `cost_action` runs as it's cast, such as spending Awakening stacks
+  ("consumes 3 stacks of [Awakening]" is type 30 with `other_param` 3).
 - **Damage** is the game's own pipeline in `universal-function.json`. Defense,
   penetration, armor and magic resist ignore, damage bonuses, attributes and
   star power are all formulas there, with `$FUNC$` standing for the skill's raw
@@ -52,11 +56,33 @@ against a training dummy that never acts.
 - **Conditions** (`universal-condition.json`) are referenced by id in lists like
   `150&&118`. Type 2 is a formula over the units, buffs (`Buff_N_<id>` is a
   buff's stacks, `Buff_T_<tag>` counts buffs with a `buff_tag`) and event data
-  (`D1`-`D3`, units `P1`-`P3`). Type 1 is a random chance. Types 3 and 4 are range
-  checks.
+  (`D1`-`D7`, units `P1`-`P3`). Type 1 is a random chance. Types 3 and 4 are
+  range checks. A bare unit name such as `P2==S` compares units, and
+  `P2.IFF_S` is how they relate: 1 the same unit, 2 allies, 4 enemies.
 - **Targets** (`universal-select-target.json`) by `source`: 1 the projectile's
   hit target, 2 the projectile itself, 3 self, 5 the cast target, 8 allies,
   10 enemies.
+- **Passive triggers** (`p-skill.json` `trigger_event`) aren't named in the
+  data. Their meanings come from the skill text of the passives that use them
+  and from the event values their conditions read:
+
+  | Trigger  | When                                                                                                 | Event values                                                                                                                                                                                                                                                                                                                                                                                                                           |
+  | -------- | ---------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+  | 1, 4, 30 | the fight starts ("Starts with 3 Overdrive Points", "At the start of battle")                        | none                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+  | 24       | `timer` ms into the fight ("10s after the battle begins")                                            | none                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+  | 6, 9     | before a unit deals (6) or takes (9) an HP change                                                    | as below, with `D1` the target's HP                                                                                                                                                                                                                                                                                                                                                                                                    |
+  | 7, 8     | after a unit deals an HP change                                                                      | `D1` the change (7: "heals 40% of the damage" is `D1*(-0.4)`) or the target's HP before it (8: damage is `D1-P3.P_1`); `D2` the shared function (4 healing, so `D2!=4` is damage); `D3` flags (2 landed, 4 crit); `D4` the source: 9 a skill, 10 a buff ("DoT damage cannot trigger" is `D4!=10`), 11 a passive, 12 a projectile; `D5` the source's id; `D6` the skill's `skill_type`; `P1` the unit, `P2` the dealer, `P3` the target |
+  | 16, 17   | a skill's cast starts (16, "Whenever casting a skill") or ends (17, "After unleashing an Overdrive") | `D2` the active skill, `D3` its `skill_type` (1 and 4 general attacks, 2 skills, 3 Overdrive)                                                                                                                                                                                                                                                                                                                                          |
+  | 25, 26   | a unit gains (25) or loses (26) a buff                                                               | `D1` the buff, `D2` its `buff_tag` (104 Awakening, 106 Deathrattle), `D4` its `gain_debuff` (3 and 6 debuffs), `D5` why it ended (2 broken, 3 dispelled); `P1` the holder, `P2` the caster                                                                                                                                                                                                                                             |
+
+  `trigger_limit_relation` says whom the event must be about, seen from the
+  passive's holder (1 self, 2 ally, 4 enemy), and
+  `trigger_limit_entity_detail_type` what kind of unit (5 Luminary, 6 Wyrm,
+  8 summon). A passive also has a chance (`probability`), cooldowns (`cd_time`,
+  first `cd_time_begin`, in ms) and a use limit (`exe_num_max`, -1 for none).
+  In a passive's factors, a target selection with `source` 1 picks event unit
+  `P<select_target_point>`.
+
 - **Skill levels.** The game's skill text lists nine levels for each skill, so
   `MAX_SKILL_LEVEL` is 9. Class Level (`post-level.json`) and stars
   (`heroes-star.json`) unlock `[slot, level]` pairs, but how those add up to a
@@ -82,8 +108,17 @@ confirmed or corrected with recordings of real fights.
 - Crit is an expected-value multiplier from the options. The data has crit
   properties but no formula turning them into a chance.
 - Projectiles hit as they are created; travel time isn't modelled.
-- Passives with `trigger_event` 30 run once when the fight starts. Other
-  triggers aren't known yet.
+- Passives run on the triggers above; others (deaths, summons, taking damage,
+  HP thresholds and so on) are listed as not simulated. Start passives fire for
+  their holder whatever their relation limits, which name whom their effects
+  reach. Every unit counts as a Luminary.
+- A passive's crit-only effects follow a rolled crit flag, so they fire about as
+  often as crits land, while damage stays the expected value.
+- A buff that runs out or is spent passes 0 as the reason it ended; the data only
+  shows 2 (broken) and 3 (dispelled).
+- Effects that link two enemies, such as Himiko's Bind, act on the dummy alone:
+  the game's target weighting only prefers other units, so both ends of the link
+  land on it and each hit sets the link off on the dummy itself.
 - A character's stats before gear are their class's Class Level stats plus the
   Peak level bonus, times their aptitude and star multiplier (`StarMag`). The
   game's `AttrFormula` names the attributes behind each stat (base, star

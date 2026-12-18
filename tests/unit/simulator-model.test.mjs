@@ -198,12 +198,14 @@ test('skipped mechanics read as words, most frequent first', () => {
       'passive trigger 25': 9,
       'formula scope R': 3,
       'buff fact Buff_P': 1,
+      'buff removal mode 1': 1,
     }),
     [
       { label: 'Passives that trigger on event 25', count: 9 },
       { label: 'Formula references to R', count: 3 },
       { label: 'Skill effects of type 16', count: 3 },
       { label: 'Buff checks of kind P', count: 1 },
+      { label: 'Buff removals of mode 1', count: 1 },
     ],
   );
 });
