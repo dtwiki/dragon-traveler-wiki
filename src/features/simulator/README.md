@@ -8,16 +8,17 @@ against a training dummy that never acts.
 
 ## Modules
 
-| File                    | Role                                                                                                                                                                |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `tables.ts`             | Types for the battle tables in `data/global/battle/` (exported by the data repository's `dtdata mine battle-data`), loading them and indexing them by id.           |
-| `formula.ts`            | The tables' expression language: parse once, evaluate many times.                                                                                                   |
-| `loadout.ts`            | A character's battle skills at a star, with a level for each skill type.                                                                                            |
-| `engine.ts`             | `simulate()`: a timeline of events in milliseconds.                                                                                                                 |
-| `stat-preset.ts`        | Characters' stats from the stat files in `data/global/` (`class-stats`, `class-peak-levels`, `character-stats`, `star-levels`), and the star names the page offers. |
-| `gear-relic-bonuses.ts` | Gear, set, Gear Resonance and relic bonuses (from `gear`, `gear-sets`, `gear-resonance`, `relic` and `oracle-scrolls`) and how they raise a character's stats.      |
-| `simulator-model.ts`    | What the page feeds the engine (team, stats, dummy) and how it shows results.                                                                                       |
-| `use-battle-tables.ts`  | Loads the battle tables and the stat files for the page.                                                                                                            |
+| File                    | Role                                                                                                                                                                                           |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `tables.ts`             | Types for the battle tables in `data/global/battle/` (exported by the data repository's `dtdata mine battle-data`), loading them and indexing them by id.                                      |
+| `formula.ts`            | The tables' expression language: parse once, evaluate many times.                                                                                                                              |
+| `loadout.ts`            | A character's battle skills at a star, with a level for each skill type.                                                                                                                       |
+| `engine.ts`             | `simulate()`: a timeline of events in milliseconds.                                                                                                                                            |
+| `stat-preset.ts`        | Characters' stats from the stat files in `data/global/` (`class-stats`, `class-peak-levels`, `character-stats`, `star-levels`), and the star names the page offers.                            |
+| `gear-relic-bonuses.ts` | Gear, set, Gear Resonance and relic bonuses (from `gear`, `gear-sets`, `gear-resonance`, `relic` and `oracle-scrolls`) and how they raise a character's stats.                                 |
+| `bonus-systems.ts`      | The other bonus systems: Luminary Codex, skins, Noble Phantasms, subclasses, talent trees, Dragon Crown, Wyrm Star Power, Stellar Power, Golden Alliances, howlkins, Wyrmspells and affection. |
+| `simulator-model.ts`    | What the page feeds the engine (team, stats, dummy) and how it shows results.                                                                                                                  |
+| `use-battle-tables.ts`  | Loads the battle tables and the stat files for the page.                                                                                                                                       |
 
 ## The data, as the engine reads it
 
@@ -88,9 +89,10 @@ confirmed or corrected with recordings of real fights.
   game's `AttrFormula` names the attributes behind each stat (base, star
   multiplier, aptitude, flat and percent bonuses) but combines them in code.
   Gear, relics and the other bonus systems aren't included yet.
-- Gear and relic bonuses add flat stats (`x03` and `x11` attributes, such as
-  103 for Attack) to the stat, then raise it by every percent bonus (`x02` and
-  `x10`) summed: `(stat + flat) * (1 + percent / 100)`. `AttrFormula` lists
+- Bonuses add flat stats (`x03`, `x11` and `x12` attributes, such as 103 for
+  Attack; the game names `x12` "Max Attack" and so on but describes it as the
+  stat itself) to the stat, then raise it by every percent bonus (`x02`, `x05`
+  and `x10`) summed: `(stat + flat) * (1 + percent / 100)`. `AttrFormula` lists
   these attributes, not how they combine. Set bonuses to other attributes
   (crit, block, energy and so on) aren't applied, and neither are effects only
   in a set's description.
@@ -102,6 +104,29 @@ confirmed or corrected with recordings of real fights.
   room holds its nine exclusive relics at one category level and star, worth
   `(base + per_level * (level - 1)) * star multiplier`, with class bonuses only
   for that class.
+- The other bonus systems, each off until set:
+  - Every Luminary in the Luminary Codex gives every Luminary its faction's
+    stats at its step; the page takes how many Luminaries each faction has
+    there, all at one step.
+  - Howlkin passives and Golden Alliances count for every Luminary, all of
+    them at one star or level. Howlkin passives scale by their star's
+    `passive_bonus`; PvP-only passives and those that grow with other progress
+    (`per_progress`) are left out. Every Golden Alliance threshold reached adds
+    its effect. TW-only howlkins and alliances count only when the region does.
+  - Wyrm Star Power, Dragon Crown, Stellar Power and affection rows are running
+    totals, so the row reached is the bonus. Dragon Crown faction tracks count
+    for each of the character's factions; a Stellar Power rank counts with its
+    stat tracks maxed.
+  - Subclasses give their class bonus to the whole class (each subclass at one
+    level); the bonus of the subclass a character takes isn't included.
+    Talent trees give their stat nodes' totals at one level.
+  - A character's own Noble Phantasm gives `(base + growth * (level - 1))`
+    times its star's multiplier, and their skins' bonuses count when chosen.
+  - Each Wyrmspell gives every Luminary its quality and star's Max Attack and
+    Max HP.
+  - Oaths are left out: the data doesn't say whose stats an Oath's advancement
+    raises. Wyrm levels, artifacts and runestones raise Artifact Power
+    (921-924), which scales artifacts rather than Luminary stats.
 - Battle star numbers are `HeroesStar` ids, so the star tiers' levels count up
   from 5 Star (5) to the Rainbow Star (19), and Divinity 1 is 20, the highest
   star with its own skill rows. Divinity levels keep the Rainbow Star's

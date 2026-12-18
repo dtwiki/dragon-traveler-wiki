@@ -9,17 +9,18 @@ export const GEAR_PIECES = 6;
 
 /**
  * The attributes each stat-screen stat reads, from a.db `AttrFormula`: flat
- * bonuses (x03, x11) and percent bonuses (x02, x10). Attack speed is the
- * battle's own percent property 151.
+ * bonuses (x03, x11, and x12, which the game names "Max Attack" and so on but
+ * describes as the stat itself) and percent bonuses (x02, x05, x10). Attack
+ * speed is the battle's own percent property 151.
  */
 const STAT_ATTRS: Record<
   Exclude<keyof SharedStats, 'penetration' | 'attackSpeed'>,
   { flat: number[]; percent: number[] }
 > = {
-  attack: { flat: [103, 111], percent: [102, 110] },
-  hp: { flat: [303, 311], percent: [302, 310] },
-  armor: { flat: [403, 411], percent: [402, 410] },
-  magicResist: { flat: [503, 511], percent: [502, 510] },
+  attack: { flat: [103, 111, 112], percent: [102, 105, 110] },
+  hp: { flat: [303, 311, 312], percent: [302, 305, 310] },
+  armor: { flat: [403, 411, 412], percent: [402, 405, 410] },
+  magicResist: { flat: [503, 511, 512], percent: [502, 505, 510] },
 };
 const PENETRATION_FLAT = 461;
 const ATTACK_SPEED = 151;
