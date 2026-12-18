@@ -3,9 +3,22 @@ import DataFetchError from '@/components/ui/DataFetchError';
 import { StaticSurface } from '@/components/ui/Surface';
 import { PAGE_WIDTH } from '@/constants/ui';
 import { useCharacters } from '@/features/characters/hooks/use-characters-data';
+import SimulatorBonusSettings, {
+  type RelicChoice,
+} from '@/features/simulator/components/SimulatorBonusSettings';
 import SimulatorCharacterSelect from '@/features/simulator/components/SimulatorCharacterSelect';
 import SimulatorResults from '@/features/simulator/components/SimulatorResults';
 import { simulate, type SimulationResult } from '@/features/simulator/engine';
+import {
+  applyBonuses,
+  bonusTotals,
+  GEAR_PIECES,
+  gearQualities,
+  relicProgression,
+  setPieces,
+  setsAtQuality,
+  type GearSettings,
+} from '@/features/simulator/gear-relic-bonuses';
 import { MAX_SKILL_LEVEL } from '@/features/simulator/loadout';
 import {
   DEFAULT_DUMMY_STATS,
@@ -28,6 +41,13 @@ import {
   type LevelSettings,
 } from '@/features/simulator/stat-preset';
 import { useBattleTables } from '@/features/simulator/use-battle-tables';
+import {
+  useGear,
+  useGearResonance,
+  useGearSets,
+  useOracleScrolls,
+  useRelics,
+} from '@/features/wiki/hooks/use-wiki-data';
 import { useGradientAccent } from '@/hooks';
 import { useRegionFiltered } from '@/hooks/use-region-filter';
 import { parseNumberInput } from '@/utils';
@@ -36,6 +56,7 @@ import {
   Button,
   Container,
   Group,
+  MultiSelect,
   NumberInput,
   SegmentedControl,
   Select,
@@ -56,7 +77,11 @@ import {
 interface Slot {
   slug: string | null;
   star: number | null;
+  /** Gear set slugs the character wears. */
+  sets: string[];
 }
+
+const EMPTY_SLOT: Slot = { slug: null, star: null, sets: [] };
 
 type StatsMode = 'preset' | 'shared';
 
@@ -71,6 +96,7 @@ const STAT_FIELDS: [keyof SharedStats, string][] = [
   ['armor', 'Armor'],
   ['magicResist', 'Magic Resist'],
   ['penetration', 'Penetration'],
+  ['attackSpeed', 'Attack speed (%)'],
 ];
 
 const DUMMY_FIELDS: [keyof DummyStats, string][] = [
@@ -97,11 +123,27 @@ export default function SimulatorPage() {
   const regionCharacters = useRegionFiltered(allCharacters);
 
   const [slots, setSlots] = useState<Slot[]>(() =>
-    Array.from({ length: TEAM_SIZE }, () => ({ slug: null, star: null })),
+    Array.from({ length: TEAM_SIZE }, () => EMPTY_SLOT),
   );
   const [statsMode, setStatsMode] = useState<StatsMode>('preset');
   const [stats, setStats] = useState<SharedStats>(DEFAULT_SHARED_STATS);
   const [levelChoice, setLevelChoice] = useState<LevelSettings | null>(null);
+  const [gearChoice, setGearChoice] = useState<GearSettings | null>(null);
+  const [relicChoice, setRelicChoice] = useState<RelicChoice | null>(null);
+  const gearData = useGear();
+  const setData = useGearSets();
+  const resonanceData = useGearResonance();
+  const relicData = useRelics();
+  const scrollData = useOracleScrolls();
+  const scrolls = useRegionFiltered(scrollData.data);
+  const bonusSources = [
+    gearData,
+    setData,
+    resonanceData,
+    relicData,
+    scrollData,
+  ];
+  const bonusError = bonusSources.find((source) => source.error)?.error;
   const [dummy, setDummy] = useState<DummyStats>(DEFAULT_DUMMY_STATS);
   const [skillLevel, setSkillLevel] = useState(MAX_SKILL_LEVEL);
   const [durationSeconds, setDurationSeconds] = useState(
@@ -135,10 +177,73 @@ export default function SimulatorPage() {
       : top;
   };
 
-  const slotStats = (slug: string, star: number): SharedStats =>
-    statsMode === 'preset' && statTables && levelSettings
-      ? presetStats(statTables, slug, star, levelSettings)
-      : stats;
+  const slotStats = (slot: Slot, star: number): SharedStats => {
+    if (!slot.slug || statsMode !== 'preset' || !statTables || !levelSettings) {
+      return stats;
+    }
+    return applyBonuses(
+      presetStats(statTables, slot.slug, star, levelSettings),
+      slotBonuses(slot.slug, slot.sets),
+    );
+  };
+
+  const qualities = useMemo(
+    () => gearQualities(gearData.data),
+    [gearData.data],
+  );
+  const maxResonanceLevel = Math.max(
+    0,
+    ...resonanceData.data.map((level) => level.level),
+  );
+  const { maxCategoryLevel, starLevels } = relicProgression(scrolls);
+  const gear: GearSettings = gearChoice ?? {
+    quality: qualities[0] ?? null,
+    resonanceLevel: maxResonanceLevel,
+    extraAttackPercent: 0,
+    extraHpPercent: 0,
+  };
+  const relic: RelicChoice = relicChoice ?? {
+    scrolls: scrolls.map((scroll) => scroll.slug),
+    categoryLevel: maxCategoryLevel,
+    star: 0,
+  };
+  const setsBySlug = useMemo(
+    () => new Map(setData.data.map((set) => [set.slug, set])),
+    [setData.data],
+  );
+  const wearableSets = useMemo(
+    () =>
+      gear.quality
+        ? setsAtQuality(gearData.data, setData.data, gear.quality)
+        : [],
+    [gearData.data, setData.data, gear.quality],
+  );
+  const chosenSets = (slugs: readonly string[]) =>
+    slugs.flatMap((slug) => {
+      const set = setsBySlug.get(slug);
+      return set && wearableSets.includes(set) ? [set] : [];
+    });
+
+  const slotBonuses = (slug: string, sets: readonly string[]) => {
+    const character = statTables?.characters.get(slug);
+    if (!character) throw new Error(`No stat data for ${slug}`);
+    return bonusTotals(
+      {
+        gear: gearData.data,
+        sets: setData.data,
+        resonance: resonanceData.data,
+        relics: relicData.data,
+      },
+      gear,
+      {
+        scrolls: relic.scrolls,
+        categoryLevel: relic.categoryLevel,
+        starMultiplier: starLevels[relic.star]?.stat_multiplier ?? 1,
+      },
+      chosenSets(sets),
+      character.class,
+    );
+  };
 
   const setLevel = (change: Partial<LevelSettings>) => {
     if (!levelSettings) return;
@@ -171,7 +276,7 @@ export default function SimulatorPage() {
       const team = slots.flatMap((slot) => {
         const star = slotStar(slot);
         if (!slot.slug || star == null) return [];
-        return [{ slug: slot.slug, star, stats: slotStats(slot.slug, star) }];
+        return [{ slug: slot.slug, star, stats: slotStats(slot, star) }];
       });
       setResult(
         simulate(
@@ -193,7 +298,10 @@ export default function SimulatorPage() {
     }
   };
 
-  const loading = battle.loading || charactersLoading;
+  const loading =
+    battle.loading ||
+    charactersLoading ||
+    bonusSources.some((source) => source.loading);
 
   return (
     <Container size={PAGE_WIDTH.WIDE} py={{ base: 'lg', sm: 'xl' }}>
@@ -208,14 +316,21 @@ export default function SimulatorPage() {
         >
           The simulator runs the game&apos;s own skill data: a team of up to
           five fights a training dummy that never fights back. Stats come from
-          each character&apos;s Class Level, aptitude and star, without gear or
-          other bonuses; or give everyone the same stats to compare skill kits
-          rather than builds. Some mechanics aren&apos;t simulated yet, and
-          those are listed after each run. Crit, team energy and several other
-          rules are still being checked against real fights, so treat the
-          numbers as estimates.
+          each character&apos;s Class Level, aptitude, star, gear and relics,
+          without other bonus systems yet; or give everyone the same stats to
+          compare skill kits rather than builds. Some mechanics aren&apos;t
+          simulated yet, and those are listed after each run. Crit, team energy
+          and several other rules are still being checked against real fights,
+          so treat the numbers as estimates.
         </Alert>
 
+        {bonusError && (
+          <DataFetchError
+            title="Could not load the gear and relic data"
+            message={bonusError.message}
+            onRetry={() => bonusSources.forEach((source) => source.retry())}
+          />
+        )}
         {battle.error && (
           <DataFetchError
             title="Could not load the battle data"
@@ -252,13 +367,15 @@ export default function SimulatorPage() {
                   let preview: string | null = null;
                   if (slot.slug && star != null && statsMode === 'preset') {
                     try {
-                      const own = slotStats(slot.slug, star);
+                      const own = slotStats(slot, star);
                       preview = `Attack ${formatStat(own.attack)} · HP ${formatStat(own.hp)}`;
                     } catch (error) {
                       preview =
                         error instanceof Error ? error.message : String(error);
                     }
                   }
+                  const worn = chosenSets(slot.sets);
+                  const piecesUsed = setPieces(worn);
                   return (
                     <Stack key={index} gap="xs">
                       <SimulatorCharacterSelect
@@ -267,7 +384,7 @@ export default function SimulatorPage() {
                         taken={taken}
                         value={slot.slug}
                         onChange={(slug) =>
-                          setSlot(index, { slug, star: null })
+                          setSlot(index, { ...EMPTY_SLOT, slug })
                         }
                       />
                       <Select
@@ -286,6 +403,23 @@ export default function SimulatorPage() {
                           })
                         }
                       />
+                      {statsMode === 'preset' && gear.quality && (
+                        <MultiSelect
+                          label="Gear sets"
+                          placeholder={slot.slug ? 'No set bonus' : undefined}
+                          disabled={!slot.slug}
+                          data={wearableSets.map((set) => ({
+                            value: set.slug,
+                            label: `${set.name} (${set.set_bonus?.quantity ?? 0})`,
+                            disabled:
+                              !worn.includes(set) &&
+                              piecesUsed + (set.set_bonus?.quantity ?? 0) >
+                                GEAR_PIECES,
+                          }))}
+                          value={worn.map((set) => set.slug)}
+                          onChange={(sets) => setSlot(index, { ...slot, sets })}
+                        />
+                      )}
                       {preview && (
                         <Text size="xs" c="dimmed">
                           {preview}
@@ -321,9 +455,9 @@ export default function SimulatorPage() {
                 <Text size="sm" c="dimmed">
                   Every class at this Class Level. Each character&apos;s stats
                   are their class&apos;s stats times their aptitude and star
-                  multiplier, without gear, relics or other bonuses. How the
-                  game combines these isn&apos;t confirmed yet, so treat them as
-                  approximate.
+                  multiplier, plus the gear and relic bonuses below. Other bonus
+                  systems aren&apos;t included yet, and how the game combines
+                  these isn&apos;t confirmed, so treat them as approximate.
                 </Text>
                 <SimpleGrid cols={{ base: 2, sm: 3, lg: 5 }} spacing="md">
                   <Select
@@ -380,6 +514,21 @@ export default function SimulatorPage() {
                     }
                   />
                 </SimpleGrid>
+                <SimulatorBonusSettings
+                  qualities={qualities}
+                  maxResonanceLevel={maxResonanceLevel}
+                  gear={gear}
+                  onGearChange={(change) =>
+                    setGearChoice({ ...gear, ...change })
+                  }
+                  scrolls={scrolls}
+                  maxCategoryLevel={maxCategoryLevel}
+                  starLevels={starLevels}
+                  relic={relic}
+                  onRelicChange={(change) =>
+                    setRelicChoice({ ...relic, ...change })
+                  }
+                />
               </>
             ) : (
               <>

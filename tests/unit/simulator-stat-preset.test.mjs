@@ -163,6 +163,7 @@ test('preset stats scale class and Peak stats by aptitude and star', async () =>
       armor: 55 * 0.5 * 1.08,
       magicResist: 44 * 1 * 1.08,
       penetration: 0,
+      attackSpeed: 0,
     },
     'Peak levels are ignored below the last Class Level',
   );
@@ -178,6 +179,7 @@ test('preset stats scale class and Peak stats by aptitude and star', async () =>
       armor: (100 + 10) * 0.5 * 2.12,
       magicResist: (80 + 10) * 2.12,
       penetration: 10 * 2 * 2.12,
+      attackSpeed: 0,
     },
   );
   assert.throws(

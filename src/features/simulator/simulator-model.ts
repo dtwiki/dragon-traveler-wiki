@@ -12,6 +12,8 @@ export interface SharedStats {
   armor: number;
   magicResist: number;
   penetration: number;
+  /** Attack speed bonus in percent. */
+  attackSpeed: number;
 }
 
 export interface DummyStats {
@@ -32,6 +34,7 @@ export const DEFAULT_SHARED_STATS: SharedStats = {
   armor: 0,
   magicResist: 0,
   penetration: 0,
+  attackSpeed: 0,
 };
 
 export const DEFAULT_DUMMY_STATS: DummyStats = {
@@ -54,6 +57,7 @@ export function sharedStatProps(stats: SharedStats): Record<number, number> {
     [PROPS.mainArmor]: stats.armor,
     [PROPS.mainMagicResist]: stats.magicResist,
     [PROPS.mainPenetration]: stats.penetration,
+    [PROPS.attackSpeedPercent]: stats.attackSpeed,
     [PROPS.defenseGrowth]: DEFENSE_GROWTH,
   };
 }
