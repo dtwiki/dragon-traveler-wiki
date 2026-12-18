@@ -1,6 +1,6 @@
 /**
- * A battle simulator that runs the game's skill data: a team of characters
- * against a training dummy that never acts. Rules come from the battle tables
+ * A battle simulator that runs the game's skill data: a team of characters,
+ * with the units they summon, against a training dummy that never acts. Rules come from the battle tables
  * and from observing fights; where the data does not say how something works,
  * the engine follows the assumptions listed in this folder's README, and anything
  * it cannot run yet is counted in `SimulationResult.unsupported` rather than
@@ -13,13 +13,18 @@ import {
   type FormulaContext,
   type FormulaRef,
 } from './formula.ts';
-import type { CharacterLoadout, SkillLoadout } from './loadout.ts';
+import {
+  battleSkillLoadout,
+  type CharacterLoadout,
+  type SkillLoadout,
+} from './loadout.ts';
 import type {
   ActionRow,
   ActiveSkillRow,
   BattleTables,
   BuffRow,
   FilterRow,
+  MinionRow,
   PassiveSkillFactorRow,
   PassiveSkillRow,
   SelectTargetRow,
@@ -30,6 +35,7 @@ export const PROPS = {
   currentHp: 1,
   maxHp: 2,
   defenseGrowth: 28,
+  unitType: 34,
   attack: 61,
   armor: 62,
   magicResist: 63,
@@ -69,6 +75,8 @@ const CRIT_FUNCTIONS = new Set([1, 2, 7, 8]);
  */
 const TRIGGERS = {
   setup: 1,
+  /** A unit is defeated (`P1`). */
+  defeated: 3,
   enter: 4,
   beforeDealing: 6,
   afterChange: 7,
@@ -80,6 +88,10 @@ const TRIGGERS = {
   buffGained: 25,
   buffEnded: 26,
   battleStart: 30,
+  /** A summon (`P1`) appears, summoned by `P2`. */
+  summoned: 33,
+  /** A unit (`P1`) leaves the fight, as "after a Mummy is defeated". */
+  left: 34,
 } as const;
 /** Triggers that fire once as the fight starts, in this order. */
 const START_TRIGGERS = [TRIGGERS.setup, TRIGGERS.enter, TRIGGERS.battleStart];
@@ -87,10 +99,16 @@ const SUPPORTED_TRIGGERS = new Set<number>(Object.values(TRIGGERS));
 
 /** `trigger_limit_relation` values: who an event is about, seen from the holder. */
 const RELATIONS = { self: 1, ally: 2, enemy: 4 } as const;
-/** `trigger_limit_entity_detail_type` of a Luminary, which every unit here is. */
-const LUMINARY_ENTITY = 5;
-/** A target filter's `type_id` of a Luminary (the unit kinds of Prop 34). */
-const LUMINARY_TYPE = 1;
+/** Kinds of unit (Prop 34), which target filters' `type_id` name too. */
+const UNIT_TYPES = { luminary: 1, summon: 4 } as const;
+type UnitType = (typeof UNIT_TYPES)[keyof typeof UNIT_TYPES];
+/** A passive's `trigger_limit_entity_detail_type` value for each kind of unit. */
+const ENTITY_DETAILS: Record<UnitType, number> = {
+  [UNIT_TYPES.luminary]: 5,
+  [UNIT_TYPES.summon]: 8,
+};
+/** `Minion.replace_type`: past its limit, a new summon replaces the oldest. */
+const REPLACE_OLDEST = 2;
 
 /** What produced an HP change (event value D4); its id is D5. */
 const SOURCE_KINDS = {
@@ -119,6 +137,9 @@ const ACTION_TYPES = {
    * that fire before one (triggers 6 and 9) use it.
    */
   hitProp: 28,
+  summon: 9,
+  /** Defeats the target, as "executes foes" or a summon that self-destructs. */
+  defeat: 35,
   /** Takes `other_param` stacks off a buff, as skills spending Awakening do. */
   removeStacks: 30,
 } as const;
@@ -210,11 +231,23 @@ interface PassiveState {
   uses: number;
 }
 
+interface Summon {
+  summoner: Unit;
+  /** The summoner's skill that summoned it, which its damage is counted under. */
+  skill: SkillLoadout;
+  minion: MinionRow;
+}
+
 interface Unit {
   /** A number naming the unit in formulas, as in `P2==S`. */
   key: number;
   input: UnitInput;
   side: 'team' | 'enemy';
+  type: UnitType;
+  /** Attacks per second before buffs. */
+  attackSpeed: number;
+  alive: boolean;
+  summon?: Summon;
   base: Map<number, number>;
   buffs: BuffInstance[];
   actives: ActiveState[];
@@ -364,14 +397,26 @@ export function simulate(
   };
 
   let nextKey = 1;
-  const makeUnit = (input: UnitInput, side: Unit['side']): Unit => {
+  const makeUnit = (
+    input: UnitInput,
+    side: Unit['side'],
+    skills: readonly SkillLoadout[] = input.loadout?.skills ?? [],
+    type: UnitType = UNIT_TYPES.luminary,
+    attackSpeed = input.loadout?.hero.AtkSpd ?? 1,
+  ): Unit => {
     const unit: Unit = {
       key: nextKey++,
       input,
       side,
-      base: new Map(
-        Object.entries(input.stats).map(([id, v]) => [Number(id), v]),
-      ),
+      type,
+      attackSpeed,
+      alive: true,
+      base: new Map([
+        [PROPS.unitType, type],
+        ...Object.entries(input.stats).map(
+          ([id, v]) => [Number(id), v] as [number, number],
+        ),
+      ]),
       buffs: [],
       actives: [],
       generalAttacks: [],
@@ -379,7 +424,7 @@ export function simulate(
       nextGeneral: 0,
       result: { id: input.id, damage: 0, damageBySkill: {}, castsBySkill: {} },
     };
-    for (const skill of input.loadout?.skills ?? []) {
+    for (const skill of skills) {
       for (const id of skill.activeSkillIds) {
         const row = tables.activeSkills.get(id);
         if (!row) {
@@ -389,7 +434,7 @@ export function simulate(
         const state = {
           row,
           skill,
-          readyAt: atLevel(row.cd_begin, skill.level),
+          readyAt: now + atLevel(row.cd_begin, skill.level),
         };
         if (row.skill_type === GENERAL_ATTACK_SKILL_TYPE)
           unit.generalAttacks.push(state);
@@ -404,7 +449,7 @@ export function simulate(
         unit.passives.push({
           row,
           skill,
-          readyAt: atLevel(row.cd_time_begin, skill.level),
+          readyAt: now + atLevel(row.cd_time_begin, skill.level),
           uses: 0,
         });
       }
@@ -414,6 +459,7 @@ export function simulate(
 
   const units = team.map((input) => makeUnit(input, 'team'));
   const enemy = makeUnit(dummy, 'enemy');
+  /** Every unit in the fight, summons included, in the order they arrived. */
   const everyone = [...units, enemy];
   /** Stats raised for the HP change being worked out, while there is one. */
   let hitMods: HitMod[] | undefined;
@@ -591,7 +637,7 @@ export function simulate(
     if (sides.length > 0 && !sides.includes(relationOf(scope.actor, candidate)))
       return false;
     const kinds = listOf(filter.type_id);
-    if (kinds.length > 0 && !kinds.includes(LUMINARY_TYPE)) return false;
+    if (kinds.length > 0 && !kinds.includes(candidate.type)) return false;
     if (filter.prop_func.trim() === '') return true;
     const reported = reportCount;
     const passes =
@@ -628,8 +674,8 @@ export function simulate(
       return [];
     }
     const side = scope.actor.side;
-    const allies = side === 'team' ? units : [enemy];
-    const enemies = side === 'team' ? [enemy] : units;
+    const allies = everyone.filter((unit) => unit.side === side);
+    const enemies = everyone.filter((unit) => unit.side !== side);
     switch (row.source) {
       case TARGET_SOURCES.hitTarget:
       case TARGET_SOURCES.castTarget:
@@ -652,8 +698,14 @@ export function simulate(
   const owner = (scope: Scope): Unit => scope.caster ?? scope.actor;
 
   const recordDamage = (scope: Scope, amount: number) => {
-    const result = owner(scope).result;
-    const skillId = scope.skill.battleSkillId;
+    let dealer = owner(scope);
+    let skillId = scope.skill.battleSkillId;
+    // A summon's damage counts for its summoner, under the skill that summoned it.
+    while (dealer.summon) {
+      skillId = dealer.summon.skill.battleSkillId;
+      dealer = dealer.summon.summoner;
+    }
+    const result = dealer.result;
     result.damage += amount;
     result.damageBySkill[skillId] =
       (result.damageBySkill[skillId] ?? 0) + amount;
@@ -782,10 +834,10 @@ export function simulate(
     endBuff(target, instance);
   };
 
-  const addBuff = (action: ActionRow, scope: Scope) => {
-    const buff = tables.buffs.get(action.action_param_id);
+  const addBuff = (buffId: number, scope: Scope) => {
+    const buff = tables.buffs.get(buffId);
     if (!buff) {
-      fail(`Buff ${action.action_param_id} is missing`);
+      fail(`Buff ${buffId} is missing`);
       return;
     }
     const { target } = scope;
@@ -933,7 +985,15 @@ export function simulate(
         });
         return;
       case ACTION_TYPES.addBuff:
-        addBuff(action, scope);
+        addBuff(action.action_param_id, scope);
+        return;
+      case ACTION_TYPES.summon:
+        summon(action, scope);
+        return;
+      case ACTION_TYPES.defeat:
+        // Only summons leave the fight here: the dummy and the team stay.
+        if (scope.target.summon) leave(scope.target);
+        else report('defeating a Luminary');
         return;
       case ACTION_TYPES.removeBuff:
         if (action.other_param !== 0) {
@@ -956,8 +1016,7 @@ export function simulate(
   };
 
   const attackSpeed = (unit: Unit): number =>
-    (unit.input.loadout?.hero.AtkSpd ?? 1) *
-    (1 + prop(unit, PROPS.attackSpeedPercent) / 100);
+    unit.attackSpeed * (1 + prop(unit, PROPS.attackSpeedPercent) / 100);
 
   const currentEnergy = (): number => {
     if (!options.energy) return Number.POSITIVE_INFINITY;
@@ -1020,6 +1079,7 @@ export function simulate(
             (offset + factor.delay_time + run * factor.loop_circle_time) *
               scale;
           queue.push(at, () => {
+            if (!unit.alive) return;
             for (const target of selectTargets(
               factor.select_target,
               itemScope,
@@ -1033,7 +1093,9 @@ export function simulate(
       offset += item.duration;
     }
     const busy = Math.max(1, offset * scale);
-    queue.push(now + busy, () => emit(TRIGGERS.castEnd, unit, castEvent));
+    queue.push(now + busy, () => {
+      if (unit.alive) emit(TRIGGERS.castEnd, unit, castEvent);
+    });
     return busy;
   };
 
@@ -1050,7 +1112,7 @@ export function simulate(
     });
 
   const think = (unit: Unit) => {
-    if (now >= options.durationMs) return;
+    if (now >= options.durationMs || !unit.alive) return;
     const ready = unit.actives
       .filter(
         (state) =>
@@ -1140,7 +1202,9 @@ export function simulate(
     }
     triggerDepth += 1;
     try {
-      for (const holder of everyone) {
+      // A copy: passives can summon units or end them.
+      for (const holder of [...everyone]) {
+        if (!holder.alive) continue;
         for (const passive of holder.passives) {
           const { row } = passive;
           if (row.trigger_event !== trigger) continue;
@@ -1152,7 +1216,10 @@ export function simulate(
             continue;
           }
           const entities = row.trigger_limit_entity_detail_type;
-          if (entities.length > 0 && !entities.includes(LUMINARY_ENTITY)) {
+          if (
+            entities.length > 0 &&
+            !entities.includes(ENTITY_DETAILS[subject.type])
+          ) {
             continue;
           }
           runPassive(holder, passive, event);
@@ -1163,21 +1230,121 @@ export function simulate(
     }
   }
 
-  for (const unit of units) {
-    if (!unit.base.has(PROPS.currentHp)) {
-      unit.base.set(PROPS.currentHp, prop(unit, PROPS.maxHp));
-    }
-  }
-  for (const holder of everyone) {
+  /** Report a unit's passives the engine can't run, and start its timers. */
+  const preparePassives = (holder: Unit) => {
     for (const passive of holder.passives) {
       const trigger = passive.row.trigger_event;
       if (!SUPPORTED_TRIGGERS.has(trigger)) {
         report(`passive trigger ${trigger}`);
       } else if (trigger === TRIGGERS.timer) {
-        queue.push(passive.row.timer, () => runPassive(holder, passive));
+        queue.push(now + passive.row.timer, () => {
+          if (holder.alive) runPassive(holder, passive);
+        });
       }
     }
+  };
+
+  /**
+   * A summon leaves the fight when it is defeated, its time runs out or a
+   * newer one replaces it. Each counts as being defeated, so effects such as
+   * "after a Mummy is defeated" fire; who defeated it (`P2`) is left out.
+   */
+  const leave = (unit: Unit) => {
+    if (!unit.alive) return;
+    const event: EventData = { params: [], units: [unit] };
+    emit(TRIGGERS.defeated, unit, event);
+    emit(TRIGGERS.left, unit, event);
+    unit.alive = false;
+    unit.buffs = [];
+    everyone.splice(everyone.indexOf(unit), 1);
+  };
+
+  function summon(action: ActionRow, scope: Scope) {
+    const minion = tables.minions.get(action.action_param_id);
+    if (!minion) {
+      fail(`Summon ${action.action_param_id} is missing`);
+      return;
+    }
+    const summoner = owner(scope);
+    const { level } = scope.skill;
+    const present = everyone.filter(
+      (unit) =>
+        unit.summon?.summoner === summoner && unit.summon.minion === minion,
+    );
+    if (minion.limit_num > 0 && present.length >= minion.limit_num) {
+      if (minion.replace_type !== REPLACE_OLDEST) return;
+      leave(present[0]);
+    }
+    const skills: SkillLoadout[] = [];
+    for (const id of minion.skills) {
+      const row = tables.battleSkills.get(id);
+      if (!row) {
+        fail(`Skill ${id} of summon ${minion.id} is missing`);
+        continue;
+      }
+      skills.push(battleSkillLoadout(row, level));
+    }
+    const unit = makeUnit(
+      { id: `${summoner.input.id} summon ${minion.id}`, stats: {} },
+      summoner.side,
+      skills,
+      UNIT_TYPES.summon,
+      minion.AtkSpd,
+    );
+    unit.summon = { summoner, skill: scope.skill, minion };
+    // Summon texts agree that a summon gets 100% of its summoner's stats but
+    // the ones listed, which get their share of the summoner's current value
+    // ("inherits 80% of Attack, 20% of HP, and 100% of other stats").
+    for (const [id, value] of summoner.base) {
+      if (id !== PROPS.currentHp && id !== PROPS.unitType)
+        unit.base.set(id, value);
+    }
+    for (const attrId of minion.inherit_props) {
+      const attr = tables.minionAttrs.get(attrId);
+      if (!attr) {
+        fail(`Summon stat share ${attrId} is missing`);
+        continue;
+      }
+      unit.base.set(
+        attr.prop,
+        rawProp(summoner, attr.prop) *
+          atLevel(attr.inherit_prop_percents, level),
+      );
+    }
+    for (const [id, value] of minion.attr) {
+      unit.base.set(id, (unit.base.get(id) ?? 0) + value);
+    }
+    unit.base.set(PROPS.currentHp, prop(unit, PROPS.maxHp));
+    everyone.push(unit);
+    minion.buff_ids.forEach((buffId, index) => {
+      const buffScope: Scope = {
+        actor: unit,
+        target: unit,
+        skill: { ...scope.skill, level: minion.buff_levels[index] ?? 1 },
+      };
+      const stacks = Math.max(1, minion.buff_overlays[index] ?? 1);
+      for (let stack = 0; stack < stacks; stack += 1) {
+        addBuff(buffId, buffScope);
+      }
+    });
+    preparePassives(unit);
+    for (const trigger of START_TRIGGERS) {
+      for (const passive of unit.passives) {
+        if (passive.row.trigger_event === trigger) runPassive(unit, passive);
+      }
+    }
+    emit(TRIGGERS.summoned, unit, { params: [], units: [unit, summoner] });
+    const life = atLevel(minion.live_duration, level);
+    if (life > 0) queue.push(now + life, () => leave(unit));
+    queue.push(now + Math.max(0, minion.birth_duration), () => think(unit));
   }
+
+  for (const unit of units) {
+    if (!unit.base.has(PROPS.currentHp)) {
+      unit.base.set(PROPS.currentHp, prop(unit, PROPS.maxHp));
+    }
+  }
+  for (const holder of everyone) preparePassives(holder);
   // Start passives fire for their holder alone; their relation limits name
   // whom their effects reach (as "grants allied Luminaries ...").
   for (const trigger of START_TRIGGERS) {
