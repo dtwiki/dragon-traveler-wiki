@@ -609,7 +609,7 @@ test('casts, buffs and timers trigger passives', () => {
         exe_num_max: 1,
         pskill_factor: [73],
       }),
-      passive(68, { trigger_event: 11 }),
+      passive(68, { trigger_event: 27 }),
     ],
     [
       passiveFactor(70, [41]),
@@ -650,7 +650,7 @@ test('casts, buffs and timers trigger passives', () => {
   // The buff gained at 500 runs out at 1300, before it is gained again.
   assert.deepEqual(count(11), [1300, 2300]);
   assert.deepEqual(count(13), [1000]);
-  assert.deepEqual(result.unsupported, { 'passive trigger 11': 1 });
+  assert.deepEqual(result.unsupported, { 'passive trigger 27': 1 });
 });
 
 test('casting pays its cost actions, spending or removing buffs', () => {
@@ -1009,4 +1009,53 @@ test('a defeat action ends a summon and is reported against the dummy', () => {
     [2500, 500],
   ]);
   assert.deepEqual(result.unsupported, { 'defeating a Luminary': 3 });
+});
+
+test('units hear of HP changes they take, and their HP ratio follows', () => {
+  // At the start the hero hits itself for 6000 of its 10000 HP.
+  const raw = withPassives(
+    baseTables(),
+    [passive(70, { pskill_factor: [70] })],
+    [{ ...passiveFactor(70, [80]), select_target: 3 }],
+    [hitAction(80, '6000')],
+  );
+  raw.selectTargets.push({ id: 51, source: 10, select_num: 1 });
+  const result = runWithHits(raw, [
+    hitOn(62, 10, 10, { trigger_limit_relation: [1] }, 'D1<0'),
+    hitOn(61, 11, 11, { trigger_limit_relation: [1] }, 'P1.P_3<=0.5&&P3==S'),
+    // The dummy takes the hero's attacks; it stays at full HP.
+    hitOn(63, 11, 7, { trigger_limit_relation: [4] }, 'P3==S&&D4==9'),
+    hitOn(64, 11, 1000, { trigger_limit_relation: [4] }, 'P1.P_3<1'),
+  ]);
+  assert.deepEqual(damages(result), [
+    [0, 10],
+    [0, 11],
+    [500, 500],
+    [500, 7],
+    [1500, 500],
+    [1500, 7],
+    [2500, 500],
+    [2500, 7],
+  ]);
+  assert.deepEqual(result.unsupported, {});
+  assert.deepEqual(result.errors, []);
+});
+
+test('HP stops at 0, and a Luminary falling there is reported', () => {
+  // The hero hits itself for twice its Max HP, then attacks for more the more
+  // HP it has (`1+S.P_3`): at 0 HP, not -100%, its hits stay at 50% of Attack.
+  const raw = withPassives(
+    baseTables(),
+    [passive(70, { pskill_factor: [70] })],
+    [{ ...passiveFactor(70, [80]), select_target: 3 }],
+    [hitAction(80, '20000')],
+  );
+  raw.actions[0].action_param = 'S.P_61*0.5*(1+S.P_3)';
+  const result = run(raw);
+  assert.deepEqual(damages(result), [
+    [500, 500],
+    [1500, 500],
+    [2500, 500],
+  ]);
+  assert.deepEqual(result.unsupported, { 'defeating a Luminary': 1 });
 });
