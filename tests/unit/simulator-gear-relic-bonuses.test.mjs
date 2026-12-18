@@ -229,3 +229,26 @@ test('a character gets gear, sets, resonance, relics and extras together', () =>
   assert.equal(noGear.get(103) ?? 0, 0);
   assert.equal(noGear.get(102) ?? 0, 0, 'sets need gear to be worn');
 });
+
+test('x12 bonuses add like flat stats and x05 bonuses like percents', () => {
+  const base = {
+    attack: 1000,
+    hp: 10000,
+    armor: 100,
+    magicResist: 50,
+    penetration: 0,
+    attackSpeed: 0,
+  };
+  const result = applyBonuses(
+    base,
+    new Map([
+      [112, 320],
+      [105, 20],
+      [412, 10],
+      [505, 50],
+    ]),
+  );
+  assert.equal(result.attack, (1000 + 320) * 1.2);
+  assert.equal(result.armor, 100 + 10);
+  assert.equal(result.magicResist, 50 * 1.5);
+});

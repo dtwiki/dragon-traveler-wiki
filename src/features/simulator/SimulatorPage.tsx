@@ -2,16 +2,24 @@ import ListPageHeader from '@/components/layout/ListPageHeader';
 import DataFetchError from '@/components/ui/DataFetchError';
 import { StaticSurface } from '@/components/ui/Surface';
 import { PAGE_WIDTH } from '@/constants/ui';
+import { RegionContext } from '@/contexts/region';
 import { useCharacters } from '@/features/characters/hooks/use-characters-data';
 import SimulatorBonusSettings, {
   type RelicChoice,
 } from '@/features/simulator/components/SimulatorBonusSettings';
 import SimulatorCharacterSelect from '@/features/simulator/components/SimulatorCharacterSelect';
+import SimulatorSystemSettings from '@/features/simulator/components/SimulatorSystemSettings';
+import {
+  DEFAULT_SYSTEM_SETTINGS,
+  systemBonuses,
+  type SystemSettings,
+} from '@/features/simulator/bonus-systems';
 import SimulatorResults from '@/features/simulator/components/SimulatorResults';
 import { simulate, type SimulationResult } from '@/features/simulator/engine';
 import {
   applyBonuses,
   bonusTotals,
+  mergeAttrs,
   GEAR_PIECES,
   gearQualities,
   relicProgression,
@@ -66,7 +74,7 @@ import {
   Text,
   Title,
 } from '@mantine/core';
-import { useMemo, useState } from 'react';
+import { useContext, useMemo, useState } from 'react';
 import {
   IoFlaskOutline,
   IoPeople,
@@ -154,7 +162,11 @@ export default function SimulatorPage() {
   const [result, setResult] = useState<SimulationResult | null>(null);
   const [runError, setRunError] = useState<string | null>(null);
 
-  const { tables, stats: statTables } = battle;
+  const { tables, stats: statTables, systems } = battle;
+  const { regionMode } = useContext(RegionContext);
+  const [systemSettings, setSystemSettings] = useState<SystemSettings>(
+    DEFAULT_SYSTEM_SETTINGS,
+  );
   const grades = useMemo(
     () => (statTables ? classGrades(statTables) : []),
     [statTables],
@@ -224,10 +236,27 @@ export default function SimulatorPage() {
       return set && wearableSets.includes(set) ? [set] : [];
     });
 
+  const characterMap = useMemo(
+    () => new Map(allCharacters.map((c) => [c.slug, c])),
+    [allCharacters],
+  );
+
   const slotBonuses = (slug: string, sets: readonly string[]) => {
     const character = statTables?.characters.get(slug);
     if (!character) throw new Error(`No stat data for ${slug}`);
-    return bonusTotals(
+    const systemTotals = systems
+      ? systemBonuses(
+          systems,
+          systemSettings,
+          {
+            slug,
+            class: character.class,
+            factions: characterMap.get(slug)?.factions ?? [],
+          },
+          { excludeTwOnly: regionMode === 'global' },
+        )
+      : new Map<number, number>();
+    const gearTotals = bonusTotals(
       {
         gear: gearData.data,
         sets: setData.data,
@@ -243,6 +272,7 @@ export default function SimulatorPage() {
       chosenSets(sets),
       character.class,
     );
+    return mergeAttrs(gearTotals, systemTotals);
   };
 
   const setLevel = (change: Partial<LevelSettings>) => {
@@ -254,10 +284,6 @@ export default function SimulatorPage() {
     const slugs = simulatableSlugs(tables);
     return regionCharacters.filter((character) => slugs.has(character.slug));
   }, [tables, regionCharacters]);
-  const characterMap = useMemo(
-    () => new Map(allCharacters.map((c) => [c.slug, c])),
-    [allCharacters],
-  );
   const taken = useMemo(
     () => new Set(slots.flatMap((slot) => (slot.slug ? [slot.slug] : []))),
     [slots],
@@ -316,12 +342,12 @@ export default function SimulatorPage() {
         >
           The simulator runs the game&apos;s own skill data: a team of up to
           five fights a training dummy that never fights back. Stats come from
-          each character&apos;s Class Level, aptitude, star, gear and relics,
-          without other bonus systems yet; or give everyone the same stats to
-          compare skill kits rather than builds. Some mechanics aren&apos;t
-          simulated yet, and those are listed after each run. Crit, team energy
-          and several other rules are still being checked against real fights,
-          so treat the numbers as estimates.
+          each character&apos;s Class Level, aptitude, star, gear, relics and
+          other bonus systems; or give everyone the same stats to compare skill
+          kits rather than builds. Some mechanics aren&apos;t simulated yet, and
+          those are listed after each run. Crit, team energy and several other
+          rules are still being checked against real fights, so treat the
+          numbers as estimates.
         </Alert>
 
         {bonusError && (
@@ -455,9 +481,9 @@ export default function SimulatorPage() {
                 <Text size="sm" c="dimmed">
                   Every class at this Class Level. Each character&apos;s stats
                   are their class&apos;s stats times their aptitude and star
-                  multiplier, plus the gear and relic bonuses below. Other bonus
-                  systems aren&apos;t included yet, and how the game combines
-                  these isn&apos;t confirmed, so treat them as approximate.
+                  multiplier, plus the gear, relic and other bonuses below. How
+                  the game combines these isn&apos;t confirmed, so treat them as
+                  approximate.
                 </Text>
                 <SimpleGrid cols={{ base: 2, sm: 3, lg: 5 }} spacing="md">
                   <Select
@@ -529,6 +555,18 @@ export default function SimulatorPage() {
                     setRelicChoice({ ...relic, ...change })
                   }
                 />
+                {systems && (
+                  <SimulatorSystemSettings
+                    systems={systems}
+                    settings={systemSettings}
+                    onChange={(change) =>
+                      setSystemSettings((current) => ({
+                        ...current,
+                        ...change,
+                      }))
+                    }
+                  />
+                )}
               </>
             ) : (
               <>
