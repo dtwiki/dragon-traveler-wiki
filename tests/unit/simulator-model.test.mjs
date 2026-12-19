@@ -220,7 +220,11 @@ test('skipped mechanics read as words, most frequent first', () => {
 
 test('what never happens by design reads as words with its reason', () => {
   assert.deepEqual(
-    describeOutOfScope({ 'defeating a Luminary': 2, 'fatal damage': 5 }),
+    describeOutOfScope({
+      'defeating a Luminary': 2,
+      'fatal damage': 5,
+      'switching targets': 1,
+    }),
     [
       {
         label:
@@ -231,6 +235,11 @@ test('what never happens by design reads as words with its reason', () => {
         label:
           'Defeating a Luminary or the dummy outright: both stay in the fight',
         count: 2,
+      },
+      {
+        label:
+          'Effects for switching targets: the team only ever has the one dummy to attack',
+        count: 1,
       },
     ],
   );
