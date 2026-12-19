@@ -31,6 +31,7 @@ import type {
   PassiveSkillRow,
   ProjectileRow,
   SelectTargetRow,
+  TransformationRow,
 } from './tables.ts';
 
 /** Property ids (Prop) the engine reads or writes itself. */
@@ -207,6 +208,8 @@ const MAX_TRIGGER_DEPTH = 8;
 
 const ACTION_TYPES = {
   changeProp: 2,
+  /** Transforms a unit (`UniversalTransformation`), as into [Spider Form]. */
+  transform: 19,
   /** Puts a unit in a state such as launched (`UniversalAttackState`). */
   attackState: 4,
   addBuff: 5,
@@ -487,6 +490,22 @@ interface PassiveState {
   caster?: Unit;
 }
 
+/** A unit's skill states, as one skill gives them or a unit holds them. */
+interface SkillStates {
+  actives: ActiveState[];
+  generalAttacks: ActiveState[];
+  passives: PassiveState[];
+}
+
+/** A form a unit has transformed into, and what it changed. */
+interface Form {
+  row: TransformationRow;
+  mods: [prop: number, value: number][];
+  /** The skill states it swapped in, and the unit's own it suspended. */
+  added: SkillStates;
+  suspended: SkillStates;
+}
+
 interface Summon {
   summoner: Unit;
   /** The summoner's skill that summoned it, which its damage is counted under. */
@@ -512,6 +531,7 @@ interface Unit {
   generalAttacks: ActiveState[];
   passives: PassiveState[];
   nextGeneral: number;
+  form?: Form;
   result: UnitResult;
 }
 
@@ -671,6 +691,38 @@ export function simulate(
     if (!errors.includes(message)) errors.push(message);
   };
 
+  /** Adds the states of a skill's actives and passives to `states`. */
+  const addSkillStates = (states: SkillStates, skill: SkillLoadout) => {
+    for (const id of skill.activeSkillIds) {
+      const row = tables.activeSkills.get(id);
+      if (!row) {
+        fail(`ASkill ${id} of skill ${skill.battleSkillId} is missing`);
+        continue;
+      }
+      const state = {
+        row,
+        skill,
+        readyAt: now + atLevel(row.cd_begin, skill.level),
+      };
+      if (row.skill_type === GENERAL_ATTACK_SKILL_TYPE)
+        states.generalAttacks.push(state);
+      else states.actives.push(state);
+    }
+    for (const id of skill.passiveSkillIds) {
+      const row = tables.passiveSkills.get(id);
+      if (!row) {
+        fail(`PSkill ${id} of skill ${skill.battleSkillId} is missing`);
+        continue;
+      }
+      states.passives.push({
+        row,
+        skill,
+        readyAt: now + atLevel(row.cd_time_begin, skill.level),
+        uses: 0,
+      });
+    }
+  };
+
   let nextKey = 1;
   const makeUnit = (
     input: UnitInput,
@@ -701,36 +753,7 @@ export function simulate(
       nextGeneral: 0,
       result: { id: input.id, damage: 0, damageBySkill: {}, castsBySkill: {} },
     };
-    for (const skill of skills) {
-      for (const id of skill.activeSkillIds) {
-        const row = tables.activeSkills.get(id);
-        if (!row) {
-          fail(`ASkill ${id} of skill ${skill.battleSkillId} is missing`);
-          continue;
-        }
-        const state = {
-          row,
-          skill,
-          readyAt: now + atLevel(row.cd_begin, skill.level),
-        };
-        if (row.skill_type === GENERAL_ATTACK_SKILL_TYPE)
-          unit.generalAttacks.push(state);
-        else unit.actives.push(state);
-      }
-      for (const id of skill.passiveSkillIds) {
-        const row = tables.passiveSkills.get(id);
-        if (!row) {
-          fail(`PSkill ${id} of skill ${skill.battleSkillId} is missing`);
-          continue;
-        }
-        unit.passives.push({
-          row,
-          skill,
-          readyAt: now + atLevel(row.cd_time_begin, skill.level),
-          uses: 0,
-        });
-      }
-    }
+    for (const skill of skills) addSkillStates(unit, skill);
     return unit;
   };
 
@@ -771,6 +794,9 @@ export function simulate(
     }
     for (const { instance, prop, value: amount } of unit.stolen) {
       if (prop === id) value += amount * instance.stacks;
+    }
+    for (const [prop, amount] of unit.form?.mods ?? []) {
+      if (prop === id) value += amount;
     }
     for (const mod of hitMods ?? []) {
       if (mod.unit === unit && mod.prop === id) value += mod.value;
@@ -1914,6 +1940,9 @@ export function simulate(
       case ACTION_TYPES.changeProp:
         changeProp(action, scope);
         return;
+      case ACTION_TYPES.transform:
+        transform(scope.target, action.action_param_id);
+        return;
       case ACTION_TYPES.changePropAsIs:
         changeProp(action, scope, 0);
         return;
@@ -2184,6 +2213,102 @@ export function simulate(
       });
     };
     runStep(0);
+  };
+
+  const noStates = (): SkillStates => ({
+    actives: [],
+    generalAttacks: [],
+    passives: [],
+  });
+
+  /** Takes the states `drop` picks out of `list` and adds `add`, in place. */
+  const swapStates = <T>(list: T[], drop: (state: T) => boolean, add: T[]) => {
+    list.splice(
+      0,
+      list.length,
+      ...list.filter((state) => !drop(state)),
+      ...add,
+    );
+  };
+
+  /** Ends a unit's transformation: the skills it suspended come back. */
+  const endForm = (unit: Unit) => {
+    const form = unit.form;
+    if (!form) return;
+    unit.form = undefined;
+    const { added, suspended } = form;
+    swapStates(
+      unit.actives,
+      (s) => added.actives.includes(s),
+      suspended.actives,
+    );
+    swapStates(
+      unit.generalAttacks,
+      (s) => added.generalAttacks.includes(s),
+      suspended.generalAttacks,
+    );
+    swapStates(
+      unit.passives,
+      (s) => added.passives.includes(s),
+      suspended.passives,
+    );
+  };
+
+  /**
+   * Transforms a unit, ending the form it is in first: a form with no skills or
+   * stats of its own (Arachne's return to [Human Form]) only ends it.
+   */
+  const transform = (unit: Unit, id: number) => {
+    const row = tables.transformations.get(id);
+    if (!row) {
+      fail(`Transformation ${id} is missing`);
+      return;
+    }
+    endForm(unit);
+    const form: Form = {
+      row,
+      mods: row.modify_prop_id.map((prop, i) => [
+        prop,
+        row.modify_prop_value[i] ?? 0,
+      ]),
+      added: noStates(),
+      suspended: noStates(),
+    };
+    const hangup = new Set(row.skill_hangup);
+    // Passives a buff granted stay: only the unit's own skills are suspended.
+    const suspends = (state: { skill: SkillLoadout; caster?: Unit }) =>
+      !state.caster && hangup.has(state.skill.battleSkillId);
+    form.suspended.actives = unit.actives.filter(suspends);
+    form.suspended.generalAttacks = unit.generalAttacks.filter(suspends);
+    form.suspended.passives = unit.passives.filter(suspends);
+    const levels = new Map(
+      (unit.input.loadout?.skills ?? []).map((skill) => [
+        skill.battleSkillId,
+        skill.level,
+      ]),
+    );
+    for (const pair of row.skill_add) {
+      const [added, replaced] = pair.split('-').map(Number);
+      const skillRow = tables.battleSkills.get(added);
+      if (!skillRow) {
+        fail(`Skill ${added} of transformation ${id} is missing`);
+        continue;
+      }
+      // Its damage counts under the skill it replaces, at that skill's level:
+      // [Bloodferno Form]'s basic attacks are still "Basic Attack".
+      addSkillStates(form.added, {
+        ...battleSkillLoadout(skillRow, levels.get(replaced) ?? 1),
+        battleSkillId: replaced,
+      });
+    }
+    swapStates(unit.actives, suspends, form.added.actives);
+    swapStates(unit.generalAttacks, suspends, form.added.generalAttacks);
+    swapStates(unit.passives, suspends, form.added.passives);
+    unit.form = form;
+    preparePassives(unit, form.added.passives);
+    queue.push(now + row.duration, () => {
+      if (unit.form === form) endForm(unit);
+    });
   };
 
   const affordable = (row: ActiveSkillRow): boolean =>
