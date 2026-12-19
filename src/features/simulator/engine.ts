@@ -276,6 +276,23 @@ const ACTION_TYPES = {
   controlState: 15,
   /** Restarts the unit's attack, as it enters a new form. */
   restartAttack: 46,
+  /**
+   * Makes the target attack the unit selection `action_param_id` picks: "all
+   * Mummies on the field charge at the designated target".
+   */
+  commandTarget: 17,
+  /**
+   * Makes the unit attack the one selection `action_param_id` picks: "the
+   * caster and the nearest ally Melee Luminary target the enemy", "immediately
+   * changes target".
+   */
+  takeTarget: 33,
+  /**
+   * Has no parameters and runs as a forced target ends ("continuously attacks
+   * the target for the next 12s" as that buff ends, after flying to clones):
+   * read as releasing the unit's forced target.
+   */
+  releaseTarget: 25,
 } as const;
 /** Ids below this in a cooldown action are a `skill_type`, others an `ASkill`. */
 const SKILL_TYPE_LIMIT = 100;
@@ -1929,6 +1946,11 @@ export function simulate(
       // restarting an attack as a new form begins changes nothing either.
       case ACTION_TYPES.controlState:
       case ACTION_TYPES.restartAttack:
+        return;
+      // Whom a unit attacks: the team only ever has the dummy to attack.
+      case ACTION_TYPES.commandTarget:
+      case ACTION_TYPES.takeTarget:
+      case ACTION_TYPES.releaseTarget:
         return;
       default:
         report(`action type ${action.action_type}`);

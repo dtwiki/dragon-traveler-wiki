@@ -60,7 +60,12 @@ with the units it summons, against a training dummy that never acts.
   unit in a control state ([Taunt], "cannot move", "immune to control") and
   type 46 restarts its attack as it enters a new form; neither changes
   anything, since the dummy never acts and attack variants are picked at every
-  cast. Types 40 and 3 change a
+  cast. Types 17 and 33 make a unit attack whom a selection picks ("all
+  Mummies on the field charge at the designated target", "immediately changes
+  target"), and type 25, which has no parameters and runs as a forced target
+  ends ("continuously attacks the target for the next 12s"), is read as
+  releasing it; none changes anything, since the team only has the dummy to
+  attack. Types 40 and 3 change a
   property by its value as it is ("sacrifices 10% of current HP" is
   `S.P_1*(-0.1)`; its `other_param` 6 isn't a function, as F_6 would make the
   loss 0; type 3 is "Increases Overdrive Damage by 25%"). A changed property

@@ -1767,11 +1767,11 @@ test('buffs are removed by tag, and stat changes add to the value before buffs',
   assert.deepEqual(result.errors, []);
 });
 
-test('poses, movement and control states change nothing', () => {
+test('poses, movement, control states and changes of target change nothing', () => {
   const raw = baseTables();
-  raw.activeSkillFactors[0].action = [40, 41, 42, 43, 44, 45, 46];
+  raw.activeSkillFactors[0].action = [40, 41, 42, 43, 44, 45, 46, 47, 48, 49];
   raw.actions.push(
-    ...[23, 22, 47, 34, 15, 46].map((type, i) =>
+    ...[23, 22, 47, 34, 15, 46, 17, 33, 25].map((type, i) =>
       action(41 + i, { action_type: type, action_param_id: 0 }),
     ),
   );
