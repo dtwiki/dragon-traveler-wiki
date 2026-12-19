@@ -215,6 +215,32 @@ const ACTION_TYPES = {
    * `action_param` from the target, those its strength `other_param` reaches.
    */
   dispel: 27,
+  /**
+   * Steals `action_param` of property `action_param_id` from the holder of the
+   * buff it runs in, for its caster, while the buff lasts ("Steals 20% Attack
+   * ... from a single target for 8s").
+   */
+  steal: 44,
+  /** Extends buff `action_param_id` on the target by `action_param` ms. */
+  extendBuff: 36,
+  /** Removes up to `other_param` buffs with `buff_tag` `action_param_id`. */
+  removeTagged: 31,
+  /** Removes every buff with `buff_tag` `action_param_id` (101 shields). */
+  removeAllTagged: 26,
+  /** Adds `action_param` to a property as it is ("Increases Overdrive Damage by 25%"). */
+  addProp: 3,
+  /** Launches a unit into the air (`action_param` its height). */
+  launch: 23,
+  /** Knocks a unit back (`action_param` the distance). */
+  knockBack: 22,
+  /** Pulls units in an area together. */
+  pull: 47,
+  /** Moves the caster on a skill's path ("Moves to a chosen location"). */
+  moveCaster: 34,
+  /** Puts a unit in a control state: [Taunt], "cannot move", "immune to control". */
+  controlState: 15,
+  /** Restarts the unit's attack, as it enters a new form. */
+  restartAttack: 46,
 } as const;
 /** Ids below this in a cooldown action are a `skill_type`, others an `ASkill`. */
 const SKILL_TYPE_LIMIT = 100;
@@ -377,6 +403,8 @@ interface Unit {
   summon?: Summon;
   base: Map<number, number>;
   buffs: BuffInstance[];
+  /** Stats it has stolen, held while the buff that stole them lasts. */
+  stolen: { instance: BuffInstance; prop: number; value: number }[];
   actives: ActiveState[];
   generalAttacks: ActiveState[];
   passives: PassiveState[];
@@ -419,6 +447,8 @@ interface Projectile {
 interface Scope {
   actor: Unit;
   target: Unit;
+  /** The buff its actions run in. */
+  buff?: BuffInstance;
   /** The projectile its actions run in, or act on. */
   projectile?: Projectile;
   caster?: Unit;
@@ -557,6 +587,7 @@ export function simulate(
         ),
       ]),
       buffs: [],
+      stolen: [],
       actives: [],
       generalAttacks: [],
       passives: [],
@@ -630,6 +661,9 @@ export function simulate(
         }
       }
       if (id === PROPS.shield) value += instance.shield;
+    }
+    for (const { instance, prop, value: amount } of unit.stolen) {
+      if (prop === id) value += amount * instance.stacks;
     }
     for (const mod of hitMods ?? []) {
       if (mod.unit === unit && mod.prop === id) value += mod.value;
@@ -995,9 +1029,10 @@ export function simulate(
     }
     const { target } = scope;
     const value = actionValue(action, scope);
+    // Onto the value before buffs, which keep their own share until they end.
     target.base.set(
       action.action_param_id,
-      rawProp(target, action.action_param_id) + value,
+      (target.base.get(action.action_param_id) ?? 0) + value,
     );
     propChanged(target, owner(scope), action.action_param_id, value);
   };
@@ -1136,6 +1171,9 @@ export function simulate(
     reason: number = BUFF_END_REASONS.other,
   ) => {
     holder.buffs = holder.buffs.filter((b) => b !== instance);
+    instance.caster.stolen = instance.caster.stolen.filter(
+      (steal) => steal.instance !== instance,
+    );
     if (instance.passives.length > 0) {
       holder.passives = holder.passives.filter(
         (passive) => !instance.passives.includes(passive),
@@ -1209,6 +1247,7 @@ export function simulate(
         caster,
         actor: caster,
         target,
+        buff: instance,
         origin: {
           kind: SOURCE_KINDS.buff,
           id: buff.id,
@@ -1220,12 +1259,46 @@ export function simulate(
       }
     }
     emit(TRIGGERS.buffGained, target, buffEvent(target, buff, owner(scope)));
-    if (Number.isFinite(expiresAt)) {
-      queue.push(expiresAt, () => {
-        const instance = target.buffs.find((b) => b.buff.id === buff.id);
-        if (instance && instance.expiresAt <= now) endBuff(target, instance);
-      });
+    scheduleExpiry(target, buff, expiresAt);
+  };
+
+  const scheduleExpiry = (holder: Unit, buff: BuffRow, at: number) => {
+    if (!Number.isFinite(at)) return;
+    queue.push(at, () => {
+      const instance = holder.buffs.find((b) => b.buff.id === buff.id);
+      if (instance && instance.expiresAt <= now) endBuff(holder, instance);
+    });
+  };
+
+  const extendBuff = (action: ActionRow, scope: Scope) => {
+    const instance = scope.target.buffs.find(
+      (b) => b.buff.id === action.action_param_id,
+    );
+    if (!instance || !Number.isFinite(instance.expiresAt)) return;
+    instance.expiresAt += actionValue(action, scope);
+    scheduleExpiry(scope.target, instance.buff, instance.expiresAt);
+  };
+
+  /** Remove the target's buffs with a `buff_tag`, oldest first, up to `limit`. */
+  const removeTagged = (tag: number, scope: Scope, limit = Infinity) => {
+    const tagged = scope.target.buffs.filter((b) => b.buff.buff_tag === tag);
+    for (const instance of tagged.slice(0, limit))
+      endBuff(scope.target, instance);
+  };
+
+  const steal = (action: ActionRow, scope: Scope) => {
+    const instance = scope.buff;
+    if (!instance) {
+      report('stat steal outside a buff');
+      return;
     }
+    const value = actionValue(action, scope);
+    instance.mods.push([action.action_param_id, -value]);
+    instance.caster.stolen.push({
+      instance,
+      prop: action.action_param_id,
+      value,
+    });
   };
 
   const startBuffFactor = (
@@ -1571,6 +1644,21 @@ export function simulate(
       case ACTION_TYPES.dispel:
         dispel(action, scope);
         return;
+      case ACTION_TYPES.steal:
+        steal(action, scope);
+        return;
+      case ACTION_TYPES.extendBuff:
+        extendBuff(action, scope);
+        return;
+      case ACTION_TYPES.removeTagged:
+        removeTagged(action.action_param_id, scope, action.other_param);
+        return;
+      case ACTION_TYPES.removeAllTagged:
+        removeTagged(action.action_param_id, scope);
+        return;
+      case ACTION_TYPES.addProp:
+        changeProp(action, scope, 0);
+        return;
       case ACTION_TYPES.shortenCooldown:
         changeCooldowns(action, scope, -1);
         return;
@@ -1623,7 +1711,17 @@ export function simulate(
       // modelled.
       case ACTION_TYPES.move:
       case ACTION_TYPES.attackState:
+      case ACTION_TYPES.launch:
+      case ACTION_TYPES.knockBack:
+      case ACTION_TYPES.pull:
+      case ACTION_TYPES.moveCaster:
       case ACTION_TYPES.aimOverdrive:
+        return;
+      // The dummy never acts, so control states ([Taunt], "cannot move") change
+      // nothing; and attack variants are picked afresh at every cast, so
+      // restarting an attack as a new form begins changes nothing either.
+      case ACTION_TYPES.controlState:
+      case ACTION_TYPES.restartAttack:
         return;
       default:
         report(`action type ${action.action_type}`);
