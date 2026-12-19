@@ -50,16 +50,29 @@ with the units it summons, against a training dummy that never acts.
   before an HP change use it (with Prop 996, "added to the action's result").
   A skill's `cost_action` runs as it's cast, such as spending Awakening stacks
   ("consumes 3 stacks of [Awakening]" is type 30 with `other_param` 3).
-  Type 16 moves a unit (`UniversalMove`: dashes, charges, knockbacks) and type 4
-  puts it in a state such as launched (`UniversalAttackState`); neither does
-  anything here, since positions and poses aren't modelled. Type 40 changes a
+  Type 16 moves a unit (`UniversalMove`: dashes, charges, knockbacks), type 4
+  puts it in a state such as launched (`UniversalAttackState`), types 22, 23,
+  34 and 47 knock back, launch, move the caster or pull units together; none
+  does anything here, since positions and poses aren't modelled. Type 15 puts a
+  unit in a control state ([Taunt], "cannot move", "immune to control") and
+  type 46 restarts its attack as it enters a new form; neither changes
+  anything, since the dummy never acts and attack variants are picked at every
+  cast. Types 40 and 3 change a
   property by its value as it is ("sacrifices 10% of current HP" is
   `S.P_1*(-0.1)`; its `other_param` 6 isn't a function, as F_6 would make the
-  loss 0). Type 43 grants `action_param_id` (at least 1) different buffs picked
+  loss 0; type 3 is "Increases Overdrive Damage by 25%"). A changed property
+  keeps the share buffs give it until they end. Type 43 grants `action_param_id` (at least 1) different buffs picked
   by weight from `buff_weight#buff_weight` ("gains 1 random [Blessing Buff]").
   Type 27 dispels up to `other_param2` (0 all) buffs of the `gain_debuff`
   classes in `action_param` whose `dispel_power` (0 can't be dispelled) its
-  strength `other_param` reaches, ending them as dispelled (`D5` 3). Type 11
+  strength `other_param` reaches, ending them as dispelled (`D5` 3). Type 26
+  removes every buff with `buff_tag` `action_param_id` from the target (101 is
+  shields: "removes all of the target's shields"), type 31 up to `other_param`
+  of them, oldest first, and type 36 extends buff `action_param_id` on it by
+  `action_param` ms ("extends the duration of [Withering Thorn] by 2s"). Type 44,
+  in a buff, steals `action_param` of property `action_param_id`: its holder
+  loses it and its caster gains it while the buff lasts ("Steals 20% Attack
+  ... from a single target for 8s"). Type 11
   takes `action_param` seconds off the cooldown of the target's skills of
   `skill_type` `action_param_id`, or of that `ASkill` for larger ids, or that
   percent of what's left when `other_param` is 1 ("resets the cooldown");

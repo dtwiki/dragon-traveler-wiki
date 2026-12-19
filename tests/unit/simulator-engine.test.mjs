@@ -1691,3 +1691,75 @@ test('auras, granted skills, immunities and kept-up stat formulas last as long a
   assert.deepEqual(result.unsupported, {});
   assert.deepEqual(result.errors, []);
 });
+
+test('a buff steals stats for its caster while it lasts, and can be extended', () => {
+  const raw = baseTables();
+  // Buff 72 on the dummy steals 500 Attack for 1000 ms, extended by 1000 ms.
+  raw.buffs.push(buff(72, 3, [73], { life_circle: [1000] }));
+  raw.buffFactors.push({ ...buffFactor(73, 1, ''), action: [74] });
+  raw.actions.push(
+    action(74, { action_type: 44, action_param_id: 1001, action_param: '500' }),
+  );
+  const extend = action(0, {
+    action_type: 36,
+    action_param_id: 72,
+    action_param: '1000',
+  });
+  const result = run(withStartBuffs(raw, [], [72, extend]));
+  assert.deepEqual(damages(result), [
+    [500, 750],
+    [1500, 750],
+    [2500, 500],
+  ]);
+  assert.deepEqual(result.unsupported, {});
+  assert.deepEqual(result.errors, []);
+});
+
+test('buffs are removed by tag, and stat changes add to the value before buffs', () => {
+  const raw = baseTables();
+  // Two +100% buffs of tag 9 (one is removed) and a +1000% one of tag 10 (all
+  // removed); then +50% onto the stat.
+  raw.buffs.push(
+    buff(72, 2, [75], { buff_tag: 9 }),
+    buff(73, 2, [75], { buff_tag: 9 }),
+    buff(74, 2, [76], { buff_tag: 10 }),
+  );
+  raw.buffFactors.push(
+    buffFactor(75, 2, '801;100'),
+    buffFactor(76, 2, '801;1000'),
+  );
+  const result = run(
+    withStartBuffs(
+      raw,
+      [
+        72,
+        73,
+        74,
+        action(0, { action_type: 31, action_param_id: 9, other_param: 1 }),
+        action(0, { action_type: 26, action_param_id: 10 }),
+        action(0, { action_type: 3, action_param_id: 801, action_param: '50' }),
+      ],
+      [],
+    ),
+  );
+  assert.deepEqual(damages(result), [
+    [500, 1250],
+    [1500, 1250],
+    [2500, 1250],
+  ]);
+  assert.deepEqual(result.unsupported, {});
+  assert.deepEqual(result.errors, []);
+});
+
+test('poses, movement and control states change nothing', () => {
+  const raw = baseTables();
+  raw.activeSkillFactors[0].action = [40, 41, 42, 43, 44, 45, 46];
+  raw.actions.push(
+    ...[23, 22, 47, 34, 15, 46].map((type, i) =>
+      action(41 + i, { action_type: type, action_param_id: 0 }),
+    ),
+  );
+  const result = run(raw);
+  assert.equal(result.totalDamage, 1500);
+  assert.deepEqual(result.unsupported, {});
+});
