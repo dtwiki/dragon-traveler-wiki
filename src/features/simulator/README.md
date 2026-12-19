@@ -98,7 +98,13 @@ with the units it summons, against a training dummy that never acts.
   value.
 - **Buffs** (`buff.json`) last `life_circle` ms; 0 means they last until the
   fight ends. `overlay_type` 2 stacks up to `overlay_num_max`; other overlay types
-  refresh. Factor types 2 and 17 (the stat buffs and debuffs) add
+  refresh. At full stacks a buff turns into `jump_full_target_buffid` ("When
+  possessing 6 stacks ... consumes them and applies the corresponding buff"),
+  and as its time runs out into `jump_over_target_buffid` ("then after 5s,
+  restores HP"). `Buff_R_<id>` is a buff's running total, of what its
+  `record_id` names: 4 the HP its holder has lost, 5 the healing it has
+  received, 1 the distance it has moved ("The farther the total distance moved
+  this battle"), which stays 0 since where units stand isn't modelled. Factor types 2 and 17 (the stat buffs and debuffs) add
   `prop;value#prop;value` to properties while active. Factor type 1 runs actions
   after `exe_begin_time`, repeating every `exe_loop_circle`. Type 12 is a
   shield of `formula;function` (F_5 adds the shield bonuses `P_722` and

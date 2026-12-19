@@ -1316,6 +1316,9 @@ const buff = (id, gainDebuff, factors = [], extra = {}) => ({
   id,
   buff_tag: 0,
   dispel_power: 0,
+  record_id: 0,
+  jump_full_target_buffid: -1,
+  jump_over_target_buffid: -1,
   gain_debuff: gainDebuff,
   buff_factor: factors,
   life_circle: [0],
@@ -1762,4 +1765,59 @@ test('poses, movement and control states change nothing', () => {
   const result = run(raw);
   assert.equal(result.totalDamage, 1500);
   assert.deepEqual(result.unsupported, {});
+});
+
+test('buffs total the HP their holder loses and the healing it receives', () => {
+  const raw = baseTables();
+  // Buff 80 records HP lost (-1000), buff 82 healing received (+500), buff 83
+  // distance moved (0); each raises Bonus Damage by its total.
+  raw.buffs.push(
+    buff(80, 2, [90], { record_id: 4 }),
+    buff(82, 2, [91], { record_id: 5 }),
+    buff(83, 2, [92], { record_id: 1 }),
+  );
+  raw.buffFactors.push(
+    buffFactor(90, 13, '801;-0.1*S.Buff_R_80'),
+    buffFactor(91, 13, '801;0.1*S.Buff_R_82'),
+    buffFactor(92, 13, '801;1000*S.Buff_R_83'),
+  );
+  const hp = (formula) =>
+    action(0, { action_type: 40, action_param_id: 1, action_param: formula });
+  const result = run(
+    withStartBuffs(raw, [80, 82, 83, hp('-1000'), hp('500')], []),
+  );
+  assert.deepEqual(damages(result), [
+    [500, 1250],
+    [1500, 1250],
+    [2500, 1250],
+  ]);
+  assert.deepEqual(result.unsupported, {});
+  assert.deepEqual(result.errors, []);
+});
+
+test('buffs turn into others at full stacks and as their time runs out', () => {
+  const raw = baseTables();
+  // Two stacks of 84 turn it into 85 (+100%); 86 runs out at 1000 ms and turns
+  // into 87 (+300%).
+  raw.buffs.push(
+    buff(84, 2, [], {
+      overlay_type: 2,
+      overlay_num_max: [2],
+      jump_full_target_buffid: 85,
+    }),
+    buff(85, 2, [90]),
+    buff(86, 2, [], { life_circle: [1000], jump_over_target_buffid: 87 }),
+    buff(87, 2, [91]),
+  );
+  raw.buffFactors.push(
+    buffFactor(90, 2, '801;100'),
+    buffFactor(91, 2, '801;300'),
+  );
+  const result = run(withStartBuffs(raw, [84, 84, 86], []));
+  assert.deepEqual(damages(result), [
+    [500, 1000],
+    [1500, 2500],
+    [2500, 2500],
+  ]);
+  assert.deepEqual(result.errors, []);
 });

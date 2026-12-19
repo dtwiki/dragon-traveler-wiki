@@ -184,6 +184,12 @@ export interface BuffRow {
   life_circle: number[];
   overlay_type: number;
   overlay_num_max: number[];
+  /** What its `Buff_R_<id>` total counts: 1 distance moved, 4 HP lost, 5 healing received. */
+  record_id: number;
+  /** The buff it turns into at full stacks (-1 none). */
+  jump_full_target_buffid: number;
+  /** The buff it turns into as its time runs out (-1 none). */
+  jump_over_target_buffid: number;
 }
 
 export interface BuffFactorRow {
