@@ -22,6 +22,7 @@ import type {
   ActionRow,
   ActiveSkillRow,
   BattleTables,
+  BuffHaloRow,
   BuffRow,
   BuffTriggerRow,
   FilterRow,
@@ -121,6 +122,11 @@ const TRIGGERS = {
   summoned: 33,
   /** A unit (`P1`) leaves the fight, as "after a Mummy is defeated". */
   left: 34,
+  /**
+   * A property of a unit (`P1`) changes: `D1` by how much, `D2` which ("Gains
+   * Rage when HP decreases" is `D2==1`; reaching full Rage is `D2==47`).
+   */
+  propChanged: 23,
 } as const;
 /** Triggers that fire once as the fight starts, in this order. */
 const START_TRIGGERS = [TRIGGERS.setup, TRIGGERS.enter, TRIGGERS.battleStart];
@@ -186,11 +192,42 @@ const ACTION_TYPES = {
    * weight from `action_param`, a list of `buff_weight` terms joined by `#`.
    */
   randomBuffs: 43,
+  /**
+   * Takes cooldown off the target's skills: those of `skill_type`
+   * `action_param_id` (below 100) or that `ASkill` ("resets the cooldown of
+   * [Dominion Slash]"), by `action_param` seconds, or by that percent of what's
+   * left when `other_param` is 1.
+   */
+  shortenCooldown: 11,
+  /** Adds `action_param` seconds to the cooldown of the target's skills of `skill_type` `action_param_id`. */
+  delayCooldown: 12,
+  /**
+   * Swaps how an Overdrive is aimed (`UltraSkill`, its selection and aiming
+   * effect) for another for a while; what the Overdrive does is unchanged.
+   */
+  aimOverdrive: 13,
+  /**
+   * Dispels up to `other_param2` (0 all) buffs of the `gain_debuff` classes in
+   * `action_param` from the target, those its strength `other_param` reaches.
+   */
+  dispel: 27,
 } as const;
+/** Ids below this in a cooldown action are a `skill_type`, others an `ASkill`. */
+const SKILL_TYPE_LIMIT = 100;
+/** A cooldown change by a percent of what's left (`other_param`). */
+const COOLDOWN_PERCENT = 1;
 
 const BUFF_FACTOR_TYPES = {
   timedActions: 1,
   propMods: 2,
+  /** An aura (`BuffHalo`) acting on the units it covers. */
+  aura: 5,
+  /** Grants a `BattleSkill`'s passives while it lasts. */
+  grantSkill: 8,
+  /** Stat changes as `prop;formula`, kept up to date like type 16. */
+  propFormula: 13,
+  /** Keeps buffs with the `buff_tag`s listed from being gained ("immune to control"). */
+  immunity: 15,
   /** A shield of `formula;function`, as "a shield equal to 17% of Max HP". */
   shield: 12,
   /** A stat change kept up to date (`BuffTrigger`), as "+20% Attack while in [Wild]". */
@@ -212,7 +249,7 @@ const TARGET_SOURCES = {
 } as const;
 
 /** Why a buff ended (event value D5): 2 a shield was broken. */
-const BUFF_END_REASONS = { other: 0, broken: 2 } as const;
+const BUFF_END_REASONS = { other: 0, broken: 2, dispelled: 3 } as const;
 
 const OVERLAY_STACKING = 2;
 /** How long a unit with nothing it can cast waits before looking again. */
@@ -289,6 +326,12 @@ interface BuffInstance {
   triggers: { row: BuffTriggerRow; scope: Scope }[];
   /** What is left of its shields. */
   shield: number;
+  /** Buff tags its holder can't gain while it lasts. */
+  immuneTags: number[];
+  /** An aura's row and the units it covers, which hear of it ending. */
+  aura?: { halo: BuffHaloRow; scope: Scope; members: Unit[] };
+  /** Passives it grants its holder while it lasts. */
+  passives: PassiveState[];
 }
 
 interface ActiveState {
@@ -302,6 +345,8 @@ interface PassiveState {
   skill: SkillLoadout;
   readyAt: number;
   uses: number;
+  /** Who granted it through a buff, whose damage it counts as (`C`). */
+  caster?: Unit;
 }
 
 interface Summon {
@@ -630,6 +675,10 @@ export function simulate(
     return undefined;
   };
 
+  /** A character's factions; summons and the dummy have none. */
+  const factionsOf = (unit: Unit): readonly number[] =>
+    unit.input.loadout?.hero.JobDepartment ?? [];
+
   const relationOf = (unit: Unit, other: Unit): number => {
     if (unit === other) return RELATIONS.self;
     return unit.side === other.side ? RELATIONS.ally : RELATIONS.enemy;
@@ -651,9 +700,8 @@ export function simulate(
             report(`formula scope ${ref.scope}`);
             return 0;
           }
-          return ref.kind === 'prop'
-            ? prop(unit, ref.id)
-            : buffFact(unit, ref.fact, ref.id);
+          if (ref.kind === 'buff') return buffFact(unit, ref.fact, ref.id);
+          return ref.base ? (unit.base.get(ref.id) ?? 0) : prop(unit, ref.id);
         }
         case 'relation': {
           const unit = scopeUnit(scope, ref.scope);
@@ -676,6 +724,21 @@ export function simulate(
           const condition = /^COND_(\d+)$/.exec(ref.name);
           if (condition)
             return checkCondition(Number(condition[1]), scope) ? 1 : 0;
+          const faction = /^CampHad_([A-Z]\d?)_(\d+)$/.exec(ref.name);
+          if (faction) {
+            const unit = scopeUnit(scope, faction[1]);
+            if (unit)
+              return factionsOf(unit).includes(Number(faction[2])) ? 1 : 0;
+          }
+          const shared = /^CampSameNum_([A-Z]\d?)_([A-Z]\d?)$/.exec(ref.name);
+          if (shared) {
+            const unit = scopeUnit(scope, shared[1]);
+            const other = scopeUnit(scope, shared[2]);
+            if (unit && other) {
+              const theirs = factionsOf(other);
+              return factionsOf(unit).filter((f) => theirs.includes(f)).length;
+            }
+          }
           report(`formula name ${ref.name.replace(/\d+/g, 'N')}`);
           return 0;
         }
@@ -855,10 +918,20 @@ export function simulate(
       return;
     }
     const { target } = scope;
+    const value = actionValue(action, scope);
     target.base.set(
       action.action_param_id,
-      rawProp(target, action.action_param_id) + actionValue(action, scope),
+      rawProp(target, action.action_param_id) + value,
     );
+    propChanged(target, owner(scope), action.action_param_id, value);
+  };
+
+  const propChanged = (unit: Unit, by: Unit, id: number, change: number) => {
+    if (change === 0) return;
+    emit(TRIGGERS.propChanged, unit, {
+      params: [change, id],
+      units: [unit, by, unit],
+    });
   };
 
   /** Take up to `loss` from the target's shields; returns what is left of it. */
@@ -927,14 +1000,19 @@ export function simulate(
     }
     let fell = false;
     if (target !== enemy) {
-      const hp =
-        rawProp(target, PROPS.currentHp) +
-        (change < 0 ? -absorb(target, -change) : change);
+      const before = rawProp(target, PROPS.currentHp);
+      const hp = before + (change < 0 ? -absorb(target, -change) : change);
       target.base.set(
         PROPS.currentHp,
         Math.max(0, Math.min(prop(target, PROPS.maxHp), hp)),
       );
       fell = change < 0 && hp <= 0;
+      propChanged(
+        target,
+        dealer,
+        PROPS.currentHp,
+        rawProp(target, PROPS.currentHp) - before,
+      );
     }
     // After a change, D1 is the change itself for trigger 7 ("heals for 40% of
     // the damage dealt" is `D1*(-0.4)`) and the target's HP before it for
@@ -982,6 +1060,17 @@ export function simulate(
     reason: number = BUFF_END_REASONS.other,
   ) => {
     holder.buffs = holder.buffs.filter((b) => b !== instance);
+    if (instance.passives.length > 0) {
+      holder.passives = holder.passives.filter(
+        (passive) => !instance.passives.includes(passive),
+      );
+    }
+    if (instance.aura) {
+      const { halo, scope, members } = instance.aura;
+      for (const member of members) {
+        if (member.alive) runAuraLogic(halo.logic_out, scope, member);
+      }
+    }
     emit(
       TRIGGERS.buffEnded,
       holder,
@@ -1010,6 +1099,7 @@ export function simulate(
       return;
     }
     const { target } = scope;
+    if (target.buffs.some((b) => b.immuneTags.includes(buff.buff_tag))) return;
     const life = atLevel(buff.life_circle, scope.skill.level);
     const expiresAt = life > 0 ? now + life : Number.POSITIVE_INFINITY;
     const existing = target.buffs.find((b) => b.buff.id === buff.id);
@@ -1030,6 +1120,8 @@ export function simulate(
         mods: [],
         triggers: [],
         shield: 0,
+        immuneTags: [],
+        passives: [],
       };
       target.buffs.push(instance);
       // In a buff's formulas `S` and `C` are its caster and `T` the unit holding
@@ -1093,6 +1185,81 @@ export function simulate(
           0,
           Number(fn) > 0 ? runFunction(Number(fn), { ...scope, raw }, 0) : raw,
         );
+        return;
+      }
+      case BUFF_FACTOR_TYPES.propFormula:
+        for (const term of factor.factor_param.split('#')) {
+          const at = term.indexOf(';');
+          if (at < 0) {
+            fail(`Buff factor ${factorId} has a malformed term "${term}"`);
+            continue;
+          }
+          instance.triggers.push({
+            row: {
+              id: factorId,
+              prop_id: Number(term.slice(0, at)),
+              formula: term.slice(at + 1),
+            },
+            scope: { ...scope, actor: scope.target },
+          });
+        }
+        return;
+      case BUFF_FACTOR_TYPES.immunity:
+        instance.immuneTags.push(...listOf(factor.factor_param));
+        return;
+      case BUFF_FACTOR_TYPES.aura: {
+        const halo = tables.buffHalos.get(Number(factor.factor_param));
+        if (!halo) {
+          fail(`Aura ${factor.factor_param} is missing`);
+          return;
+        }
+        const filter = tables.filters.get(halo.collide_target_filter);
+        if (halo.collide_target_filter > 0 && !filter) {
+          fail(`Target filter ${halo.collide_target_filter} is missing`);
+          return;
+        }
+        // The aura is centred on its holder (`S`); where units stand isn't
+        // modelled, so it covers everyone its filter lets in.
+        const auraScope: Scope = { ...scope, actor: scope.target };
+        const members = everyone.filter(
+          (unit) => !filter || passesFilter(filter, unit, auraScope),
+        );
+        instance.aura = { halo, scope: auraScope, members };
+        for (const member of members) {
+          runAuraLogic(halo.logic_in, auraScope, member);
+        }
+        return;
+      }
+      case BUFF_FACTOR_TYPES.grantSkill: {
+        const row = tables.battleSkills.get(Number(factor.factor_param));
+        if (!row) {
+          fail(
+            `Skill ${factor.factor_param} of buff factor ${factorId} is missing`,
+          );
+          return;
+        }
+        // Its damage counts for the buff's caster, under the skill that granted
+        // it, as a summon's does ("grants an ally a light orb ... the orb fires").
+        const skill = {
+          ...battleSkillLoadout(row, scope.skill.level),
+          battleSkillId: scope.skill.battleSkillId,
+        };
+        for (const id of skill.passiveSkillIds) {
+          const passiveRow = tables.passiveSkills.get(id);
+          if (!passiveRow) {
+            fail(`PSkill ${id} of skill ${row.id} is missing`);
+            continue;
+          }
+          instance.passives.push({
+            row: passiveRow,
+            skill,
+            readyAt: now + atLevel(passiveRow.cd_time_begin, skill.level),
+            uses: 0,
+            caster: owner(scope),
+          });
+        }
+        scope.target.passives.push(...instance.passives);
+        preparePassives(scope.target, instance.passives);
         return;
       }
       case BUFF_FACTOR_TYPES.propTrigger: {
@@ -1161,6 +1328,62 @@ export function simulate(
     }
   };
 
+  /** Run an aura's logic rows for one unit it covers. */
+  function runAuraLogic(
+    logicIds: readonly number[],
+    scope: Scope,
+    member: Unit,
+  ) {
+    for (const logicId of logicIds) {
+      const logic = tables.buffHaloLogic.get(logicId);
+      if (!logic) {
+        fail(`Aura logic ${logicId} is missing`);
+        continue;
+      }
+      const memberScope = { ...scope, target: member };
+      for (const target of selectTargets(logic.select_target, memberScope)) {
+        for (const actionId of logic.action)
+          runAction(actionId, { ...memberScope, target });
+      }
+    }
+  }
+
+  const dispel = (action: ActionRow, scope: Scope) => {
+    const classes = listOf(action.action_param);
+    let left =
+      action.other_param2 > 0 ? action.other_param2 : Number.POSITIVE_INFINITY;
+    for (const instance of [...scope.target.buffs]) {
+      if (left <= 0) return;
+      const { buff } = instance;
+      if (
+        !classes.includes(buff.gain_debuff) ||
+        buff.dispel_power <= 0 ||
+        buff.dispel_power > action.other_param
+      )
+        continue;
+      endBuff(scope.target, instance, BUFF_END_REASONS.dispelled);
+      left -= 1;
+    }
+  };
+
+  const changeCooldowns = (action: ActionRow, scope: Scope, sign: 1 | -1) => {
+    const id = action.action_param_id;
+    const value = actionValue(action, scope);
+    const { target } = scope;
+    for (const state of [...target.actives, ...target.generalAttacks]) {
+      const matches =
+        id < SKILL_TYPE_LIMIT
+          ? state.row.skill_type === id
+          : state.row.id === id;
+      if (!matches) continue;
+      if (sign < 0 && action.other_param === COOLDOWN_PERCENT) {
+        state.readyAt -= (Math.max(0, state.readyAt - now) * value) / 100;
+      } else {
+        state.readyAt += sign * value * 1000;
+      }
+    }
+  };
+
   const addRandomBuffs = (action: ActionRow, scope: Scope) => {
     const pool: [buffId: number, weight: number][] = [];
     for (const term of action.action_param.split('#')) {
@@ -1197,6 +1420,15 @@ export function simulate(
         return;
       case ACTION_TYPES.randomBuffs:
         addRandomBuffs(action, scope);
+        return;
+      case ACTION_TYPES.dispel:
+        dispel(action, scope);
+        return;
+      case ACTION_TYPES.shortenCooldown:
+        changeCooldowns(action, scope, -1);
+        return;
+      case ACTION_TYPES.delayCooldown:
+        changeCooldowns(action, scope, 1);
         return;
       case ACTION_TYPES.hitProp:
         if (!hitMods) {
@@ -1238,6 +1470,7 @@ export function simulate(
       case ACTION_TYPES.destroyProjectile:
       case ACTION_TYPES.move:
       case ACTION_TYPES.attackState:
+      case ACTION_TYPES.aimOverdrive:
         return;
       default:
         report(`action type ${action.action_type}`);
@@ -1418,6 +1651,7 @@ export function simulate(
     const scope: Scope = {
       actor: holder,
       target: holder,
+      caster: passive.caster,
       skill,
       event,
       origin: { kind: SOURCE_KINDS.passive, id: row.id, skillType: 0 },
@@ -1484,19 +1718,20 @@ export function simulate(
     }
   }
 
-  /** Report a unit's passives the engine can't run, and start its timers. */
-  const preparePassives = (holder: Unit) => {
-    for (const passive of holder.passives) {
+  /** Report passives the engine can't run, and start their timers. */
+  function preparePassives(holder: Unit, passives = holder.passives) {
+    for (const passive of passives) {
       const trigger = passive.row.trigger_event;
       if (!SUPPORTED_TRIGGERS.has(trigger)) {
         report(`passive trigger ${trigger}`);
       } else if (trigger === TRIGGERS.timer) {
         queue.push(now + passive.row.timer, () => {
-          if (holder.alive) runPassive(holder, passive);
+          if (holder.alive && holder.passives.includes(passive))
+            runPassive(holder, passive);
         });
       }
     }
-  };
+  }
 
   /**
    * A summon leaves the fight when it is defeated, its time runs out or a

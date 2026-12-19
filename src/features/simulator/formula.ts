@@ -9,6 +9,7 @@
  * - `F_<id>`: shared function `<id>` (UniversalFunction);
  * - `<scope>.P_<id>`: property `<id>` (Prop) of a unit, where the scope names the
  *   unit: `S` the acting unit, `T` the target, `C` a buff's caster, and others;
+ *   `<scope>.PB_<id>` is its value before buffs;
  * - `<scope>.Buff_<kind>_<id>`: a fact about buff `<id>` on a unit;
  * - `<scope>.IFF_<other>`: how two units relate (as in `P2.IFF_S==1||P2.IFF_S==2`,
  *   "P2 is this unit or an ally");
@@ -19,7 +20,7 @@ export type FormulaRef =
   | { kind: 'level' }
   | { kind: 'raw' }
   | { kind: 'function'; id: number }
-  | { kind: 'prop'; scope: string; id: number }
+  | { kind: 'prop'; scope: string; id: number; base?: true }
   | { kind: 'buff'; scope: string; fact: string; id: number }
   | { kind: 'relation'; scope: string; other: string }
   | { kind: 'name'; name: string };
@@ -111,6 +112,9 @@ export function parseRef(name: string): FormulaRef {
     const [, scope, member] = scoped;
     const prop = /^P_(\d+)$/.exec(member);
     if (prop) return { kind: 'prop', scope, id: Number(prop[1]) };
+    // `PB_` is the value before buffs: "+30% of base move speed" is `T.PB_65*0.3`.
+    const base = /^PB_(\d+)$/.exec(member);
+    if (base) return { kind: 'prop', scope, id: Number(base[1]), base: true };
     const buff = /^Buff_([A-Z])_(\d+)$/.exec(member);
     if (buff)
       return { kind: 'buff', scope, fact: buff[1], id: Number(buff[2]) };

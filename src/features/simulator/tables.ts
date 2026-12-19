@@ -11,6 +11,8 @@ export interface HeroRow {
   GeneralAttack: number[];
   HeroSkill: number;
   attack_radius: number;
+  /** The character's factions (101-106), which `CampHad_` checks read. */
+  JobDepartment: number[];
 }
 
 /** A summoned unit (m.db `Minion`), created by action type 9. */
@@ -172,6 +174,8 @@ export interface BuffRow {
   buff_tag: number;
   /** 2 or 5 for a buff, 3 or 6 for a debuff. */
   gain_debuff: number;
+  /** 0 if it can't be dispelled, else the dispel strength it takes. */
+  dispel_power: number;
   buff_factor: number[];
   life_circle: number[];
   overlay_type: number;
@@ -196,6 +200,24 @@ export interface BuffTriggerRow {
   id: number;
   prop_id: number;
   formula: string;
+}
+
+/**
+ * An aura (b_g.db `BuffHalo`), named by a buff factor of type 5: units its
+ * `collide_target_filter` keeps run `logic_in` as they enter and `logic_out`
+ * as they leave.
+ */
+export interface BuffHaloRow {
+  id: number;
+  collide_target_filter: number;
+  logic_in: number[];
+  logic_out: number[];
+}
+
+export interface BuffHaloLogicRow {
+  id: number;
+  action: number[];
+  select_target: number;
 }
 
 export interface ProjectileRow {
@@ -235,6 +257,8 @@ export const BATTLE_TABLE_FILES = {
   buffs: 'buff.json',
   buffFactors: 'buff-factor.json',
   buffTriggers: 'buff-trigger.json',
+  buffHalos: 'buff-halo.json',
+  buffHaloLogic: 'buff-halo-logic.json',
   projectiles: 'projectile.json',
   projectileLogic: 'projectile-logic.json',
   props: 'prop.json',
@@ -261,6 +285,8 @@ interface RowTypes {
   buffs: BuffRow;
   buffFactors: BuffFactorRow;
   buffTriggers: BuffTriggerRow;
+  buffHalos: BuffHaloRow;
+  buffHaloLogic: BuffHaloLogicRow;
   projectiles: ProjectileRow;
   projectileLogic: ProjectileLogicRow;
   props: PropRow;
@@ -312,6 +338,8 @@ export function indexBattleTables(raw: RawBattleTables): BattleTables {
     buffs: index('buffs', raw.buffs),
     buffFactors: index('buffFactors', raw.buffFactors),
     buffTriggers: index('buffTriggers', raw.buffTriggers),
+    buffHalos: index('buffHalos', raw.buffHalos),
+    buffHaloLogic: index('buffHaloLogic', raw.buffHaloLogic),
     projectiles: index('projectiles', raw.projectiles),
     projectileLogic: index('projectileLogic', raw.projectileLogic),
     props: index('props', raw.props),

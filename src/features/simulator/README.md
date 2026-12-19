@@ -53,6 +53,14 @@ with the units it summons, against a training dummy that never acts.
   `S.P_1*(-0.1)`; its `other_param` 6 isn't a function, as F_6 would make the
   loss 0). Type 43 grants `action_param_id` (at least 1) different buffs picked
   by weight from `buff_weight#buff_weight` ("gains 1 random [Blessing Buff]").
+  Type 27 dispels up to `other_param2` (0 all) buffs of the `gain_debuff`
+  classes in `action_param` whose `dispel_power` (0 can't be dispelled) its
+  strength `other_param` reaches, ending them as dispelled (`D5` 3). Type 11
+  takes `action_param` seconds off the cooldown of the target's skills of
+  `skill_type` `action_param_id`, or of that `ASkill` for larger ids, or that
+  percent of what's left when `other_param` is 1 ("resets the cooldown");
+  type 12 adds to it ("delays the Overdrive cooldown by 2s"). Type 13 changes
+  how an Overdrive is aimed (`UltraSkill`) and does nothing here.
   Type 9 summons a unit
   (below) and type 35 defeats the target ("Execute foes
   whose HP falls below 10%", a Mummy that self-destructs).
@@ -81,7 +89,15 @@ with the units it summons, against a training dummy that never acts.
   shield runs out ends as broken (`D5` 2). Type 16 names a `buff-trigger.json`
   row: `prop_id` changes by `formula`, worked out whenever it's read, with `S`
   the holder ("+20% Attack while in [Wild]" is `S.Buff_T_103`) and not times
-  the stacks (the one stacking buff with one counts its stacks itself). In a
+  the stacks (the one stacking buff with one counts its stacks itself); type 13
+  does the same with `prop;formula` written out. Type 15 keeps buffs with the
+  `buff_tag`s listed off its holder ("immune to control"). Type 5 is an aura
+  (`buff-halo.json`) around its holder: the units its `collide_target_filter`
+  keeps run its `logic_in` rows (`buff-halo-logic.json`, actions on a target
+  selection) as it starts and `logic_out` as it ends. Type 8 grants a
+  `BattleSkill`'s passives while it lasts; their damage counts for the buff's
+  caster under the skill that granted it ("grants an ally a light orb ... the
+  orb fires"). In a
   buff's other formulas `S` and `C` are its caster and `T` its holder: buffs on
   enemies deal damage that scales with `S.P_2`, the caster's Max HP, as their
   skill text says.
@@ -95,6 +111,10 @@ with the units it summons, against a training dummy that never acts.
   range checks. `R` is the caster, like `C` ("heals for 6% of the caster's Max
   HP" is `R.P_2`). A bare unit name such as `P2==S` compares units, and
   `P2.IFF_S` is how they relate: 1 the same unit, 2 allies, 4 enemies.
+  `PB_<prop>` is a property before buffs ("+30% of base move speed").
+  `CampHad_T_<faction>` is whether a unit has a faction (`heroes.json`
+  `JobDepartment`, 101-106) and `CampSameNum_S_T` how many two units share;
+  summons and the dummy have none.
 - **Targets** (`universal-select-target.json`) by `source`: 1 the projectile's
   hit target, 2 the projectile itself, 3 self, 5 the cast target, 8 allies,
   10 enemies, 11 everyone ("[Global Effect] increases all characters' Damage
@@ -121,6 +141,7 @@ with the units it summons, against a training dummy that never acts.
   | 10, 11   | a unit is attacked (10, dodged hits too: "each time damage is dodged" is `D3%4<2`) or takes an HP change (11, "when taking damage from a basic attack", "When HP first drops below 30%" with `P1.P_3<=0.3`) | as for 7, with `D1` the change; `P1` the unit, `P3` the dealer ("steals the attacker's Attack")                                                                                                                                                                                                                                                                                                                                        |
   | 16, 17   | a skill's cast starts (16, "Whenever casting a skill") or ends (17, "After unleashing an Overdrive")                                                                                                        | `D2` the active skill, `D3` its `skill_type` (1 and 4 general attacks, 2 skills, 3 Overdrive)                                                                                                                                                                                                                                                                                                                                          |
   | 25, 26   | a unit gains (25) or loses (26) a buff                                                                                                                                                                      | `D1` the buff, `D2` its `buff_tag` (104 Awakening, 106 Deathrattle), `D4` its `gain_debuff` (3 and 6 debuffs), `D5` why it ended (2 broken, 3 dispelled); `P1` the holder, `P2` the caster                                                                                                                                                                                                                                             |
+  | 23       | a property of a unit changes ("Gains Rage when HP decreases", "When HP first falls below 30%")                                                                                                              | `D1` the change, `D2` the property (1 HP, 47 Rage); `P1` the unit, `P2` who changed it                                                                                                                                                                                                                                                                                                                                                 |
 
   `trigger_limit_relation` says whom the event must be about, seen from the
   passive's holder (1 self, 2 ally, 4 enemy), and
@@ -185,6 +206,12 @@ confirmed or corrected with recordings of real fights.
   its HP, as most support texts pick it; the player chooses in the game. Other
   support skills keep the dummy as their target, since one (Siren's chord)
   fires at it what hits enemies, and aim with their own selections.
+- An aura covers every unit its filter lets in for as long as it lasts, since
+  where units stand isn't modelled; units arriving later aren't added.
+- A dispel takes buffs in the order they were gained.
+- Selecting projectiles on the field (target source 20, `Prj_T_<tag>`, as
+  "all [Fissures] explode") is listed as not simulated: projectiles aren't
+  kept once they hit.
 - Shields only meet HP the team takes from itself, so they mostly stay full:
   skills that scale with them ("150% of own current shield value") are at
   their best. A shield buff that's granted again keeps what's left of its
