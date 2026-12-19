@@ -361,6 +361,12 @@ const TARGET_SOURCES = {
   /** Every unit, as "[Global Effect] increases all characters' Damage Bonus". */
   everyone: 11,
   /**
+   * The opposing team as a whole, where its Overdrive Points are and its centre
+   * ("generates a [Frost Vortex] at the center of the enemy team", "reduces
+   * enemy Overdrive Point Recovery Speed"): for the team, the dummy.
+   */
+  enemyTeam: 18,
+  /**
    * Projectiles on the field, oldest first, which `Prj_T_<tag>` picks by tag:
    * "all [Fissures] explode".
    */
@@ -1135,6 +1141,7 @@ export function simulate(
       case TARGET_SOURCES.self:
         return narrow(row, [scope.actor], scope);
       case TARGET_SOURCES.currentTarget:
+      case TARGET_SOURCES.enemyTeam:
         return narrow(
           row,
           scope.actor.side === enemy.side ? [] : [enemy],
@@ -2311,6 +2318,8 @@ export function simulate(
     }
   }
 
+  const startEvent = (unit: Unit): EventData => ({ params: [], units: [unit] });
+
   /** Report passives the engine can't run, and start their timers. */
   function preparePassives(holder: Unit, passives = holder.passives) {
     for (const passive of passives) {
@@ -2420,7 +2429,8 @@ export function simulate(
     preparePassives(unit);
     for (const trigger of START_TRIGGERS) {
       for (const passive of unit.passives) {
-        if (passive.row.trigger_event === trigger) runPassive(unit, passive);
+        if (passive.row.trigger_event === trigger)
+          runPassive(unit, passive, startEvent(unit));
       }
     }
     emit(TRIGGERS.summoned, unit, { params: [], units: [unit, summoner] });
@@ -2440,12 +2450,13 @@ export function simulate(
     }
   }
   for (const holder of everyone) preparePassives(holder);
-  // Start passives fire for their holder alone; their relation limits name
-  // whom their effects reach (as "grants allied Luminaries ...").
+  // Start passives fire for their holder alone (`P1`); their relation limits
+  // name whom their effects reach (as "grants allied Luminaries ...").
   for (const trigger of START_TRIGGERS) {
     for (const holder of everyone) {
       for (const passive of holder.passives) {
-        if (passive.row.trigger_event === trigger) runPassive(holder, passive);
+        if (passive.row.trigger_event === trigger)
+          runPassive(holder, passive, startEvent(holder));
       }
     }
   }
