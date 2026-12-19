@@ -134,6 +134,7 @@ function baseTables() {
     ultraSkills: [],
     moves: [],
     attackStates: [],
+    transformations: [],
   };
 }
 
@@ -657,6 +658,7 @@ test('tables load by path and reject repeated ids or non-row data', async () => 
     'ultra-skill.json': raw.ultraSkills,
     'universal-move.json': raw.moves,
     'universal-attack-state.json': raw.attackStates,
+    'universal-transformation.json': raw.transformations,
   };
   const requested = [];
   const tables = await loadBattleTables(async (path) => {
@@ -2099,5 +2101,88 @@ test('the enemy team as a whole is the dummy, and start passives see their holde
     [3],
   );
   assert.deepEqual(result.unsupported, {});
+  assert.deepEqual(result.errors, []);
+});
+
+function withForm(endsEarly) {
+  const raw = baseTables();
+  // The general attack (500 a hit) transforms the hero for 1200 ms into a form
+  // whose general attack hits for 200, doubled by +100% Bonus Damage (801).
+  // Or the form lasts the whole fight, and its attack ends it through a form
+  // with nothing in it.
+  raw.actions.push(
+    action(41, { action_type: 19, action_param_id: 700 }),
+    action(42, { action_param: 'S.P_61*0.2', other_param: 1 }),
+    action(43, { action_type: 19, action_param_id: 701 }),
+  );
+  raw.battleSkills.push({
+    id: 101,
+    Skill_Type: SKILL_TYPES.generalAttack,
+    askill_id: [11],
+    pskill_id: [],
+    ultraskill_id: -1,
+  });
+  raw.activeSkills.push(activeSkill(11, { step_list: [21] }));
+  // Transforming acts on the caster (selection 3), as in the data.
+  raw.activeSkillItems[0].askill_factor_id.push(32);
+  raw.activeSkillItems.push({
+    id: 21,
+    duration: 1000,
+    conditions: '',
+    askill_factor_id: endsEarly ? [31, 33] : [31],
+  });
+  raw.activeSkillFactors.push({
+    ...raw.activeSkillFactors[0],
+    id: 31,
+    action: [42],
+  });
+  raw.activeSkillFactors.push(
+    { ...raw.activeSkillFactors[0], id: 32, action: [41], select_target: 3 },
+    { ...raw.activeSkillFactors[0], id: 33, action: [43], select_target: 3 },
+  );
+  const form = {
+    duration: endsEarly ? 99999 : 1200,
+    modify_prop_id: [],
+    modify_prop_value: [],
+    skill_add: [],
+    skill_hangup: [],
+  };
+  raw.transformations.push(
+    {
+      ...form,
+      id: 700,
+      modify_prop_id: [801],
+      modify_prop_value: [100],
+      skill_add: ['101-100'],
+      skill_hangup: [100],
+    },
+    { ...form, id: 701 },
+  );
+  return raw;
+}
+
+test('transformations swap skills and change stats until they end', () => {
+  const result = run(withForm(false), { durationMs: 3500 });
+  assert.deepEqual(damages(result), [
+    [500, 500],
+    [1500, 400],
+    // The form ended at 1700; the hero's own attack transforms it again.
+    [2500, 500],
+    [3500, 400],
+  ]);
+  // The form's attack counts under the attack it replaced.
+  assert.deepEqual(Object.keys(result.units[0].damageBySkill), ['100']);
+  assert.deepEqual(result.unsupported, {});
+  assert.deepEqual(result.errors, []);
+});
+
+test('a transformation with nothing in it ends the form the unit is in', () => {
+  const result = run(withForm(true), { durationMs: 3500 });
+  assert.deepEqual(damages(result), [
+    [500, 500],
+    [1500, 400],
+    [2500, 500],
+    [3500, 400],
+  ]);
   assert.deepEqual(result.errors, []);
 });

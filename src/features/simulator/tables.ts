@@ -174,6 +174,20 @@ export interface AttackStateRow {
   move_action_id: number;
 }
 
+/** A form a unit transforms into, as Tyrfing's [Bloodferno Form]. */
+export interface TransformationRow {
+  id: number;
+  /** How long it lasts, in ms. */
+  duration: number;
+  /** Stats it changes, by the values in `modify_prop_value`. */
+  modify_prop_id: number[];
+  modify_prop_value: number[];
+  /** `<new>-<replaced>` battle skill ids: skills it swaps in. */
+  skill_add: string[];
+  /** Battle skills of the unit's own it suspends. */
+  skill_hangup: number[];
+}
+
 /** How an Overdrive is aimed. */
 export interface UltraSkillRow {
   /** Its `ASkill` id. */
@@ -321,6 +335,7 @@ export const BATTLE_TABLE_FILES = {
   ultraSkills: 'ultra-skill.json',
   moves: 'universal-move.json',
   attackStates: 'universal-attack-state.json',
+  transformations: 'universal-transformation.json',
 } as const;
 
 export type BattleTableName = keyof typeof BATTLE_TABLE_FILES;
@@ -352,6 +367,7 @@ interface RowTypes {
   ultraSkills: UltraSkillRow;
   moves: MoveRow;
   attackStates: AttackStateRow;
+  transformations: TransformationRow;
 }
 
 export type BattleTables = {
@@ -408,6 +424,7 @@ export function indexBattleTables(raw: RawBattleTables): BattleTables {
     ultraSkills: index('ultraSkills', raw.ultraSkills),
     moves: index('moves', raw.moves),
     attackStates: index('attackStates', raw.attackStates),
+    transformations: index('transformations', raw.transformations),
   };
 }
 

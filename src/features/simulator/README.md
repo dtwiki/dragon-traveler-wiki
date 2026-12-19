@@ -56,7 +56,8 @@ with the units it summons, against a training dummy that never acts.
   Type 16 moves a unit (`UniversalMove`: dashes, charges, knockbacks), type 4
   puts it in a state such as launched (`UniversalAttackState`), types 22, 23,
   34 and 47 knock back, launch, move the caster or pull units together; none
-  does anything here, since positions and poses aren't modelled. Type 15 puts a
+  moves anything here, since positions and poses aren't modelled, but types 16
+  and 4 fire passive trigger 37 with the move's `move_type`. Type 15 puts a
   unit in a control state ([Taunt], "cannot move", "immune to control") and
   type 46 restarts its attack as it enters a new form; neither changes
   anything, since the dummy never acts and attack variants are picked at every
@@ -88,7 +89,16 @@ with the units it summons, against a training dummy that never acts.
   how an Overdrive is aimed for a while (`action_param` `<UltraSkill>#...`);
   every aim it swaps in is at an enemy, a spot or the caster, which land on the
   dummy, so it does nothing here.
-  Type 9 summons a unit
+  Type 19 transforms a unit (`universal-transformation.json`, as into
+  [Bloodferno Form]) for `duration` ms, ending the form it is in first: each
+  `skill_add` pair `<new>-<replaced>` swaps a battle skill in, at the level and
+  under the name of the one it replaces, and the unit's own skills in
+  `skill_hangup` are suspended until the form ends. `modify_prop_id` stats go up
+  by `modify_prop_value` as they are: the one form with any, [Spider Form], has
+  `modify_prop_percent` 1 on two percentage stats, whose 100 and 10 are the
+  text's "+100% Attack Speed" and "10% Magic Defense ignored". A form with
+  nothing in it only ends the one the unit is in (Arachne's return to [Human
+  Form]). Type 9 summons a unit
   (below) and type 35 defeats the target ("Execute foes
   whose HP falls below 10%", a Mummy that self-destructs).
 - **Summons** (`minion.json`, the `action_param_id` of a type 9 action) fight

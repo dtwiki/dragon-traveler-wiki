@@ -40,6 +40,7 @@ const empty = {
   ultraSkills: [],
   moves: [],
   attackStates: [],
+  transformations: [],
 };
 
 const tables = indexBattleTables({
