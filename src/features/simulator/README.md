@@ -175,7 +175,9 @@ with the units it summons, against a training dummy that never acts.
   ("deals magic damage to the current target"; the dummy for the team), 5 the
   cast target, 8 allies,
   10 enemies, 11 everyone ("[Global Effect] increases all characters' Damage
-  Bonus"), 20 projectiles on the field, oldest first, which a filter's
+  Bonus"), 18 the opposing team as a whole, where its Overdrive Points are and
+  its centre ("generates a [Frost Vortex] at the center of the enemy team"; the
+  dummy for the team), 20 projectiles on the field, oldest first, which a filter's
   `T.Prj_T_<tag>` picks by `prj_tags` ("all [Fissures] explode"). Actions on a
   projectile act where it is: launching another from it, ending it or
   summoning there. A selection's `filter` (`universal-filter.json`) then keeps the
@@ -260,7 +262,7 @@ confirmed or corrected with recordings of real fights.
   only has the one dummy to attack. Only the dummy and units hurting
   themselves take damage, every hit lands, and the dummy stays at full HP, so
   passives on being hurt or dodging, or on HP thresholds, rarely fire. Start passives fire for their holder
-  whatever their relation limits, which name whom their effects reach. Every
+  (their `P1`) whatever their relation limits, which name whom their effects reach. Every
   unit but a summon counts as a Luminary.
 - Only summons are defeated: the dummy and the team never fall, so effects
   that defeat them are listed as not simulated by design. A Luminary brought to

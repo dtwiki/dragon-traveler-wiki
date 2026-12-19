@@ -2079,3 +2079,25 @@ test('buff blocks keep buffs off; taunts, possession and seals on the dummy chan
   assert.deepEqual(result.outOfScope, { 'redirecting damage': 1 });
   assert.deepEqual(result.errors, []);
 });
+
+test('the enemy team as a whole is the dummy, and start passives see their holder as P1', () => {
+  const raw = baseTables();
+  // At battle start, hits of 3 on the enemy team (source 18) when P1 is the
+  // holder, and of 7 when P1 is anyone else.
+  raw.selectTargets.push({ id: 18, source: 18, select_num: -1 });
+  const result = runWithHits(
+    raw,
+    [hitOn(75, 30, 3, {}, 'P1==S'), hitOn(76, 30, 7, {}, 'P1!=S')].map(
+      (hitter) => ({
+        ...hitter,
+        factor: { ...hitter.factor, select_target: 18 },
+      }),
+    ),
+  );
+  assert.deepEqual(
+    result.hits.filter((hit) => hit.damage < 100).map((hit) => hit.damage),
+    [3],
+  );
+  assert.deepEqual(result.unsupported, {});
+  assert.deepEqual(result.errors, []);
+});
