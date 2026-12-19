@@ -148,6 +148,12 @@ const TRIGGERS = {
    * how many, `P1` its holder.
    */
   stacksSpent: 35,
+  /**
+   * A unit (`P1`) is forcibly moved by `P2`: `D1` the move's `move_type`, as
+   * "When enemy units ... are forcibly displaced (Drag, Knockback, Launch)"
+   * checks `D1==7||D1==9||D1==10`.
+   */
+  displaced: 37,
   /** A unit (`P1`) leaves the fight, as "after a Mummy is defeated". */
   left: 34,
   /**
@@ -316,6 +322,19 @@ const BUFF_FACTOR_TYPES = {
   propTrigger: 16,
   /** Stat changes as type 2 has them, which the stat buffs and debuffs use. */
   statBuff: 17,
+  /**
+   * Makes the holder attack the unit the selection `factor_param` picks (3 the
+   * buff's caster), as [Taunt] does.
+   */
+  forcedTarget: 11,
+  /** Redirects a share (`factor_param`) of the damage the holder takes. */
+  redirectDamage: 18,
+  /** Possesses the holder: the caster rides along, untargetable. */
+  possess: 19,
+  /** Seals the holder's skills of the `Skill_Type`s listed (`1#4#5`). */
+  seal: 20,
+  /** Keeps buffs of the `gain_debuff` classes listed from being gained ([Buff Block]). */
+  buffBlock: 21,
 } as const;
 
 /** `UniversalSelectTarget.sort_type` of selections ranked by weight. */
@@ -439,6 +458,8 @@ interface BuffInstance {
   shield: number;
   /** Buff tags its holder can't gain while it lasts. */
   immuneTags: number[];
+  /** `gain_debuff` classes it keeps from being gained. */
+  blockedClasses: number[];
   /** An aura's row and the units it covers, which hear of it ending. */
   aura?: { halo: BuffHaloRow; scope: Scope; members: Unit[] };
   /** Passives it grants its holder while it lasts. */
@@ -1408,7 +1429,14 @@ export function simulate(
       return;
     }
     const { target } = scope;
-    if (target.buffs.some((b) => b.immuneTags.includes(buff.buff_tag))) return;
+    if (
+      target.buffs.some(
+        (b) =>
+          b.immuneTags.includes(buff.buff_tag) ||
+          b.blockedClasses.includes(buff.gain_debuff),
+      )
+    )
+      return;
     const life = atLevel(buff.life_circle, scope.skill.level);
     const expiresAt = life > 0 ? now + life : Number.POSITIVE_INFINITY;
     const existing = target.buffs.find((b) => b.buff.id === buff.id);
@@ -1432,6 +1460,7 @@ export function simulate(
         triggers: [],
         shield: 0,
         immuneTags: [],
+        blockedClasses: [],
         passives: [],
       };
       target.buffs.push(instance);
@@ -1576,6 +1605,24 @@ export function simulate(
         return;
       case BUFF_FACTOR_TYPES.immunity:
         instance.immuneTags.push(...listOf(factor.factor_param));
+        return;
+      case BUFF_FACTOR_TYPES.buffBlock:
+        instance.blockedClasses.push(...listOf(factor.factor_param));
+        return;
+      // Whom a unit attacks and where it is: the team only has the dummy to
+      // attack, and positions aren't modelled.
+      case BUFF_FACTOR_TYPES.forcedTarget:
+      case BUFF_FACTOR_TYPES.possess:
+        return;
+      // The dummy never hits anyone, so there's no damage to redirect.
+      case BUFF_FACTOR_TYPES.redirectDamage:
+        skip('redirecting damage');
+        return;
+      // The dummy never acts, so sealing its skills changes nothing; a seal on
+      // the team isn't run.
+      case BUFF_FACTOR_TYPES.seal:
+        if (scope.target !== enemy)
+          report(`buff factor type ${factor.factor_type}`);
         return;
       case BUFF_FACTOR_TYPES.aura: {
         const halo = tables.buffHalos.get(Number(factor.factor_param));
@@ -1949,7 +1996,21 @@ export function simulate(
       // Where units stand or how they're posed (launched, knocked down) isn't
       // modelled.
       case ACTION_TYPES.move:
-      case ACTION_TYPES.attackState:
+      case ACTION_TYPES.attackState: {
+        // Where units go isn't modelled, but being moved fires trigger 37.
+        const moveId =
+          action.action_type === ACTION_TYPES.move
+            ? action.action_param_id
+            : (tables.attackStates.get(action.action_param_id)
+                ?.move_action_id ?? 0);
+        const move = tables.moves.get(moveId);
+        if (move)
+          emit(TRIGGERS.displaced, scope.target, {
+            params: [move.move_type],
+            units: [scope.target, owner(scope), scope.target],
+          });
+        return;
+      }
       case ACTION_TYPES.launch:
       case ACTION_TYPES.knockBack:
       case ACTION_TYPES.pull:

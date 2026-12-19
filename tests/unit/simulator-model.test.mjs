@@ -38,6 +38,8 @@ const empty = {
   minions: [],
   minionAttrs: [],
   ultraSkills: [],
+  moves: [],
+  attackStates: [],
 };
 
 const tables = indexBattleTables({
