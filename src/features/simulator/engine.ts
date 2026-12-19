@@ -131,6 +131,23 @@ const TRIGGERS = {
   battleStart: 30,
   /** A summon (`P1`) appears, summoned by `P2`. */
   summoned: 33,
+  /**
+   * A summon (`P1`) enters the field with its starting buffs, as "allied elite
+   * summons gain [Hellfire] for 6s upon entering the field" (`P1.Buff_N_17`).
+   */
+  summonEntered: 36,
+  /**
+   * A unit (`P1`) takes a target (`P2`): "When continuously attacking the same
+   * target" counts from here. Against one dummy it happens once, as the unit
+   * enters the fight.
+   */
+  targetTaken: 29,
+  /**
+   * Stacks of a buff are spent (action 30), as "When an allied Luminary
+   * consumes [Awakening]": `D1` the buff, `D2` its tag (104 Awakening), `D3`
+   * how many, `P1` its holder.
+   */
+  stacksSpent: 35,
   /** A unit (`P1`) leaves the fight, as "after a Mummy is defeated". */
   left: 34,
   /**
@@ -147,6 +164,11 @@ const SUPPORTED_TRIGGERS = new Set<number>(Object.values(TRIGGERS));
  * never happens: the dummy doesn't fight back and the team doesn't fall.
  */
 const FATAL_DAMAGE_TRIGGER = 27;
+/**
+ * Switching targets ("Resets when changing targets"), which never happens
+ * against one dummy.
+ */
+const TARGET_SWITCH_TRIGGER = 28;
 
 /** `trigger_limit_relation` values: who an event is about, seen from the holder. */
 const RELATIONS = { self: 1, ally: 2, enemy: 4 } as const;
@@ -1865,9 +1887,23 @@ export function simulate(
         }
         removeBuff(action, scope);
         return;
-      case ACTION_TYPES.removeStacks:
-        removeBuff(action, scope, Math.max(1, action.other_param));
+      case ACTION_TYPES.removeStacks: {
+        const instance = scope.target.buffs.find(
+          (b) => b.buff.id === action.action_param_id,
+        );
+        if (!instance) return;
+        const spent = Math.min(
+          instance.stacks,
+          Math.max(1, action.other_param),
+        );
+        removeBuff(action, scope, spent);
+        const { buff } = instance;
+        emit(TRIGGERS.stacksSpent, scope.target, {
+          params: [buff.id, buff.buff_tag, spent, buff.gain_debuff],
+          units: [scope.target, owner(scope), scope.target],
+        });
         return;
+      }
       case ACTION_TYPES.projectile:
         launchProjectile(action, scope);
         return;
@@ -2183,6 +2219,8 @@ export function simulate(
       const trigger = passive.row.trigger_event;
       if (trigger === FATAL_DAMAGE_TRIGGER) {
         skip('fatal damage');
+      } else if (trigger === TARGET_SWITCH_TRIGGER) {
+        skip('switching targets');
       } else if (!SUPPORTED_TRIGGERS.has(trigger)) {
         report(`passive trigger ${trigger}`);
       } else if (trigger === TRIGGERS.timer) {
@@ -2288,6 +2326,11 @@ export function simulate(
       }
     }
     emit(TRIGGERS.summoned, unit, { params: [], units: [unit, summoner] });
+    emit(TRIGGERS.summonEntered, unit, {
+      params: [],
+      units: [unit, summoner],
+    });
+    emit(TRIGGERS.targetTaken, unit, { params: [], units: [unit, enemy] });
     const life = atLevel(minion.live_duration, level);
     if (life > 0) queue.push(now + life, () => leave(unit));
     queue.push(now + Math.max(0, minion.birth_duration), () => think(unit));
@@ -2307,6 +2350,9 @@ export function simulate(
         if (passive.row.trigger_event === trigger) runPassive(holder, passive);
       }
     }
+  }
+  for (const unit of units) {
+    emit(TRIGGERS.targetTaken, unit, { params: [], units: [unit, enemy] });
   }
   for (const unit of units) queue.push(0, () => think(unit));
 

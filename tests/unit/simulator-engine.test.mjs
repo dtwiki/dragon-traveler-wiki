@@ -1124,10 +1124,13 @@ test('summoning and leaving fire their triggers for the right units', () => {
     ),
     // Only a Luminary leaving fires this, and only summons leave here.
     hitOn(64, 34, 1000, { trigger_limit_entity_detail_type: [5] }),
+    // The summon enters with its starting buff.
+    hitOn(65, 36, 36, { trigger_limit_relation: [2] }, 'P1.Buff_T_37>=1'),
   ]);
   const passiveHits = damages(result).filter(([, damage]) => damage < 100);
   assert.deepEqual(passiveHits, [
     [0, 33],
+    [0, 36],
     [1800, 3],
     [1800, 34],
   ]);
@@ -1967,5 +1970,31 @@ test('passives run as a skill step begins and ends, and hit the current target',
   assert.deepEqual(at(3), [0, 1000, 2000]);
   assert.deepEqual(at(7), [1000, 2000, 3000]);
   assert.deepEqual(result.unsupported, {});
+  assert.deepEqual(result.errors, []);
+});
+
+test('passives run as a unit takes its target and as buff stacks are spent; switching targets never happens', () => {
+  const raw = baseTables();
+  // The hero gains 3 stacks of buff 85 and spends 2 of them (action 30).
+  raw.buffs.push(
+    buff(85, 2, [], { buff_tag: 104, overlay_type: 2, overlay_num_max: [5] }),
+  );
+  const spend = action(0, {
+    action_type: 30,
+    action_param_id: 85,
+    other_param: 2,
+  });
+  const result = runWithHits(withStartBuffs(raw, [85, 85, 85, spend], []), [
+    hitOn(75, 29, 3, { trigger_limit_relation: [1] }),
+    hitOn(76, 35, 7, {}, 'D1==85&&D2==104&&D3==2&&P1==S'),
+    hitOn(77, 28, 1000),
+  ]);
+  const passiveHits = damages(result).filter(([, damage]) => damage < 100);
+  assert.deepEqual(passiveHits, [
+    [0, 7],
+    [0, 3],
+  ]);
+  assert.deepEqual(result.unsupported, {});
+  assert.deepEqual(result.outOfScope, { 'switching targets': 1 });
   assert.deepEqual(result.errors, []);
 });
