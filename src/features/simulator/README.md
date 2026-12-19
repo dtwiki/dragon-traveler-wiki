@@ -29,7 +29,10 @@ with the units it summons, against a training dummy that never acts.
   4 Secret Skill or 5 Special Skill.
 - **Active skills** (`a-skill.json`) cast their `step_list` items in order. Each
   item lasts `duration` ms and runs factors after `delay_time`, repeating
-  `exe_num_max` times every `loop_circle_time`. Cooldowns are per skill level:
+  `exe_num_max` times every `loop_circle_time`; a factor with `exe_time` 2 runs
+  as its item ends instead (a drain "over 6s" removes its debuffs then). A
+  skill is cast at the dummy, but a support Overdrive (`skilleffect_type` 2) is
+  cast at an ally ("Select an allied Luminary"). Cooldowns are per skill level:
   first `cd_begin`, then `cd_duration` after each cast. `conditions` must hold to
   cast; they pick between general attack variants, for example.
 - **Actions** (`universal-action.json`) do the work. Type 2 changes property
@@ -43,8 +46,14 @@ with the units it summons, against a training dummy that never acts.
   before an HP change use it (with Prop 996, "added to the action's result").
   A skill's `cost_action` runs as it's cast, such as spending Awakening stacks
   ("consumes 3 stacks of [Awakening]" is type 30 with `other_param` 3).
-  Type 16 moves a unit (`UniversalMove`: dashes, charges, knockbacks), which
-  does nothing here since positions aren't modelled. Type 9 summons a unit
+  Type 16 moves a unit (`UniversalMove`: dashes, charges, knockbacks) and type 4
+  puts it in a state such as launched (`UniversalAttackState`); neither does
+  anything here, since positions and poses aren't modelled. Type 40 changes a
+  property by its value as it is ("sacrifices 10% of current HP" is
+  `S.P_1*(-0.1)`; its `other_param` 6 isn't a function, as F_6 would make the
+  loss 0). Type 43 grants `action_param_id` (at least 1) different buffs picked
+  by weight from `buff_weight#buff_weight` ("gains 1 random [Blessing Buff]").
+  Type 9 summons a unit
   (below) and type 35 defeats the target ("Execute foes
   whose HP falls below 10%", a Mummy that self-destructs).
 - **Summons** (`minion.json`, the `action_param_id` of a type 9 action) fight
@@ -64,21 +73,32 @@ with the units it summons, against a training dummy that never acts.
   value.
 - **Buffs** (`buff.json`) last `life_circle` ms; 0 means they last until the
   fight ends. `overlay_type` 2 stacks up to `overlay_num_max`; other overlay types
-  refresh. Factor type 2 adds `prop;value#prop;value` to properties while active.
-  Factor type 1 runs actions after `exe_begin_time`, repeating every
-  `exe_loop_circle`. In a buff's formulas `S` and `C` are its caster and `T` its
-  holder: buffs on enemies deal damage that scales with `S.P_2`, the caster's
-  Max HP, as their skill text says.
+  refresh. Factor types 2 and 17 (the stat buffs and debuffs) add
+  `prop;value#prop;value` to properties while active. Factor type 1 runs actions
+  after `exe_begin_time`, repeating every `exe_loop_circle`. Type 12 is a
+  shield of `formula;function` (F_5 adds the shield bonuses `P_722` and
+  `P_723`): shields add up in `P_26`, take HP loss first, and a buff whose
+  shield runs out ends as broken (`D5` 2). Type 16 names a `buff-trigger.json`
+  row: `prop_id` changes by `formula`, worked out whenever it's read, with `S`
+  the holder ("+20% Attack while in [Wild]" is `S.Buff_T_103`) and not times
+  the stacks (the one stacking buff with one counts its stacks itself). In a
+  buff's other formulas `S` and `C` are its caster and `T` its holder: buffs on
+  enemies deal damage that scales with `S.P_2`, the caster's Max HP, as their
+  skill text says.
 - **Conditions** (`universal-condition.json`) are referenced by id in lists like
   `150&&118`. Type 2 is a formula over the units, buffs (`Buff_N_<id>` is a
-  buff's stacks, `Buff_T_<tag>` counts buffs with a `buff_tag`) and event data
+  buff's stacks, `Buff_T_<tag>` counts buffs with a `buff_tag`, and
+  `Buff_P_<prop>` or `P_<prop>` counts buffs by `gain_debuff` as Prop names
+  them: 10001 buffs (2, 5), 10002 debuffs (3, 6, 7, 8), 10003 the rest, and
+  10004-10010 one class each, 2-8; each buff counts once) and event data
   (`D1`-`D7`, units `P1`-`P3`). Type 1 is a random chance. Types 3 and 4 are
   range checks. `R` is the caster, like `C` ("heals for 6% of the caster's Max
   HP" is `R.P_2`). A bare unit name such as `P2==S` compares units, and
   `P2.IFF_S` is how they relate: 1 the same unit, 2 allies, 4 enemies.
 - **Targets** (`universal-select-target.json`) by `source`: 1 the projectile's
   hit target, 2 the projectile itself, 3 self, 5 the cast target, 8 allies,
-  10 enemies. A selection's `filter` (`universal-filter.json`) then keeps the
+  10 enemies, 11 everyone ("[Global Effect] increases all characters' Damage
+  Bonus"). A selection's `filter` (`universal-filter.json`) then keeps the
   candidates on the sides in `iff`, seen from the selecting unit (1 self, 2
   other allies, 4 enemies: "grants [Fervor] to 1 other random ally Luminary" is
   `2`), of the kinds in `type_id` (1 Luminary, 2 Wyrm, 4 summon: "allied
@@ -161,6 +181,14 @@ confirmed or corrected with recordings of real fights.
   often as crits land, while damage stays the expected value.
 - A buff that runs out or is spent passes 0 as the reason it ended; the data only
   shows 2 (broken) and 3 (dispelled).
+- A support Overdrive is cast at the allied Luminary with the lowest share of
+  its HP, as most support texts pick it; the player chooses in the game. Other
+  support skills keep the dummy as their target, since one (Siren's chord)
+  fires at it what hits enemies, and aim with their own selections.
+- Shields only meet HP the team takes from itself, so they mostly stay full:
+  skills that scale with them ("150% of own current shield value") are at
+  their best. A shield buff that's granted again keeps what's left of its
+  shield.
 - Effects that link two enemies, such as Himiko's Bind, act on the dummy alone:
   the game's target weighting only prefers other units, so both ends of the link
   land on it and each hit sets the link off on the dummy itself.
