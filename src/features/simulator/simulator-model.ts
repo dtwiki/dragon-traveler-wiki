@@ -208,6 +208,10 @@ const OUT_OF_SCOPE_LABELS: [RegExp, string][] = [
     'Effects for taking fatal damage: the dummy never fights back and the team never falls',
   ],
   [
+    /^redirecting damage$/,
+    'Redirecting the damage an ally takes: the dummy never hits the team',
+  ],
+  [
     /^switching targets$/,
     'Effects for switching targets: the team only ever has the one dummy to attack',
   ],

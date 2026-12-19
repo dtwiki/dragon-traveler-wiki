@@ -132,6 +132,8 @@ function baseTables() {
     minions: [],
     minionAttrs: [],
     ultraSkills: [],
+    moves: [],
+    attackStates: [],
   };
 }
 
@@ -653,6 +655,8 @@ test('tables load by path and reject repeated ids or non-row data', async () => 
     'minion.json': raw.minions,
     'minion-attr.json': raw.minionAttrs,
     'ultra-skill.json': raw.ultraSkills,
+    'universal-move.json': raw.moves,
+    'universal-attack-state.json': raw.attackStates,
   };
   const requested = [];
   const tables = await loadBattleTables(async (path) => {
@@ -2023,5 +2027,55 @@ test('units have no projectile tags, and RNum counts the units a selection picks
     [2000, 3],
   ]);
   assert.deepEqual(result.unsupported, {});
+  assert.deepEqual(result.errors, []);
+});
+
+test('forced moves fire trigger 37 with their move type', () => {
+  const raw = baseTables();
+  // The general attack knocks the dummy back (move 600, type 7) and launches
+  // it (state 601, whose move 602 is type 10).
+  raw.activeSkillFactors[0].action = [40, 41, 42];
+  raw.actions.push(
+    action(41, { action_type: 16, action_param_id: 600 }),
+    action(42, { action_type: 4, action_param_id: 601 }),
+  );
+  raw.moves.push({ id: 600, move_type: 7 }, { id: 602, move_type: 10 });
+  raw.attackStates.push({ id: 601, move_action_id: 602 });
+  raw.selectTargets.push({ id: 51, source: 10, select_num: 1 });
+  const result = runWithHits(raw, [
+    hitOn(75, 37, 7, { trigger_limit_relation: [4] }, 'D1==7&&P2==S'),
+    hitOn(76, 37, 10, { trigger_limit_relation: [4] }, 'D1==10'),
+  ]);
+  const passiveHits = damages(result).filter(([, damage]) => damage < 100);
+  assert.deepEqual(passiveHits.slice(0, 2), [
+    [500, 7],
+    [500, 10],
+  ]);
+  assert.deepEqual(result.unsupported, {});
+  assert.deepEqual(result.errors, []);
+});
+
+test('buff blocks keep buffs off; taunts, possession and seals on the dummy change nothing', () => {
+  const raw = baseTables();
+  // Buff 86 blocks class-2 buffs, so +100% Bonus Damage (buff 85) never lands;
+  // buff 87 carries a taunt, a possession and a seal; buff 88 redirects damage.
+  raw.buffs.push(
+    buff(85, 2, [95]),
+    buff(86, 3, [96]),
+    buff(87, 3, [97, 98, 99]),
+    buff(88, 3, [94]),
+  );
+  raw.buffFactors.push(
+    buffFactor(95, 2, '801;100'),
+    buffFactor(96, 21, '2,5'),
+    buffFactor(97, 11, '3'),
+    buffFactor(98, 19, '1#0.1'),
+    buffFactor(99, 20, '1#4#5'),
+    buffFactor(94, 18, '0.6'),
+  );
+  const result = run(withStartBuffs(raw, [86, 85, 88], [87]));
+  assert.equal(result.totalDamage, 1500);
+  assert.deepEqual(result.unsupported, {});
+  assert.deepEqual(result.outOfScope, { 'redirecting damage': 1 });
   assert.deepEqual(result.errors, []);
 });

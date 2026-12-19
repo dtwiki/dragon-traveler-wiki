@@ -160,6 +160,20 @@ export interface SelectTargetRow {
   weight_buff?: string;
 }
 
+/** A forced move: a dash, a knockback, a drag. */
+export interface MoveRow {
+  id: number;
+  /** What kind of move (7, 9, 10 are what "Drag, Knockback, Launch" checks for). */
+  move_type: number;
+}
+
+/** A state a unit is put in, such as launched, and the move it makes. */
+export interface AttackStateRow {
+  id: number;
+  /** Its `UniversalMove`, or 0. */
+  move_action_id: number;
+}
+
 /** How an Overdrive is aimed. */
 export interface UltraSkillRow {
   /** Its `ASkill` id. */
@@ -305,6 +319,8 @@ export const BATTLE_TABLE_FILES = {
   minions: 'minion.json',
   minionAttrs: 'minion-attr.json',
   ultraSkills: 'ultra-skill.json',
+  moves: 'universal-move.json',
+  attackStates: 'universal-attack-state.json',
 } as const;
 
 export type BattleTableName = keyof typeof BATTLE_TABLE_FILES;
@@ -334,6 +350,8 @@ interface RowTypes {
   minions: MinionRow;
   minionAttrs: MinionAttrRow;
   ultraSkills: UltraSkillRow;
+  moves: MoveRow;
+  attackStates: AttackStateRow;
 }
 
 export type BattleTables = {
@@ -388,6 +406,8 @@ export function indexBattleTables(raw: RawBattleTables): BattleTables {
     minions: index('minions', raw.minions),
     minionAttrs: index('minionAttrs', raw.minionAttrs),
     ultraSkills: index('ultraSkills', raw.ultraSkills),
+    moves: index('moves', raw.moves),
+    attackStates: index('attackStates', raw.attackStates),
   };
 }
 
