@@ -34,8 +34,11 @@ with the units it summons, against a training dummy that never acts.
   item lasts `duration` ms and runs factors after `delay_time`, repeating
   `exe_num_max` times every `loop_circle_time`; a factor with `exe_time` 2 runs
   as its item ends instead (a drain "over 6s" removes its debuffs then). A
-  skill is cast at the dummy, but a support Overdrive (`skilleffect_type` 2) is
-  cast at an ally ("Select an allied Luminary"). Cooldowns are per skill level:
+  skill is cast at the dummy, but an Overdrive is cast at the ally auto battle
+  aims it at (`ultra-skill.json` `auto_select_info`: Xuanwu's "Can select 1
+  melee ally" is the ally with the highest Attack), and a support Overdrive
+  (`skilleffect_type` 2) aimed otherwise at an ally ("Select an allied
+  Luminary"). Cooldowns are per skill level:
   first `cd_begin`, then `cd_duration` after each cast. `conditions` must hold to
   cast; they pick between general attack variants, for example.
 - **Actions** (`universal-action.json`) do the work. Type 2 changes property
@@ -76,8 +79,10 @@ with the units it summons, against a training dummy that never acts.
   takes `action_param` seconds off the cooldown of the target's skills of
   `skill_type` `action_param_id`, or of that `ASkill` for larger ids, or that
   percent of what's left when `other_param` is 1 ("resets the cooldown");
-  type 12 adds to it ("delays the Overdrive cooldown by 2s"). Type 13 changes
-  how an Overdrive is aimed (`UltraSkill`) and does nothing here.
+  type 12 adds to it ("delays the Overdrive cooldown by 2s"). Type 13 swaps
+  how an Overdrive is aimed for a while (`action_param` `<UltraSkill>#...`);
+  every aim it swaps in is at an enemy, a spot or the caster, which land on the
+  dummy, so it does nothing here.
   Type 9 summons a unit
   (below) and type 35 defeats the target ("Execute foes
   whose HP falls below 10%", a Mummy that self-destructs).
@@ -162,6 +167,13 @@ with the units it summons, against a training dummy that never acts.
   Luminaries and Wyrms" is `1,2`) and meeting `prop_func`, a condition on the
   candidate `T`. Bounces "to other enemies" use it to skip units already hit,
   so against one dummy they find no one; buffs for summons skip their caster.
+  A selection with `sort_type` 1 ranks what's left by `weight_func`, highest
+  first, from the terms `P` (`weight_prop` `<prop>:<min>,<max>,<weight at
+min>,<weight at max>`, NAN the lowest and highest among the candidates: "the
+  ally with the lowest HP" is `3:NAN,NAN,100,1`), `B` (`weight_buff`, the same
+  over a buff's stacks), `T` (`weight_type`, `<unit kind>:<weight>;...`), `D`
+  and `L`. A buff's timed actions (factor type 1) act on its factor's
+  `select_target`, 0 the holder (3, self, is the buff's caster).
 - **Passive triggers** (`p-skill.json` `trigger_event`) aren't named in the
   data. Their meanings come from the skill text of the passives that use them
   and from the event values their conditions read:
@@ -243,13 +255,18 @@ confirmed or corrected with recordings of real fights.
   often as crits land, while damage stays the expected value.
 - A buff that runs out or is spent passes 0 as the reason it ended; the data only
   shows 2 (broken) and 3 (dispelled).
-- A support Overdrive is cast at the allied Luminary with the lowest share of
-  its HP, as most support texts pick it; the player chooses in the game. Other
-  support skills keep the dummy as their target, since one (Siren's chord)
-  fires at it what hits enemies, and aim with their own selections. So does
-  any other Overdrive, even one the player aims at an ally (Xuanwu's "Can
-  select 1 melee ally"): which side the game's aiming (`UltraSkill`) picks
-  isn't exported, so steps that need an allied target don't run.
+- A support Overdrive the game doesn't aim at allies is cast at the allied
+  Luminary with the lowest share of its HP, as most support texts pick it.
+  Other support skills keep the dummy as their target, since one (Siren's
+  chord) fires at it what hits enemies, and aim with their own selections.
+  Overdrives aimed at an enemy or a spot (around the caster, at the target)
+  land on the dummy.
+- Where units stand isn't modelled, so the distance (`D`) and line-up place
+  (`L`) terms of a selection's weights count the same for every candidate.
+- A buff ends after everything else due the moment it runs out: skills mark a
+  choice with a buff that lasts exactly as long as the steps before the one
+  that checks it (Xuanwu's 200 ms "melee ally chosen" marker, then two 100 ms
+  steps).
 - An aura covers every unit its filter lets in for as long as it lasts, since
   where units stand isn't modelled; units arriving later aren't added.
 - A dispel takes buffs in the order they were gained.

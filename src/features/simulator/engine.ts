@@ -266,6 +266,14 @@ const BUFF_FACTOR_TYPES = {
   statBuff: 17,
 } as const;
 
+/** `UniversalSelectTarget.sort_type` of selections ranked by weight. */
+const SORT_BY_WEIGHT = 1;
+/**
+ * Weight terms of where units stand (`D` distance, `L` place in the line-up),
+ * which isn't modelled: they weigh every candidate the same.
+ */
+const UNPLACED_WEIGHT = 1;
+
 /** `UniversalSelectTarget.source` values. */
 const TARGET_SOURCES = {
   hitTarget: 1,
@@ -914,7 +922,77 @@ export function simulate(
     return passes || reportCount > reported;
   };
 
-  /** Candidates narrowed by the selection's filter, then cut to `select_num`. */
+  /**
+   * A weight term's value for a candidate: from `atMin` at `min` to `atMax` at
+   * `max` (NAN: the lowest and highest among the candidates), as "the ally with
+   * the lowest HP percentage" is `3:NAN,NAN,100,1`.
+   */
+  const scaledWeight = (
+    spec: string,
+    values: number[],
+    value: number,
+  ): number => {
+    const [rawMin, rawMax, atMin, atMax] = spec.split(',').map(Number);
+    const min = Number.isNaN(rawMin) ? Math.min(...values) : rawMin;
+    const max = Number.isNaN(rawMax) ? Math.max(...values) : rawMax;
+    if (max <= min) return atMin;
+    const share = Math.max(0, Math.min(1, (value - min) / (max - min)));
+    return atMin + share * (atMax - atMin);
+  };
+
+  /** Candidates ranked by the selection's weights, highest first. */
+  const rankByWeight = (
+    row: SelectTargetRow,
+    candidates: Unit[],
+    scope: Scope,
+  ): Unit[] => {
+    const termWeights = (
+      spec: string | undefined,
+      read: (unit: Unit, id: number) => number,
+    ): number[] => {
+      const match = /^(-?\d+):(.+)$/.exec(spec?.trim() ?? '');
+      if (!match) return candidates.map(() => 0);
+      const values = candidates.map((unit) => read(unit, Number(match[1])));
+      return values.map((value) => scaledWeight(match[2], values, value));
+    };
+    const props = termWeights(row.weight_prop, (unit, id) => prop(unit, id));
+    const buffs = termWeights(row.weight_buff, (unit, id) => {
+      const instance = unit.buffs.find((b) => b.buff.id === id);
+      return instance?.stacks ?? 0;
+    });
+    const types = new Map<number, number>();
+    for (const part of (row.weight_type ?? '').split(';')) {
+      const [kind, weight] = part.split(':').map(Number);
+      if (!Number.isNaN(kind) && !Number.isNaN(weight)) types.set(kind, weight);
+    }
+    const formula = row.weight_func ?? '';
+    const weights = candidates.map((unit, index) =>
+      evaluate(
+        formula.replace(/\b([PTBDL])\b(?![._])/g, (term) => {
+          switch (term) {
+            case 'P':
+              return `(${props[index]})`;
+            case 'B':
+              return `(${buffs[index]})`;
+            case 'T':
+              return `(${types.get(unit.type) ?? 0})`;
+            default:
+              return `(${UNPLACED_WEIGHT})`;
+          }
+        }),
+        { ...scope, target: unit, projectile: undefined },
+      ),
+    );
+    return candidates
+      .map((unit, index) => ({ unit, weight: weights[index] }))
+      .sort((a, b) => b.weight - a.weight)
+      .map(({ unit }) => unit);
+  };
+
+  /**
+   * Candidates narrowed by the selection's filter, ranked by its weights, then
+   * cut to `select_num`.
+   */
   const narrow = (
     row: SelectTargetRow,
     candidates: Unit[],
@@ -929,6 +1007,12 @@ export function simulate(
       }
       kept = candidates.filter((unit) => passesFilter(filter, unit, scope));
     }
+    if (
+      row.sort_type === SORT_BY_WEIGHT &&
+      (row.weight_func ?? '').trim() !== '' &&
+      kept.length > 1
+    )
+      kept = rankByWeight(row, kept, scope);
     return row.select_num > 0 ? kept.slice(0, row.select_num) : kept;
   };
 
@@ -1305,7 +1389,7 @@ export function simulate(
 
   const scheduleExpiry = (holder: Unit, buff: BuffRow, at: number) => {
     if (!Number.isFinite(at)) return;
-    queue.push(at, () => {
+    const expire = () => {
       const instance = holder.buffs.find((b) => b.buff.id === buff.id);
       if (!instance || instance.expiresAt > now) return;
       endBuff(holder, instance);
@@ -1313,7 +1397,12 @@ export function simulate(
       // restores HP").
       if (buff.jump_over_target_buffid > 0)
         addBuff(buff.jump_over_target_buffid, instance.scope);
-    });
+    };
+    // A buff ends after what else is due that moment: skills mark a choice
+    // with a buff lasting exactly as long as the steps before the one that
+    // checks it (Xuanwu's 200 ms "melee ally chosen" marker, then two 100 ms
+    // steps).
+    queue.push(at, () => queue.push(now, expire));
   };
 
   const extendBuff = (action: ActionRow, scope: Scope) => {
@@ -1477,7 +1566,11 @@ export function simulate(
           const at = now + factor.exe_begin_time + run * factor.exe_loop_circle;
           queue.push(at, () => {
             if (!scope.target.buffs.includes(instance)) return;
-            for (const actionId of factor.action) runAction(actionId, scope);
+            // Selection 3 (self) is the buff's caster, as a marker the aimed
+            // ally's buff gives back to the caster.
+            for (const each of selectScopes(factor.select_target, scope)) {
+              for (const actionId of factor.action) runAction(actionId, each);
+            }
           });
         }
         return;
@@ -1788,16 +1881,34 @@ export function simulate(
   };
 
   /**
-   * Whom a skill is cast at: the dummy, or for a support Overdrive the ally the
-   * player would pick, here the Luminary with the lowest share of its HP, as
-   * most support texts have it.
+   * Whom a skill is cast at: the dummy, or for an Overdrive the ally auto
+   * battle aims it at (`UltraSkill`: Xuanwu's "Can select 1 melee ally" picks
+   * the one with the highest Attack). A support Overdrive aimed otherwise goes
+   * to the Luminary with the lowest share of its HP, as most support texts have
+   * it.
    */
-  const castTarget = (unit: Unit, row: ActiveSkillRow): Unit => {
+  const castTarget = (
+    unit: Unit,
+    row: ActiveSkillRow,
+    skill: SkillLoadout,
+  ): Unit => {
+    if (row.skill_type !== OVERDRIVE_SKILL_TYPE) return enemy;
+    const aim = tables.ultraSkills.get(row.id);
+    const aimRow = aim && tables.selectTargets.get(aim.auto_select_info);
+    // Overdrives aimed at an enemy or a spot (around the caster, at the target)
+    // land on the dummy.
     if (
-      row.skill_type !== OVERDRIVE_SKILL_TYPE ||
-      row.skilleffect_type !== SUPPORT_SKILL
-    )
-      return enemy;
+      aimRow?.source === TARGET_SOURCES.allies ||
+      aimRow?.source === TARGET_SOURCES.everyone
+    ) {
+      const [picked] = selectTargets(aimRow.id, {
+        actor: unit,
+        target: enemy,
+        skill,
+      });
+      if (picked) return picked;
+    }
+    if (row.skilleffect_type !== SUPPORT_SKILL) return enemy;
     const allies = everyone.filter(
       (other) => other.side === unit.side && other.type === UNIT_TYPES.luminary,
     );
@@ -1827,7 +1938,7 @@ export function simulate(
     for (const actionId of row.cost_action) {
       runAction(actionId, { actor: unit, target: unit, skill });
     }
-    const target = castTarget(unit, row);
+    const target = castTarget(unit, row, skill);
     const scope: Scope = { actor: unit, target, skill };
     const castEvent: EventData = {
       params: [0, row.id, row.skill_type],
@@ -1902,7 +2013,7 @@ export function simulate(
   const usable = (unit: Unit, state: ActiveState): boolean =>
     checkConditions(state.row.conditions, {
       actor: unit,
-      target: castTarget(unit, state.row),
+      target: castTarget(unit, state.row, state.skill),
       skill: state.skill,
     });
 

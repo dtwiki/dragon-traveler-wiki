@@ -131,6 +131,7 @@ function baseTables() {
     props: [],
     minions: [],
     minionAttrs: [],
+    ultraSkills: [],
   };
 }
 
@@ -556,6 +557,7 @@ test('buffs on the enemy run timed actions credited to the caster, with S as the
     exe_begin_time: 100,
     exe_loop_circle: 1000,
     exe_loop_num_max: 2,
+    select_target: 0,
   });
   const result = run(raw);
   assert.deepEqual(
@@ -650,6 +652,7 @@ test('tables load by path and reject repeated ids or non-row data', async () => 
     'prop.json': raw.props,
     'minion.json': raw.minions,
     'minion-attr.json': raw.minionAttrs,
+    'ultra-skill.json': raw.ultraSkills,
   };
   const requested = [];
   const tables = await loadBattleTables(async (path) => {
@@ -1335,6 +1338,7 @@ const buffFactor = (id, type, param) => ({
   exe_begin_time: 0,
   exe_loop_circle: 0,
   exe_loop_num_max: 1,
+  select_target: 0,
 });
 
 /**
@@ -1683,12 +1687,13 @@ test('auras, granted skills, immunities and kept-up stat formulas last as long a
     action(94, { action_type: 6, action_param_id: 68 }),
     hitAction(95, '7'),
   );
-  // Buff 66 (+1000%) is kept off by the immunity to its tag.
+  // Buff 66 (+1000%) is kept off by the immunity to its tag. Buff 60 ends
+  // after the hit due the moment it runs out (1500 ms).
   const result = run(withStartBuffs(raw, [60, 66], []));
   assert.deepEqual(damages(result), [
     [500, 1250],
     [1000, 17.5],
-    [1500, 500],
+    [1500, 1250],
     [2500, 500],
   ]);
   assert.deepEqual(result.unsupported, {});
@@ -1819,5 +1824,120 @@ test('buffs turn into others at full stacks and as their time runs out', () => {
     [1500, 2500],
     [2500, 2500],
   ]);
+  assert.deepEqual(result.errors, []);
+});
+
+/**
+ * Adds an Overdrive (ASkill 11) cast once at the start, whose single 0 ms
+ * factor runs `actionId` on the cast target.
+ */
+function withOverdrive(raw, steps, overrides = {}) {
+  raw.activeSkills.push(
+    activeSkill(11, {
+      skill_type: 3,
+      cd_duration: [99999],
+      priority: 2,
+      step_list: steps.map((step) => step.id),
+      ...overrides,
+    }),
+  );
+  raw.battleSkills[0].askill_id.push(11);
+  raw.activeSkillItems.push(
+    ...steps.map((step) => ({
+      id: step.id,
+      duration: step.duration,
+      conditions: step.conditions ?? '',
+      askill_factor_id: step.factors,
+    })),
+  );
+  return raw;
+}
+
+const factorOn = (id, actions, selectTarget = 0) => ({
+  id,
+  action: actions,
+  delay_time: 0,
+  exe_num_max: 1,
+  loop_circle_time: 0,
+  select_target: selectTarget,
+  exe_time: 1,
+});
+
+test('selections rank candidates by their weights, and Overdrives aim as auto battle does', () => {
+  const raw = withOverdrive(baseTables(), [
+    { id: 21, duration: 100, factors: [31] },
+  ]);
+  // The Overdrive gives its target +100% Bonus Damage; auto battle aims it at
+  // the ally with the highest Attack.
+  raw.activeSkillFactors.push(factorOn(31, [41]));
+  raw.actions.push(action(41, { action_type: 5, action_param_id: 85 }));
+  raw.buffs.push(buff(85, 2, [95]));
+  raw.buffFactors.push(buffFactor(95, 2, '801;100'));
+  raw.ultraSkills.push({ id: 11, auto_select_info: 52 });
+  raw.selectTargets.push({
+    id: 52,
+    source: 8,
+    select_num: 1,
+    filter: 0,
+    sort_type: 1,
+    weight_func: 'P',
+    weight_prop: '61:NAN,NAN,0,1',
+  });
+  const team = (tables) => {
+    const loadout = resolveCharacter(tables, 'hero_ssr', 1, maxSkillLevels());
+    return [
+      { id: 'weak', stats: HERO_STATS, loadout },
+      { id: 'strong', stats: { ...HERO_STATS, 1001: 3000 }, loadout },
+    ];
+  };
+  const damageOf = (rows) => {
+    const tables = indexBattleTables(rows);
+    const result = simulate(tables, team(tables), DUMMY, { durationMs: 3000 });
+    assert.deepEqual(result.errors, []);
+    return result.units.map((unit) => unit.damage);
+  };
+  assert.deepEqual(damageOf(raw), [1500, 9000]);
+  // Without its aim the Overdrive lands on the dummy, which helps no one.
+  assert.deepEqual(damageOf({ ...raw, ultraSkills: [] }), [1500, 4500]);
+});
+
+test("a buff ends after the steps due as it runs out, which check it's there", () => {
+  // Step 21 marks the hero for 200 ms; step 23 begins exactly then and runs
+  // only while the mark is there.
+  const raw = withOverdrive(baseTables(), [
+    { id: 21, duration: 100, factors: [31] },
+    { id: 22, duration: 100, factors: [] },
+    { id: 23, duration: 100, factors: [33], conditions: '61' },
+  ]);
+  raw.activeSkillFactors.push(factorOn(31, [41], 3), factorOn(33, [43], 51));
+  raw.actions.push(
+    action(41, { action_type: 5, action_param_id: 85 }),
+    hitAction(43, '1000'),
+  );
+  raw.buffs.push(buff(85, 2, [], { life_circle: [200] }));
+  raw.conditions.push({
+    id: 61,
+    condition_type: 2,
+    func: 'S.Buff_N_85==1',
+    random_chance: '0',
+  });
+  raw.selectTargets.push({ id: 51, source: 10, select_num: 1 });
+  const result = run(raw);
+  assert.deepEqual(damages(result)[0], [200, 1000]);
+  assert.deepEqual(result.errors, []);
+});
+
+test('timed buff actions act on whom their selection picks', () => {
+  const raw = baseTables();
+  // A buff on the hero hits the dummy (selection 51) as it's gained.
+  raw.buffs.push(buff(85, 2, [95]));
+  raw.buffFactors.push({
+    ...buffFactor(95, 1, ''),
+    action: [97],
+    select_target: 51,
+  });
+  raw.actions.push(hitAction(97, '1000'));
+  const result = run(withStartBuffs(raw, [85], []));
+  assert.deepEqual(damages(result)[0], [0, 1000]);
   assert.deepEqual(result.errors, []);
 });
