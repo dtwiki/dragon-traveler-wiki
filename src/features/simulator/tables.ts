@@ -148,6 +148,24 @@ export interface SelectTargetRow {
   select_num: number;
   /** A `UniversalFilter` row candidates must pass, or 0. */
   filter: number;
+  /** 1: candidates are ranked by `weight_func`, highest first. */
+  sort_type?: number;
+  /** How a candidate's weight is worked out from the terms below (`P*T`). */
+  weight_func?: string;
+  /** `P`: `<prop>:<min>,<max>,<weight at min>,<weight at max>`. */
+  weight_prop?: string;
+  /** `T`: `<unit kind>:<weight>;...`. */
+  weight_type?: string;
+  /** `B`: `<buff>:<min stacks>,<max stacks>,<weight at min>,<weight at max>`. */
+  weight_buff?: string;
+}
+
+/** How an Overdrive is aimed. */
+export interface UltraSkillRow {
+  /** Its `ASkill` id. */
+  id: number;
+  /** The selection auto battle aims it with. */
+  auto_select_info: number;
 }
 
 /** Which candidates a target selection keeps. */
@@ -200,6 +218,8 @@ export interface BuffFactorRow {
   exe_begin_time: number;
   exe_loop_circle: number;
   exe_loop_num_max: number;
+  /** Whom its timed actions act on: 0 the holder, else a selection. */
+  select_target: number;
 }
 
 /**
@@ -284,6 +304,7 @@ export const BATTLE_TABLE_FILES = {
   props: 'prop.json',
   minions: 'minion.json',
   minionAttrs: 'minion-attr.json',
+  ultraSkills: 'ultra-skill.json',
 } as const;
 
 export type BattleTableName = keyof typeof BATTLE_TABLE_FILES;
@@ -312,6 +333,7 @@ interface RowTypes {
   props: PropRow;
   minions: MinionRow;
   minionAttrs: MinionAttrRow;
+  ultraSkills: UltraSkillRow;
 }
 
 export type BattleTables = {
@@ -365,6 +387,7 @@ export function indexBattleTables(raw: RawBattleTables): BattleTables {
     props: index('props', raw.props),
     minions: index('minions', raw.minions),
     minionAttrs: index('minionAttrs', raw.minionAttrs),
+    ultraSkills: index('ultraSkills', raw.ultraSkills),
   };
 }
 

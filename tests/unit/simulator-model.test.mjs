@@ -36,6 +36,7 @@ const empty = {
   props: [],
   minions: [],
   minionAttrs: [],
+  ultraSkills: [],
 };
 
 const tables = indexBattleTables({
