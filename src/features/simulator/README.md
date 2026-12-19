@@ -149,7 +149,11 @@ with the units it summons, against a training dummy that never acts.
   `JobDepartment`, 101-106) and `CampSameNum_S_T` how many two units share;
   summons and the dummy have none. Prop 39 is a Luminary's range type
   (`JobRangeType`: 1 melee, 2 ranged), as "if the target is melee" reads it;
-  summons and the dummy have none either.
+  summons and the dummy have none either. `RNum_S_<selection>` is how many
+  units a selection picks for a unit ("When no enemy is afflicted with
+  [Cocoon]" is `RNum_S_66102307<1`). `T.Prj_T_<tag>` is 0 for a unit, which
+  has no projectile tags: barriers that intercept enemy projectiles test the
+  units they touch too, and the dummy fires none.
 - **Projectiles** (`projectile.json`) stay on the field from launch, after
   `prj_delay_duration`, until `prj_duration` runs out (0 or less: until
   something ends them). Their `logic_create` and `logic_trigger` rows

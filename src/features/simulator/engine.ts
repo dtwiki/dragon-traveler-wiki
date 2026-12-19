@@ -876,10 +876,25 @@ export function simulate(
           if (condition)
             return checkCondition(Number(condition[1]), scope) ? 1 : 0;
           const tag = /^T\.Prj_T_(\d+)$/.exec(ref.name);
-          if (tag && scope.projectile)
-            return scope.projectile.row.prj_tags.includes(Number(tag[1]))
+          // A unit has no projectile tags: barriers that intercept enemy
+          // projectiles ("capable of intercepting up to 20 projectiles") test
+          // the units they touch too.
+          if (tag)
+            return scope.projectile?.row.prj_tags.includes(Number(tag[1]))
               ? 1
               : 0;
+          // How many units a selection picks for a unit: "When no enemy is
+          // afflicted with [Cocoon]" is `RNum_S_<enemies with [Cocoon]><1`.
+          const count = /^RNum_([A-Z]\d?)_(\d+)$/.exec(ref.name);
+          if (count) {
+            const unit = scopeUnit(scope, count[1]);
+            if (unit)
+              return selectTargets(Number(count[2]), {
+                ...scope,
+                actor: unit,
+                projectile: undefined,
+              }).length;
+          }
           const faction = /^CampHad_([A-Z]\d?)_(\d+)$/.exec(ref.name);
           if (faction) {
             const unit = scopeUnit(scope, faction[1]);

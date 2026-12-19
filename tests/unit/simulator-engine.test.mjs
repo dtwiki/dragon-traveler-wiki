@@ -946,10 +946,10 @@ test('target filters narrow candidates by side, kind and condition', () => {
   assert.equal(hitCount({ prop_func: 'CampHad_T_101' }), 0);
   assert.equal(hitCount({ prop_func: 'T.P_39==0&&S.P_39==1' }), 3);
   // A condition the engine can't read keeps the candidate and is counted.
-  const unknown = filtered({ prop_func: 'RNum_T_39>0' });
+  const unknown = filtered({ prop_func: 'Mystery_T_39>0' });
   assert.equal(unknown.hits.length, 3);
   assert.deepEqual(unknown.unsupported, {
-    'formula name RNum_T_N': 3,
+    'formula name Mystery_T_N': 3,
   });
 });
 
@@ -1996,5 +1996,32 @@ test('passives run as a unit takes its target and as buff stacks are spent; swit
   ]);
   assert.deepEqual(result.unsupported, {});
   assert.deepEqual(result.outOfScope, { 'switching targets': 1 });
+  assert.deepEqual(result.errors, []);
+});
+
+test('units have no projectile tags, and RNum counts the units a selection picks', () => {
+  const raw = baseTables();
+  raw.selectTargets.push(
+    { id: 51, source: 10, select_num: 1 },
+    { id: 52, source: 10, select_num: 99, filter: 501 },
+  );
+  // Filter 501 keeps enemy projectiles of tag 1: never the dummy.
+  raw.filters.push({
+    id: 501,
+    iff: '4',
+    type_id: '',
+    prop_func: 'T.Prj_T_1==1',
+  });
+  const result = runWithHits(raw, [
+    hitOn(75, 16, 3, {}, 'RNum_S_51==1'),
+    hitOn(76, 16, 7, {}, 'RNum_S_52>=1'),
+  ]);
+  const passiveHits = damages(result).filter(([, damage]) => damage < 100);
+  assert.deepEqual(passiveHits, [
+    [0, 3],
+    [1000, 3],
+    [2000, 3],
+  ]);
+  assert.deepEqual(result.unsupported, {});
   assert.deepEqual(result.errors, []);
 });
