@@ -13,6 +13,8 @@ export interface HeroRow {
   attack_radius: number;
   /** The character's factions (101-106), which `CampHad_` checks read. */
   JobDepartment: number[];
+  /** 1 melee, 2 ranged: Prop 39, as "if the target is melee" reads it. */
+  JobRangeType: number;
 }
 
 /** A summoned unit (m.db `Minion`), created by action type 9. */
@@ -86,6 +88,8 @@ export interface ActiveSkillItemRow {
   id: number;
   duration: number;
   askill_factor_id: number[];
+  /** Conditions the step runs on, as "for every 5 stacks, fires 10 more arrows". */
+  conditions: string;
 }
 
 export interface ActiveSkillFactorRow {
@@ -224,12 +228,22 @@ export interface ProjectileRow {
   id: number;
   logic_create: number[];
   logic_trigger: number[];
+  logic_in: number[];
+  logic_out: number[];
+  logic_destroy: number[];
+  collide_target_filter: number;
+  prj_delay_duration: number;
+  prj_duration: number[];
+  prj_tags: number[];
 }
 
 export interface ProjectileLogicRow {
   id: number;
   action: number[];
   exe_delay: number;
+  exe_loop_circle: number;
+  exe_loop_num_max: number;
+  exe_single_num_max: number;
   select_target: number;
 }
 

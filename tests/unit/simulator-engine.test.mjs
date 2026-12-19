@@ -60,6 +60,7 @@ function baseTables() {
         HeroSkill: 1,
         attack_radius: 1,
         JobDepartment: [104],
+        JobRangeType: 1,
       },
       {
         id: 2,
@@ -69,6 +70,7 @@ function baseTables() {
         HeroSkill: 2,
         attack_radius: 1,
         JobDepartment: [],
+        JobRangeType: 2,
       },
     ],
     heroSkills: [
@@ -91,7 +93,9 @@ function baseTables() {
       },
     ],
     activeSkills: [activeSkill(10, { step_list: [20] })],
-    activeSkillItems: [{ id: 20, duration: 1000, askill_factor_id: [30] }],
+    activeSkillItems: [
+      { id: 20, duration: 1000, conditions: '', askill_factor_id: [30] },
+    ],
     activeSkillFactors: [
       {
         id: 30,
@@ -176,6 +180,32 @@ function withPassives(raw, passives, factors, actions, conditions = []) {
 const hitAction = (id, formula) =>
   action(id, { action_param: formula, other_param: 1 });
 
+const projectile = (id, overrides) => ({
+  id,
+  logic_create: [],
+  logic_trigger: [],
+  logic_in: [],
+  logic_out: [],
+  logic_destroy: [],
+  collide_target_filter: 1,
+  prj_delay_duration: 0,
+  prj_duration: [5000],
+  prj_tags: [],
+  ...overrides,
+});
+
+/** A projectile logic row that runs `actions` on the hit target once. */
+const projectileLogic = (id, actions, overrides) => ({
+  id,
+  action: actions,
+  exe_delay: 0,
+  exe_loop_circle: 0,
+  exe_loop_num_max: -1,
+  exe_single_num_max: -1,
+  select_target: 27,
+  ...overrides,
+});
+
 const damages = (result) => result.hits.map((hit) => [hit.time, hit.damage]);
 
 const HERO_STATS = { 1001: 1000, 1002: 10000, 28: 1 };
@@ -236,7 +266,12 @@ test('skills cast by priority once off cooldown, then the general attack resumes
       step_list: [21],
     }),
   );
-  raw.activeSkillItems.push({ id: 21, duration: 500, askill_factor_id: [31] });
+  raw.activeSkillItems.push({
+    id: 21,
+    duration: 500,
+    conditions: '',
+    askill_factor_id: [31],
+  });
   raw.activeSkillFactors.push({
     id: 31,
     action: [41],
@@ -353,18 +388,152 @@ test('value limits cap Max HP based damage', () => {
   );
 });
 
+test('a skill step runs only when its conditions hold as it begins', () => {
+  const raw = baseTables();
+  // After the swing, a step marks the caster with buff 60. The next step needs
+  // twice the caster's Attack and is skipped, taking no time; the last needs
+  // the mark and swings for 2000.
+  raw.activeSkills[0].step_list = [20, 23, 21, 22];
+  raw.activeSkillItems.push(
+    { id: 23, duration: 0, conditions: '', askill_factor_id: [32] },
+    { id: 21, duration: 1000, conditions: '57', askill_factor_id: [30] },
+    { id: 22, duration: 1000, conditions: '58', askill_factor_id: [31] },
+  );
+  raw.activeSkillFactors.push(
+    { ...raw.activeSkillFactors[0], id: 31, action: [41] },
+    {
+      ...raw.activeSkillFactors[0],
+      id: 32,
+      action: [42],
+      delay_time: 0,
+      select_target: 3,
+    },
+  );
+  raw.actions.push(
+    hitAction(41, 'S.P_61*2'),
+    action(42, { action_type: 5, action_param_id: 60 }),
+  );
+  raw.buffs.push({
+    id: 60,
+    buff_tag: 1,
+    gain_debuff: 2,
+    buff_factor: [],
+    life_circle: [0],
+    overlay_type: 1,
+    overlay_num_max: [1],
+    dispel_power: 0,
+  });
+  raw.conditions.push(
+    { id: 57, condition_type: 2, func: 'S.P_61>=2000', random_chance: '0' },
+    { id: 58, condition_type: 2, func: 'S.Buff_N_60>=1', random_chance: '0' },
+  );
+  const result = run(raw, { durationMs: 2000 });
+  assert.deepEqual(damages(result), [
+    [500, 500],
+    [1500, 2000],
+  ]);
+  assert.deepEqual(result.errors, []);
+});
+
 test('projectiles run their trigger logic on the target', () => {
   const raw = baseTables();
   raw.actions[0] = action(40, { action_type: 7, action_param_id: 80 });
   raw.actions.push(action(43, { action_param: 'S.P_61*0.2', other_param: 1 }));
-  raw.projectiles.push({ id: 80, logic_create: [], logic_trigger: [81] });
-  raw.projectileLogic.push({
-    id: 81,
-    action: [43],
-    exe_delay: 0,
-    select_target: 27,
-  });
+  raw.projectiles.push(projectile(80, { logic_trigger: [81] }));
+  raw.projectileLogic.push(projectileLogic(81, [43]));
   assert.equal(run(raw).totalDamage, 600);
+});
+
+test('projectiles stay on the field, and field selections act on them', () => {
+  const raw = baseTables();
+  // Each attack leaves a Fissure (tag 973) that hits every 1000 ms; 100 ms
+  // before the next, the oldest Fissure explodes and is destroyed.
+  raw.actions[0] = action(40, { action_type: 7, action_param_id: 80 });
+  raw.actions.push(
+    hitAction(43, 'S.P_61*0.1'),
+    action(44, { action_type: 7, action_param_id: 82 }),
+    action(45, { action_type: 8, action_param_id: 0 }),
+    hitAction(46, 'S.P_61*2'),
+    hitAction(47, 'S.P_61*0.01'),
+  );
+  raw.projectiles.push(
+    projectile(80, {
+      logic_create: [81],
+      logic_destroy: [84],
+      prj_duration: [9000000],
+      prj_tags: [973],
+    }),
+    projectile(82, { logic_create: [83], prj_duration: [100] }),
+  );
+  raw.projectileLogic.push(
+    projectileLogic(81, [43], { exe_loop_circle: 1000 }),
+    projectileLogic(83, [46]),
+    projectileLogic(84, [47]),
+  );
+  raw.filters.push({
+    id: 5,
+    iff: '1,2',
+    type_id: '',
+    prop_func: 'T.Prj_T_973>=1',
+  });
+  raw.selectTargets.push({ id: 52, source: 20, select_num: 1, filter: 5 });
+  raw.activeSkillItems[0].askill_factor_id = [31, 30];
+  raw.activeSkillFactors.push({
+    id: 31,
+    action: [44, 45],
+    delay_time: 400,
+    exe_num_max: 1,
+    loop_circle_time: 0,
+    select_target: 52,
+    exe_time: 1,
+  });
+  const result = run(raw);
+  assert.deepEqual(damages(result), [
+    [500, 100],
+    [1400, 2000],
+    [1400, 10],
+    [1500, 100],
+    [2400, 2000],
+    [2400, 10],
+    [2500, 100],
+  ]);
+  assert.deepEqual(result.unsupported, {});
+  assert.deepEqual(result.errors, []);
+});
+
+test("a projectile's area covers the units its filter lets in until it runs out", () => {
+  const raw = baseTables();
+  raw.actions[0] = action(40, { action_type: 7, action_param_id: 90 });
+  raw.actions.push(hitAction(43, 'S.P_61*0.1'), hitAction(47, 'S.P_61*0.001'));
+  raw.filters.push({ id: 14, iff: '4', type_id: '', prop_func: '' });
+  raw.projectiles.push(
+    projectile(90, {
+      logic_in: [91],
+      logic_out: [92],
+      collide_target_filter: 14,
+      prj_duration: [1200],
+    }),
+  );
+  raw.projectileLogic.push(
+    // Every 400 ms, but at most twice for each unit.
+    projectileLogic(91, [43], {
+      exe_loop_circle: 400,
+      exe_single_num_max: 2,
+    }),
+    projectileLogic(92, [47]),
+  );
+  const result = run(raw);
+  assert.deepEqual(damages(result), [
+    [500, 100],
+    [900, 100],
+    [1500, 100],
+    [1700, 1],
+    [1900, 100],
+    [2500, 100],
+    [2700, 1],
+    [2900, 100],
+  ]);
+  assert.deepEqual(result.errors, []);
 });
 
 test('buffs on the enemy run timed actions credited to the caster, with S as the caster', () => {
@@ -717,7 +886,12 @@ test('casting pays its cost actions, spending or removing buffs', () => {
       step_list: [21],
     }),
   );
-  raw.activeSkillItems.push({ id: 21, duration: 500, askill_factor_id: [31] });
+  raw.activeSkillItems.push({
+    id: 21,
+    duration: 500,
+    conditions: '',
+    askill_factor_id: [31],
+  });
   raw.activeSkillFactors.push({
     id: 31,
     action: [41],
@@ -761,8 +935,10 @@ test('target filters narrow candidates by side, kind and condition', () => {
   assert.equal(hitCount({ type_id: '2,4' }), 0);
   assert.equal(hitCount({ prop_func: 'T.P_2>=1000000&&S.P_61==1000' }), 3);
   assert.equal(hitCount({ prop_func: 'T.P_2>1000000' }), 0);
-  // The dummy belongs to no faction.
+  // The dummy belongs to no faction and has no range type; the melee hero
+  // (`JobRangeType` 1) does.
   assert.equal(hitCount({ prop_func: 'CampHad_T_101' }), 0);
+  assert.equal(hitCount({ prop_func: 'T.P_39==0&&S.P_39==1' }), 3);
   // A condition the engine can't read keeps the candidate and is counted.
   const unknown = filtered({ prop_func: 'RNum_T_39>0' });
   assert.equal(unknown.hits.length, 3);
@@ -989,6 +1165,7 @@ test('a defeat action ends a summon and is reported against the dummy', () => {
   raw.activeSkillItems.push({
     id: 21,
     duration: 1000,
+    conditions: '',
     askill_factor_id: [30, 31],
   });
   raw.activeSkillFactors.push({
@@ -1000,7 +1177,12 @@ test('a defeat action ends a summon and is reported against the dummy', () => {
     select_target: 3,
   });
   raw.activeSkills[0].step_list = [22];
-  raw.activeSkillItems.push({ id: 22, duration: 1000, askill_factor_id: [32] });
+  raw.activeSkillItems.push({
+    id: 22,
+    duration: 1000,
+    conditions: '',
+    askill_factor_id: [32],
+  });
   raw.activeSkillFactors.push({
     ...raw.activeSkillFactors[0],
     id: 32,
@@ -1314,6 +1496,7 @@ test('support Overdrives are cast at the ally lowest on HP, and factors can wait
   raw.activeSkillItems.push({
     id: 21,
     duration: 1000,
+    conditions: '',
     askill_factor_id: [31, 33],
   });
   raw.activeSkillFactors.push(
@@ -1410,7 +1593,12 @@ test('cooldowns shorten, and aiming an Overdrive differently changes nothing', (
     }),
   );
   raw.battleSkills[0].askill_id.push(11);
-  raw.activeSkillItems.push({ id: 21, duration: 1000, askill_factor_id: [31] });
+  raw.activeSkillItems.push({
+    id: 21,
+    duration: 1000,
+    conditions: '',
+    askill_factor_id: [31],
+  });
   const factor = (id, actionId) => ({
     id,
     action: [actionId],
