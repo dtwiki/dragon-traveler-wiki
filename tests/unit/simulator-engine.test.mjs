@@ -59,6 +59,7 @@ function baseTables() {
         GeneralAttack: [100],
         HeroSkill: 1,
         attack_radius: 1,
+        JobDepartment: [104],
       },
       {
         id: 2,
@@ -67,6 +68,7 @@ function baseTables() {
         GeneralAttack: [],
         HeroSkill: 2,
         attack_radius: 1,
+        JobDepartment: [],
       },
     ],
     heroSkills: [
@@ -118,6 +120,8 @@ function baseTables() {
     buffs: [],
     buffFactors: [],
     buffTriggers: [],
+    buffHalos: [],
+    buffHaloLogic: [],
     projectiles: [],
     projectileLogic: [],
     props: [],
@@ -470,6 +474,8 @@ test('tables load by path and reject repeated ids or non-row data', async () => 
     'buff.json': raw.buffs,
     'buff-factor.json': raw.buffFactors,
     'buff-trigger.json': raw.buffTriggers,
+    'buff-halo.json': raw.buffHalos,
+    'buff-halo-logic.json': raw.buffHaloLogic,
     'projectile.json': raw.projectiles,
     'projectile-logic.json': raw.projectileLogic,
     'prop.json': raw.props,
@@ -755,11 +761,13 @@ test('target filters narrow candidates by side, kind and condition', () => {
   assert.equal(hitCount({ type_id: '2,4' }), 0);
   assert.equal(hitCount({ prop_func: 'T.P_2>=1000000&&S.P_61==1000' }), 3);
   assert.equal(hitCount({ prop_func: 'T.P_2>1000000' }), 0);
+  // The dummy belongs to no faction.
+  assert.equal(hitCount({ prop_func: 'CampHad_T_101' }), 0);
   // A condition the engine can't read keeps the candidate and is counted.
-  const unknown = filtered({ prop_func: 'CampHad_T_101' });
+  const unknown = filtered({ prop_func: 'RNum_T_39>0' });
   assert.equal(unknown.hits.length, 3);
   assert.deepEqual(unknown.unsupported, {
-    'formula name CampHad_T_N': 3,
+    'formula name RNum_T_N': 3,
   });
 });
 
@@ -1122,14 +1130,16 @@ test('HP taken outright, moves and the caster R', () => {
   assert.deepEqual(result.errors, []);
 });
 
-const buff = (id, gainDebuff, factors = []) => ({
+const buff = (id, gainDebuff, factors = [], extra = {}) => ({
   id,
   buff_tag: 0,
+  dispel_power: 0,
   gain_debuff: gainDebuff,
   buff_factor: factors,
   life_circle: [0],
   overlay_type: 1,
   overlay_num_max: [1],
+  ...extra,
 });
 
 const buffFactor = (id, type, param) => ({
@@ -1343,5 +1353,153 @@ test('support Overdrives are cast at the ally lowest on HP, and factors can wait
     [1000, 1000],
     [1500, 500],
   ]);
+  assert.deepEqual(result.errors, []);
+});
+
+test('property changes fire trigger 23, and dispels take buffs their strength reaches', () => {
+  const raw = baseTables();
+  raw.buffs.push(
+    buff(60, 3, [], { dispel_power: 1 }),
+    buff(62, 6, [], { dispel_power: 0 }),
+    buff(64, 3, [], { dispel_power: 2 }),
+  );
+  // The hero gains 100 Rage, then dispels every debuff it can (strength 1)
+  // from the dummy, which keeps two of its three.
+  const rage = action(0, { action_param: '100', action_param_id: 47 });
+  const cleanse = action(0, {
+    action_type: 27,
+    action_param: '3,6',
+    other_param: 1,
+    other_param2: 0,
+  });
+  raw.actions.push(hitAction(41, 'T.Buff_P_10002*100'));
+  raw.activeSkillFactors[0].action.push(41);
+  const result = runWithHits(
+    withStartBuffs(raw, [rage], [60, 62, 64, cleanse]),
+    [
+      hitOn(
+        74,
+        23,
+        4,
+        { trigger_limit_relation: [1] },
+        'D2==47&&D1==100&&P1.P_47==100',
+      ),
+      hitOn(75, 26, 5, {}, 'D1==60&&D5==3'),
+    ],
+  );
+  assert.deepEqual(damages(result).slice(0, 4), [
+    [0, 4],
+    [0, 5],
+    [500, 500],
+    [500, 200],
+  ]);
+  assert.deepEqual(result.unsupported, {});
+  assert.deepEqual(result.errors, []);
+});
+
+test('cooldowns shorten, and aiming an Overdrive differently changes nothing', () => {
+  const raw = baseTables();
+  // A skill first ready at 3000 ms is brought forward 2 s to 1000 ms.
+  raw.activeSkills.push(
+    activeSkill(11, {
+      skill_type: SKILL,
+      cd_begin: [3000],
+      cd_duration: [99999],
+      priority: 2,
+      step_list: [21],
+    }),
+  );
+  raw.battleSkills[0].askill_id.push(11);
+  raw.activeSkillItems.push({ id: 21, duration: 1000, askill_factor_id: [31] });
+  const factor = (id, actionId) => ({
+    id,
+    action: [actionId],
+    delay_time: 500,
+    exe_num_max: 1,
+    loop_circle_time: 0,
+    select_target: 0,
+    exe_time: 1,
+  });
+  raw.activeSkillFactors.push(factor(31, 41));
+  raw.actions.push(hitAction(41, '7000'));
+  const result = run(
+    withStartBuffs(
+      raw,
+      [
+        action(0, { action_type: 11, action_param: '2', action_param_id: 2 }),
+        action(0, {
+          action_type: 13,
+          action_param: '12#0#1.5',
+          action_param_id: 11,
+        }),
+      ],
+      [],
+    ),
+  );
+  assert.deepEqual(damages(result), [
+    [500, 500],
+    [1500, 7000],
+    [2500, 500],
+  ]);
+  assert.deepEqual(result.unsupported, {});
+  assert.deepEqual(result.errors, []);
+});
+
+test('auras, granted skills, immunities and kept-up stat formulas last as long as their buff', () => {
+  const raw = baseTables();
+  raw.buffs.push(
+    buff(60, 2, [61, 62, 63, 64], { life_circle: [1500] }),
+    buff(66, 2, [67], { buff_tag: 7 }),
+    buff(68, 2, [69]),
+  );
+  raw.buffFactors.push(
+    buffFactor(61, 5, '90'),
+    buffFactor(62, 8, '200'),
+    buffFactor(63, 15, '7'),
+    // +100% damage while the hero belongs to faction 104, read before buffs.
+    buffFactor(64, 13, '801;CampHad_S_104*100+S.PB_801'),
+    buffFactor(67, 2, '801;1000'),
+    buffFactor(69, 2, '801;50'),
+  );
+  // The aura grants everyone +50% damage, taken back as it ends.
+  raw.buffHalos.push({
+    id: 90,
+    collide_target_filter: 0,
+    logic_in: [91],
+    logic_out: [92],
+  });
+  raw.buffHaloLogic.push(
+    { id: 91, action: [93], select_target: 27 },
+    { id: 92, action: [94], select_target: 27 },
+  );
+  // The granted skill hits for 7 as each cast ends.
+  raw.battleSkills.push({
+    id: 200,
+    Skill_Type: 1,
+    askill_id: [],
+    pskill_id: [210],
+    ultraskill_id: -1,
+  });
+  raw.passiveSkills.push(
+    passive(210, { trigger_event: 17, pskill_factor: [210] }),
+  );
+  raw.passiveSkillFactors.push({
+    ...passiveFactor(210, [95]),
+    select_target: 51,
+  });
+  raw.actions.push(
+    action(93, { action_type: 5, action_param_id: 68 }),
+    action(94, { action_type: 6, action_param_id: 68 }),
+    hitAction(95, '7'),
+  );
+  // Buff 66 (+1000%) is kept off by the immunity to its tag.
+  const result = run(withStartBuffs(raw, [60, 66], []));
+  assert.deepEqual(damages(result), [
+    [500, 1250],
+    [1000, 17.5],
+    [1500, 500],
+    [2500, 500],
+  ]);
+  assert.deepEqual(result.unsupported, {});
   assert.deepEqual(result.errors, []);
 });

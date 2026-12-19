@@ -29,6 +29,8 @@ const empty = {
   buffs: [],
   buffFactors: [],
   buffTriggers: [],
+  buffHalos: [],
+  buffHaloLogic: [],
   projectiles: [],
   projectileLogic: [],
   props: [],
