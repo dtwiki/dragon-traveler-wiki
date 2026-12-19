@@ -1059,3 +1059,61 @@ test('HP stops at 0, and a Luminary falling there is reported', () => {
   ]);
   assert.deepEqual(result.unsupported, { 'defeating a Luminary': 1 });
 });
+
+test('heals restore HP without counting as damage', () => {
+  // At the start the hero hits itself for 6000 of its 10000 HP, then heals
+  // 3000 through the game's healing function, to 7000.
+  const raw = withPassives(
+    baseTables(),
+    [passive(70, { pskill_factor: [70] })],
+    [{ ...passiveFactor(70, [80, 81]), select_target: 3 }],
+    [
+      hitAction(80, '6000'),
+      action(81, { action_param: '3000', other_param: 4 }),
+    ],
+  );
+  raw.functions.push(
+    { id: 4, func: 'F_900041>=0?F_900041:0' },
+    {
+      id: 900041,
+      func: '((F_900040>=1?F_900040:1)*(1+T.P_701/100)+T.P_702)',
+    },
+    { id: 900040, func: '(($FUNC$)*(1+S.P_703/100)+S.P_704)' },
+  );
+  raw.selectTargets.push({ id: 51, source: 10, select_num: 1 });
+  const result = runWithHits(raw, [
+    hitOn(
+      61,
+      11,
+      4,
+      { trigger_limit_relation: [1] },
+      'D2==4&&D1==3000&&P1.P_3==0.7',
+    ),
+  ]);
+  assert.deepEqual(damages(result).slice(0, 2), [
+    [0, 4],
+    [500, 500],
+  ]);
+  assert.deepEqual(result.unsupported, {});
+});
+
+test('HP taken outright, moves and the caster R', () => {
+  const raw = baseTables();
+  raw.functions.push({ id: 6, func: '(($FUNC$)>0?($FUNC$)*(-1):0)' });
+  // The general attack also takes 1% of the dummy's Max HP outright (not
+  // raised by the hero's Bonus Damage), moves the hero, and hits through `R`.
+  raw.actions.push(
+    action(41, { action_param: 'T.P_2*0.01', other_param: 6 }),
+    action(42, { action_type: 16, action_param_id: 9 }),
+    action(43, { action_param: 'R.P_61*0.1', other_param: 1 }),
+  );
+  raw.activeSkillFactors[0].action.push(41, 42, 43);
+  const result = run(raw, {}, { ...HERO_STATS, 801: 100 });
+  assert.deepEqual(damages(result).slice(0, 3), [
+    [500, 1000],
+    [500, 10000],
+    [500, 200],
+  ]);
+  assert.deepEqual(result.unsupported, {});
+  assert.deepEqual(result.errors, []);
+});

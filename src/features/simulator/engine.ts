@@ -66,8 +66,12 @@ const DERIVED_PROPS: Record<
   [PROPS.penetration]: [PROPS.mainPenetration, 470, 471],
 };
 
-/** Shared functions (UniversalFunction) a property change can go through. */
-const DAMAGE_FUNCTIONS = new Set([1, 2, 3, 7, 8, 9]);
+/**
+ * Shared functions (UniversalFunction) an HP change can go through: damage
+ * (1 physical, 2 magic, 3 true, 7-9 their Overdrive versions), 4 healing and 6
+ * HP taken outright ("true damage equal to 24% of the target's Max HP").
+ */
+const HP_FUNCTIONS = new Set([1, 2, 3, 4, 6, 7, 8, 9]);
 const CRIT_FUNCTIONS = new Set([1, 2, 7, 8]);
 
 /**
@@ -138,6 +142,8 @@ const ACTION_TYPES = {
   removeBuff: 6,
   projectile: 7,
   destroyProjectile: 8,
+  /** Moves a unit (`UniversalMove`): a dash, charge or knockback. */
+  move: 16,
   /**
    * Raises a stat for the HP change being worked out only: just the passives
    * that fire before one (triggers 6 and 9) use it.
@@ -167,7 +173,7 @@ const OVERLAY_STACKING = 2;
 const IDLE_RETRY_MS = 100;
 const MAX_FUNCTION_DEPTH = 32;
 /** A bare unit name in a formula, compared by identity as in `P2==S`. */
-const UNIT_NAME = /^(?:[STC]|P\d)$/;
+const UNIT_NAME = /^(?:[STCR]|P\d)$/;
 
 export interface UnitInput {
   id: string;
@@ -516,7 +522,9 @@ export function simulate(
   const scopeUnit = (scope: Scope, name: string): Unit | undefined => {
     if (name === 'S') return scope.actor;
     if (name === 'T') return scope.target;
-    if (name === 'C') return scope.caster ?? scope.actor;
+    // `R` is the caster too: "heals for 6% of the caster's Max HP" is `R.P_2`
+    // in the buffs and projectiles that use it.
+    if (name === 'C' || name === 'R') return scope.caster ?? scope.actor;
     const eventUnit = /^P(\d)$/.exec(name);
     if (eventUnit && scope.event)
       return scope.event.units[Number(eventUnit[1]) - 1];
@@ -750,7 +758,7 @@ export function simulate(
 
   const changeHp = (action: ActionRow, scope: Scope) => {
     const fn = action.other_param;
-    if (fn > 0 && !DAMAGE_FUNCTIONS.has(fn)) {
+    if (fn > 0 && !HP_FUNCTIONS.has(fn)) {
       report(`hp change through F_${fn}`);
       return;
     }
@@ -1039,7 +1047,9 @@ export function simulate(
       case ACTION_TYPES.projectile:
         launchProjectile(action, scope);
         return;
+      // Projectiles hit as they're made, and where units stand isn't modelled.
       case ACTION_TYPES.destroyProjectile:
+      case ACTION_TYPES.move:
         return;
       default:
         report(`action type ${action.action_type}`);
