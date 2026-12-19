@@ -29,6 +29,7 @@ import type {
   MinionRow,
   PassiveSkillFactorRow,
   PassiveSkillRow,
+  ProjectileRow,
   SelectTargetRow,
 } from './tables.ts';
 
@@ -42,6 +43,8 @@ export const PROPS = {
   shield: 26,
   defenseGrowth: 28,
   unitType: 34,
+  /** 1 melee, 2 ranged; summons and the dummy have none. */
+  rangeType: 39,
   attack: 61,
   armor: 62,
   magicResist: 63,
@@ -168,6 +171,7 @@ const ACTION_TYPES = {
   addBuff: 5,
   removeBuff: 6,
   projectile: 7,
+  /** Ends the projectile it acts on, as "the [Fissure] explodes". */
   destroyProjectile: 8,
   /** Moves a unit (`UniversalMove`): a dash, charge or knockback. */
   move: 16,
@@ -246,6 +250,11 @@ const TARGET_SOURCES = {
   enemies: 10,
   /** Every unit, as "[Global Effect] increases all characters' Damage Bonus". */
   everyone: 11,
+  /**
+   * Projectiles on the field, oldest first, which `Prj_T_<tag>` picks by tag:
+   * "all [Fissures] explode".
+   */
+  fieldProjectiles: 20,
 } as const;
 
 /** Why a buff ended (event value D5): 2 a shield was broken. */
@@ -398,9 +407,20 @@ interface HitMod {
   value: number;
 }
 
+/** A projectile from its launch until it's destroyed or runs out. */
+interface Projectile {
+  row: ProjectileRow;
+  scope: Scope;
+  alive: boolean;
+  /** The units its area covers, which leave it as it ends. */
+  inside: Unit[];
+}
+
 interface Scope {
   actor: Unit;
   target: Unit;
+  /** The projectile its actions run in, or act on. */
+  projectile?: Projectile;
   caster?: Unit;
   skill: SkillLoadout;
   raw?: number;
@@ -531,6 +551,7 @@ export function simulate(
       alive: true,
       base: new Map([
         [PROPS.unitType, type],
+        [PROPS.rangeType, input.loadout?.hero.JobRangeType ?? 0],
         ...Object.entries(input.stats).map(
           ([id, v]) => [Number(id), v] as [number, number],
         ),
@@ -579,6 +600,8 @@ export function simulate(
   const enemy = makeUnit(dummy, 'enemy');
   /** Every unit in the fight, summons included, in the order they arrived. */
   const everyone = [...units, enemy];
+  /** Projectiles on the field, in the order they were launched. */
+  const projectiles: Projectile[] = [];
   /** Stats raised for the HP change being worked out, while there is one. */
   let hitMods: HitMod[] | undefined;
   let triggerDepth = 0;
@@ -724,6 +747,11 @@ export function simulate(
           const condition = /^COND_(\d+)$/.exec(ref.name);
           if (condition)
             return checkCondition(Number(condition[1]), scope) ? 1 : 0;
+          const tag = /^T\.Prj_T_(\d+)$/.exec(ref.name);
+          if (tag && scope.projectile)
+            return scope.projectile.row.prj_tags.includes(Number(tag[1]))
+              ? 1
+              : 0;
           const faction = /^CampHad_([A-Z]\d?)_(\d+)$/.exec(ref.name);
           if (faction) {
             const unit = scopeUnit(scope, faction[1]);
@@ -821,7 +849,11 @@ export function simulate(
     if (filter.prop_func.trim() === '') return true;
     const reported = reportCount;
     const passes =
-      evaluate(filter.prop_func, { ...scope, target: candidate }) !== 0;
+      evaluate(filter.prop_func, {
+        ...scope,
+        target: candidate,
+        projectile: undefined,
+      }) !== 0;
     // A condition the engine can't fully read (factions, projectile counts)
     // keeps the candidate rather than guessing it away; it's counted as
     // unsupported.
@@ -860,8 +892,6 @@ export function simulate(
       case TARGET_SOURCES.hitTarget:
       case TARGET_SOURCES.castTarget:
         return narrow(row, [scope.target], scope);
-      case TARGET_SOURCES.projectile:
-        return [];
       case TARGET_SOURCES.self:
         return narrow(row, [scope.actor], scope);
       case TARGET_SOURCES.allies:
@@ -874,6 +904,52 @@ export function simulate(
         report(`target source ${row.source}`);
         return [];
     }
+  };
+
+  /** Projectiles on the field that a selection's filter keeps. */
+  const fieldProjectiles = (
+    row: SelectTargetRow,
+    scope: Scope,
+  ): Projectile[] => {
+    const filter = row.filter > 0 ? tables.filters.get(row.filter) : undefined;
+    if (row.filter > 0 && !filter) {
+      fail(`Target filter ${row.filter} is missing`);
+      return [];
+    }
+    const kept = projectiles.filter((projectile) => {
+      if (!filter) return true;
+      const sides = listOf(filter.iff);
+      if (
+        sides.length > 0 &&
+        !sides.includes(relationOf(scope.actor, projectile.scope.actor))
+      )
+        return false;
+      return (
+        filter.prop_func.trim() === '' ||
+        evaluate(filter.prop_func, { ...scope, projectile }) !== 0
+      );
+    });
+    return row.select_num > 0 ? kept.slice(0, row.select_num) : kept;
+  };
+
+  /**
+   * The scopes a selection's actions run in: one per unit it selects, or per
+   * projectile (the one they run in, or those on the field), which they act on
+   * where it is.
+   */
+  const selectScopes = (selectId: number, scope: Scope): Scope[] => {
+    const row = selectId > 0 ? tables.selectTargets.get(selectId) : undefined;
+    if (row?.source === TARGET_SOURCES.projectile)
+      return scope.projectile ? [scope] : [];
+    if (row?.source === TARGET_SOURCES.fieldProjectiles)
+      return fieldProjectiles(row, scope).map((projectile) => ({
+        ...scope,
+        projectile,
+      }));
+    return selectTargets(selectId, scope).map((target) => ({
+      ...scope,
+      target,
+    }));
   };
 
   /** The unit credited with what an action does: a buff's caster, else the actor. */
@@ -1292,40 +1368,110 @@ export function simulate(
     }
   };
 
+  /**
+   * Run a projectile logic row from `at`: every `exe_loop_circle` ms up to
+   * `exe_loop_num_max` times (-1 for as long as the projectile lasts), reaching
+   * each unit at most `exe_single_num_max` times. Rows run as it ends
+   * (`ending`) run though it's gone.
+   */
+  const runProjectileLogic = (
+    projectile: Projectile,
+    logicId: number,
+    at: number,
+    target = projectile.scope.target,
+    ending = false,
+  ) => {
+    const logic = tables.projectileLogic.get(logicId);
+    if (!logic) {
+      fail(`Projectile logic ${logicId} is missing`);
+      return;
+    }
+    const runs =
+      logic.exe_loop_circle > 0 && logic.exe_loop_num_max !== 0
+        ? logic.exe_loop_num_max
+        : 1;
+    const reached = new Map<Unit, number>();
+    let done = 0;
+    const run = () => {
+      if (!ending && !projectile.alive) return;
+      for (const each of selectScopes(logic.select_target, {
+        ...projectile.scope,
+        target,
+      })) {
+        const times = reached.get(each.target) ?? 0;
+        if (logic.exe_single_num_max >= 0 && times >= logic.exe_single_num_max)
+          continue;
+        reached.set(each.target, times + 1);
+        for (const actionId of logic.action) runAction(actionId, each);
+      }
+      done += 1;
+      if (runs < 0 || done < runs) queue.push(now + logic.exe_loop_circle, run);
+    };
+    queue.push(at + logic.exe_delay, run);
+  };
+
   const launchProjectile = (action: ActionRow, scope: Scope) => {
-    const projectile = tables.projectiles.get(action.action_param_id);
-    if (!projectile) {
+    const row = tables.projectiles.get(action.action_param_id);
+    if (!row) {
       fail(`Projectile ${action.action_param_id} is missing`);
       return;
     }
-    const projectileScope: Scope = {
+    const projectile: Projectile = {
+      row,
+      scope,
+      alive: true,
+      inside: [],
+    };
+    projectile.scope = {
       ...scope,
+      projectile,
       origin: {
         kind: SOURCE_KINDS.projectile,
-        id: projectile.id,
+        id: row.id,
         skillType: scope.origin?.skillType ?? 0,
       },
     };
+    projectiles.push(projectile);
+    const start = now + row.prj_delay_duration;
     // Travel time is not modelled: the projectile hits as it is created.
-    for (const logicId of [
-      ...projectile.logic_create,
-      ...projectile.logic_trigger,
-    ]) {
-      const logic = tables.projectileLogic.get(logicId);
-      if (!logic) {
-        fail(`Projectile logic ${logicId} is missing`);
-        continue;
-      }
-      queue.push(now + logic.exe_delay, () => {
-        for (const target of selectTargets(
-          logic.select_target,
-          projectileScope,
-        )) {
-          for (const actionId of logic.action)
-            runAction(actionId, { ...projectileScope, target });
+    for (const logicId of [...row.logic_create, ...row.logic_trigger])
+      runProjectileLogic(projectile, logicId, start);
+    if (row.logic_in.length > 0) {
+      const filter =
+        row.collide_target_filter > 0
+          ? tables.filters.get(row.collide_target_filter)
+          : undefined;
+      if (row.collide_target_filter > 0 && !filter)
+        fail(`Target filter ${row.collide_target_filter} is missing`);
+      queue.push(start, () => {
+        if (!projectile.alive) return;
+        // Where units stand isn't modelled, so as with an aura its area covers
+        // every unit its filter lets in.
+        projectile.inside = everyone.filter(
+          (unit) => !filter || passesFilter(filter, unit, projectile.scope),
+        );
+        for (const unit of projectile.inside) {
+          for (const logicId of row.logic_in)
+            runProjectileLogic(projectile, logicId, now, unit);
         }
       });
     }
+    // A duration of 0 or less lasts until something destroys it.
+    const life = atLevel(row.prj_duration, scope.skill.level);
+    if (life > 0) queue.push(start + life, () => endProjectile(projectile));
+  };
+
+  const endProjectile = (projectile: Projectile) => {
+    if (!projectile.alive) return;
+    projectile.alive = false;
+    projectiles.splice(projectiles.indexOf(projectile), 1);
+    for (const unit of projectile.inside) {
+      if (!unit.alive) continue;
+      for (const logicId of projectile.row.logic_out)
+        runProjectileLogic(projectile, logicId, now, unit, true);
+    }
+    for (const logicId of projectile.row.logic_destroy)
+      runProjectileLogic(projectile, logicId, now, undefined, true);
   };
 
   /** Run an aura's logic rows for one unit it covers. */
@@ -1340,10 +1486,11 @@ export function simulate(
         fail(`Aura logic ${logicId} is missing`);
         continue;
       }
-      const memberScope = { ...scope, target: member };
-      for (const target of selectTargets(logic.select_target, memberScope)) {
-        for (const actionId of logic.action)
-          runAction(actionId, { ...memberScope, target });
+      for (const each of selectScopes(logic.select_target, {
+        ...scope,
+        target: member,
+      })) {
+        for (const actionId of logic.action) runAction(actionId, each);
       }
     }
   }
@@ -1465,9 +1612,15 @@ export function simulate(
       case ACTION_TYPES.projectile:
         launchProjectile(action, scope);
         return;
-      // Projectiles hit as they're made, and where units stand or how they're
-      // posed (launched, knocked down) isn't modelled.
-      case ACTION_TYPES.destroyProjectile:
+      case ACTION_TYPES.destroyProjectile: {
+        // It ends once what's due at this moment has run, as the other rows
+        // of the hit that destroys it still land.
+        const { projectile } = scope;
+        if (projectile) queue.push(now, () => endProjectile(projectile));
+        return;
+      }
+      // Where units stand or how they're posed (launched, knocked down) isn't
+      // modelled.
       case ACTION_TYPES.move:
       case ACTION_TYPES.attackState:
       case ACTION_TYPES.aimOverdrive:
@@ -1537,12 +1690,24 @@ export function simulate(
       units: [unit, unit, target],
     };
     emit(TRIGGERS.castStart, unit, castEvent);
-    let offset = 0;
-    for (const itemId of row.step_list) {
-      const item = tables.activeSkillItems.get(itemId);
+    const startedAt = now;
+    const finish = () => {
+      const at = Math.max(startedAt + 1, now);
+      queue.push(at, () => {
+        if (unit.alive) emit(TRIGGERS.castEnd, unit, castEvent);
+      });
+      queue.push(at, () => think(unit));
+    };
+    const runStep = (index: number) => {
+      if (index >= row.step_list.length) {
+        finish();
+        return;
+      }
+      const item = tables.activeSkillItems.get(row.step_list[index]);
       if (!item) {
-        fail(`ASkill item ${itemId} is missing`);
-        continue;
+        fail(`ASkill item ${row.step_list[index]} is missing`);
+        runStep(index + 1);
+        return;
       }
       const itemScope: Scope = {
         ...scope,
@@ -1552,6 +1717,13 @@ export function simulate(
           skillType: row.skill_type,
         },
       };
+      // Checked as the step begins, since earlier steps set what it checks
+      // (the buff that marks "a melee ally was chosen"); a step whose
+      // conditions fail is skipped and takes no time.
+      if (!checkConditions(item.conditions, itemScope)) {
+        runStep(index + 1);
+        return;
+      }
       for (const factorId of item.askill_factor_id) {
         const factor = tables.activeSkillFactors.get(factorId);
         if (!factor) {
@@ -1562,28 +1734,20 @@ export function simulate(
         for (let run = 0; run < runs; run += 1) {
           const start =
             factor.exe_time === AT_ITEM_END
-              ? offset + item.duration
-              : offset + factor.delay_time + run * factor.loop_circle_time;
+              ? item.duration
+              : factor.delay_time + run * factor.loop_circle_time;
           const at = now + start * scale;
           queue.push(at, () => {
             if (!unit.alive) return;
-            for (const target of selectTargets(
-              factor.select_target,
-              itemScope,
-            )) {
-              for (const actionId of factor.action)
-                runAction(actionId, { ...itemScope, target });
+            for (const each of selectScopes(factor.select_target, itemScope)) {
+              for (const actionId of factor.action) runAction(actionId, each);
             }
           });
         }
       }
-      offset += item.duration;
-    }
-    const busy = Math.max(1, offset * scale);
-    queue.push(now + busy, () => {
-      if (unit.alive) emit(TRIGGERS.castEnd, unit, castEvent);
-    });
-    return busy;
+      queue.push(now + item.duration * scale, () => runStep(index + 1));
+    };
+    runStep(0);
   };
 
   const affordable = (row: ActiveSkillRow): boolean =>
@@ -1622,22 +1786,23 @@ export function simulate(
       queue.push(now + IDLE_RETRY_MS, () => think(unit));
       return;
     }
-    const busy = cast(unit, state);
-    queue.push(now + busy, () => think(unit));
+    cast(unit, state);
   };
 
-  /** A passive factor's targets: "hit target" picks one of the event's units. */
-  const passiveTargets = (
+  /** A passive factor's scopes: "hit target" picks one of the event's units. */
+  const passiveScopes = (
     factor: PassiveSkillFactorRow,
     scope: Scope,
-  ): Unit[] => {
+  ): Scope[] => {
     const row = tables.selectTargets.get(factor.select_target);
     if (row?.source === TARGET_SOURCES.hitTarget && scope.event) {
       const unit =
         scope.event.units[Math.max(1, factor.select_target_point) - 1];
-      return unit ? narrow(row, [unit], scope) : [];
+      return unit
+        ? narrow(row, [unit], scope).map((target) => ({ ...scope, target }))
+        : [];
     }
-    return selectTargets(factor.select_target, scope);
+    return selectScopes(factor.select_target, scope);
   };
 
   const runPassive = (
@@ -1670,9 +1835,8 @@ export function simulate(
       }
       const run = () => {
         if (!checkConditions(factor.conditions, scope)) return;
-        for (const target of passiveTargets(factor, scope)) {
-          for (const actionId of factor.action)
-            runAction(actionId, { ...scope, target });
+        for (const each of passiveScopes(factor, scope)) {
+          for (const actionId of factor.action) runAction(actionId, each);
         }
       };
       // Run at once when there is no delay: a passive that fires before an HP
@@ -1785,7 +1949,11 @@ export function simulate(
     // the ones listed, which get their share of the summoner's current value
     // ("inherits 80% of Attack, 20% of HP, and 100% of other stats").
     for (const [id, value] of summoner.base) {
-      if (id !== PROPS.currentHp && id !== PROPS.unitType)
+      if (
+        id !== PROPS.currentHp &&
+        id !== PROPS.unitType &&
+        id !== PROPS.rangeType
+      )
         unit.base.set(id, value);
     }
     for (const attrId of minion.inherit_props) {

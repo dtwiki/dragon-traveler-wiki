@@ -27,7 +27,10 @@ with the units it summons, against a training dummy that never acts.
   one per star, with its other skills. Each is a `battle-skill.json` row whose
   `Skill_Type` is 0 general attack, 1 talent, 2 Overdrive, 3 Ultimate Skill,
   4 Secret Skill or 5 Special Skill.
-- **Active skills** (`a-skill.json`) cast their `step_list` items in order. Each
+- **Active skills** (`a-skill.json`) cast their `step_list` items in order. An
+  item runs only if its `conditions` hold as it begins, which branches a skill
+  on what earlier steps or skills left ("For every 5 stacks of [Deathrattle],
+  fires an additional 10 arrows"); one that doesn't is skipped. Each
   item lasts `duration` ms and runs factors after `delay_time`, repeating
   `exe_num_max` times every `loop_circle_time`; a factor with `exe_time` 2 runs
   as its item ends instead (a drain "over 6s" removes its debuffs then). A
@@ -41,7 +44,8 @@ with the units it summons, against a training dummy that never acts.
   function the value goes through: 1 physical, 2 magic, 3 true damage, 7-9 their
   Overdrive versions, 4 healing and 6 HP taken outright ("true damage equal to
   24% of the target's Max HP"). Heals don't count as damage. Type 5 adds a buff, type 6 removes one and type 30 takes
-  `other_param` stacks off one; type 7 launches a projectile. Type 28 raises a
+  `other_param` stacks off one; type 7 launches a projectile and type 8 ends
+  the one it acts on ("the [Fissure] explodes"). Type 28 raises a
   property for the HP change being worked out only: just passives that fire
   before an HP change use it (with Prop 996, "added to the action's result").
   A skill's `cost_action` runs as it's cast, such as spending Awakening stacks
@@ -114,11 +118,25 @@ with the units it summons, against a training dummy that never acts.
   `PB_<prop>` is a property before buffs ("+30% of base move speed").
   `CampHad_T_<faction>` is whether a unit has a faction (`heroes.json`
   `JobDepartment`, 101-106) and `CampSameNum_S_T` how many two units share;
-  summons and the dummy have none.
+  summons and the dummy have none. Prop 39 is a Luminary's range type
+  (`JobRangeType`: 1 melee, 2 ranged), as "if the target is melee" reads it;
+  summons and the dummy have none either.
+- **Projectiles** (`projectile.json`) stay on the field from launch, after
+  `prj_delay_duration`, until `prj_duration` runs out (0 or less: until
+  something ends them). Their `logic_create` and `logic_trigger` rows
+  (`projectile-logic.json`) run as they're launched, and their `logic_in` rows
+  on each unit their `collide_target_filter` lets in; `logic_out` runs on those
+  units and `logic_destroy` as they end. A row runs after `exe_delay`, then
+  every `exe_loop_circle` up to `exe_loop_num_max` times (-1 while the
+  projectile lasts, as "Every 3s, the [Fissure] deals"), reaching a unit at
+  most `exe_single_num_max` times.
 - **Targets** (`universal-select-target.json`) by `source`: 1 the projectile's
   hit target, 2 the projectile itself, 3 self, 5 the cast target, 8 allies,
   10 enemies, 11 everyone ("[Global Effect] increases all characters' Damage
-  Bonus"). A selection's `filter` (`universal-filter.json`) then keeps the
+  Bonus"), 20 projectiles on the field, oldest first, which a filter's
+  `T.Prj_T_<tag>` picks by `prj_tags` ("all [Fissures] explode"). Actions on a
+  projectile act where it is: launching another from it, ending it or
+  summoning there. A selection's `filter` (`universal-filter.json`) then keeps the
   candidates on the sides in `iff`, seen from the selecting unit (1 self, 2
   other allies, 4 enemies: "grants [Fervor] to 1 other random ally Luminary" is
   `2`), of the kinds in `type_id` (1 Luminary, 2 Wyrm, 4 summon: "allied
@@ -176,7 +194,11 @@ confirmed or corrected with recordings of real fights.
   Overdrives cast whenever their cooldown allows.
 - Crit is an expected-value multiplier from the options. The data has crit
   properties but no formula turning them into a chance.
-- Projectiles hit as they are created; travel time isn't modelled.
+- Projectiles hit as they are created; travel time isn't modelled. Where they
+  are isn't either, so a projectile's area covers every unit its collide filter
+  lets in, as an aura does, from launch until it ends.
+- A cap on how many of a projectile can exist ("Up to 8 [Fissures]") isn't in
+  the data and isn't applied.
 - Passives run on the triggers above; others (fatal damage, property changes
   and so on) are listed as not simulated. Only the dummy and units hurting
   themselves take damage, every hit lands, and the dummy stays at full HP, so
@@ -195,7 +217,7 @@ confirmed or corrected with recordings of real fights.
   `Minion.prop_inherit_type` isn't used either, since texts of both values say
   "100% of all other stats". Where a summon appears isn't modelled.
 - A target filter whose condition uses something the engine can't read yet
-  (factions, projectile counts) keeps the candidate, and the reference is listed
+  (as `RNum_`, or projectile tags checked on a unit) keeps the candidate, and the reference is listed
   as not simulated. Filters' `FilterMainType`, `empty_type` and `immune_flag`
   aren't used: the skill text doesn't show what they change.
 - A passive's crit-only effects follow a rolled crit flag, so they fire about as
@@ -205,13 +227,13 @@ confirmed or corrected with recordings of real fights.
 - A support Overdrive is cast at the allied Luminary with the lowest share of
   its HP, as most support texts pick it; the player chooses in the game. Other
   support skills keep the dummy as their target, since one (Siren's chord)
-  fires at it what hits enemies, and aim with their own selections.
+  fires at it what hits enemies, and aim with their own selections. So does
+  any other Overdrive, even one the player aims at an ally (Xuanwu's "Can
+  select 1 melee ally"): which side the game's aiming (`UltraSkill`) picks
+  isn't exported, so steps that need an allied target don't run.
 - An aura covers every unit its filter lets in for as long as it lasts, since
   where units stand isn't modelled; units arriving later aren't added.
 - A dispel takes buffs in the order they were gained.
-- Selecting projectiles on the field (target source 20, `Prj_T_<tag>`, as
-  "all [Fissures] explode") is listed as not simulated: projectiles aren't
-  kept once they hit.
 - Shields only meet HP the team takes from itself, so they mostly stay full:
   skills that scale with them ("150% of own current shield value") are at
   their best. A shield buff that's granted again keeps what's left of its
