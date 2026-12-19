@@ -287,6 +287,8 @@ const TARGET_SOURCES = {
 const BUFF_END_REASONS = { other: 0, broken: 2, dispelled: 3 } as const;
 
 const OVERLAY_STACKING = 2;
+/** What a buff's `Buff_R` total counts (`record_id`). */
+const RECORDS = { distance: 1, hpLost: 4, healing: 5 } as const;
 /** How long a unit with nothing it can cast waits before looking again. */
 const IDLE_RETRY_MS = 100;
 const MAX_FUNCTION_DEPTH = 32;
@@ -354,6 +356,10 @@ const AT_ITEM_END = 2;
 interface BuffInstance {
   buff: BuffRow;
   caster: Unit;
+  /** The scope it was gained in, which a buff it turns into is gained in too. */
+  scope: Scope;
+  /** Its `Buff_R` total (`record_id`). */
+  record: number;
   stacks: number;
   expiresAt: number;
   mods: [prop: number, value: number][];
@@ -715,6 +721,20 @@ export function simulate(
     if (fact === 'P') {
       const count = buffCount(unit, id);
       if (count !== undefined) return count;
+    }
+    if (fact === 'R') {
+      const instance = unit.buffs.find((b) => b.buff.id === id);
+      if (!instance) return 0;
+      // Where units stand isn't modelled, so no one moves: a distance total
+      // ("The farther the total distance moved") stays 0.
+      if (
+        instance.buff.record_id === RECORDS.hpLost ||
+        instance.buff.record_id === RECORDS.healing ||
+        instance.buff.record_id === RECORDS.distance
+      )
+        return instance.record;
+      report(`buff record ${instance.buff.record_id}`);
+      return 0;
     }
     report(`buff fact Buff_${fact}`);
     return 0;
@@ -1118,12 +1138,17 @@ export function simulate(
         Math.max(0, Math.min(prop(target, PROPS.maxHp), hp)),
       );
       fell = change < 0 && hp <= 0;
-      propChanged(
-        target,
-        dealer,
-        PROPS.currentHp,
-        rawProp(target, PROPS.currentHp) - before,
-      );
+      const actual = rawProp(target, PROPS.currentHp) - before;
+      propChanged(target, dealer, PROPS.currentHp, actual);
+      // HP lost is what's actually lost ("for each certain amount of HP
+      // lost"); healing received is the heal's amount, since the team is mostly
+      // at full HP.
+      for (const instance of target.buffs) {
+        if (instance.buff.record_id === RECORDS.hpLost && actual < 0)
+          instance.record += actual;
+        if (instance.buff.record_id === RECORDS.healing && change > 0)
+          instance.record += change;
+      }
     }
     // After a change, D1 is the change itself for trigger 7 ("heals for 40% of
     // the damage dealt" is `D1*(-0.4)`) and the target's HP before it for
@@ -1229,6 +1254,8 @@ export function simulate(
       const instance: BuffInstance = {
         buff,
         caster: owner(scope),
+        scope,
+        record: 0,
         stacks: 1,
         expiresAt,
         mods: [],
@@ -1259,6 +1286,20 @@ export function simulate(
       }
     }
     emit(TRIGGERS.buffGained, target, buffEvent(target, buff, owner(scope)));
+    // At full stacks it turns into another buff ("When possessing 6 stacks of
+    // the same color Elemental Alchemy, consumes them and applies the
+    // corresponding buff").
+    const held = target.buffs.find((b) => b.buff.id === buff.id);
+    if (
+      held &&
+      buff.jump_full_target_buffid > 0 &&
+      held.stacks >=
+        Math.max(1, atLevel(buff.overlay_num_max, scope.skill.level))
+    ) {
+      endBuff(target, held);
+      addBuff(buff.jump_full_target_buffid, scope);
+      return;
+    }
     scheduleExpiry(target, buff, expiresAt);
   };
 
@@ -1266,7 +1307,12 @@ export function simulate(
     if (!Number.isFinite(at)) return;
     queue.push(at, () => {
       const instance = holder.buffs.find((b) => b.buff.id === buff.id);
-      if (instance && instance.expiresAt <= now) endBuff(holder, instance);
+      if (!instance || instance.expiresAt > now) return;
+      endBuff(holder, instance);
+      // As its time runs out it can turn into another buff ("then after 5s,
+      // restores HP").
+      if (buff.jump_over_target_buffid > 0)
+        addBuff(buff.jump_over_target_buffid, instance.scope);
     });
   };
 
