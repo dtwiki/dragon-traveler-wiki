@@ -36,13 +36,16 @@ with the units it summons, against a training dummy that never acts.
   `action_param_id` by the formula `action_param`, capped in size by
   `action_param_limit`. On current HP (property 1), `other_param` names the shared
   function the value goes through: 1 physical, 2 magic, 3 true damage, 7-9 their
-  Overdrive versions. Type 5 adds a buff, type 6 removes one and type 30 takes
+  Overdrive versions, 4 healing and 6 HP taken outright ("true damage equal to
+  24% of the target's Max HP"). Heals don't count as damage. Type 5 adds a buff, type 6 removes one and type 30 takes
   `other_param` stacks off one; type 7 launches a projectile. Type 28 raises a
   property for the HP change being worked out only: just passives that fire
   before an HP change use it (with Prop 996, "added to the action's result").
   A skill's `cost_action` runs as it's cast, such as spending Awakening stacks
   ("consumes 3 stacks of [Awakening]" is type 30 with `other_param` 3).
-  Type 9 summons a unit (below) and type 35 defeats the target ("Execute foes
+  Type 16 moves a unit (`UniversalMove`: dashes, charges, knockbacks), which
+  does nothing here since positions aren't modelled. Type 9 summons a unit
+  (below) and type 35 defeats the target ("Execute foes
   whose HP falls below 10%", a Mummy that self-destructs).
 - **Summons** (`minion.json`, the `action_param_id` of a type 9 action) fight
   as units of their summoner's side, with their own `skills` at the level of
@@ -70,7 +73,8 @@ with the units it summons, against a training dummy that never acts.
   `150&&118`. Type 2 is a formula over the units, buffs (`Buff_N_<id>` is a
   buff's stacks, `Buff_T_<tag>` counts buffs with a `buff_tag`) and event data
   (`D1`-`D7`, units `P1`-`P3`). Type 1 is a random chance. Types 3 and 4 are
-  range checks. A bare unit name such as `P2==S` compares units, and
+  range checks. `R` is the caster, like `C` ("heals for 6% of the caster's Max
+  HP" is `R.P_2`). A bare unit name such as `P2==S` compares units, and
   `P2.IFF_S` is how they relate: 1 the same unit, 2 allies, 4 enemies.
 - **Targets** (`universal-select-target.json`) by `source`: 1 the projectile's
   hit target, 2 the projectile itself, 3 self, 5 the cast target, 8 allies,
