@@ -196,22 +196,45 @@ const UNSUPPORTED_LABELS: [RegExp, string][] = [
   [/^buff fact Buff_(\w+)$/, 'Buff checks of kind $1'],
   [/^buff removal mode (\d+)$/, 'Buff removals of mode $1'],
   [/^stat raised outside an HP change$/, 'Stat raises meant for a single hit'],
-  [/^defeating a Luminary$/, 'Defeating a Luminary or the dummy outright'],
   [
     /^passives triggering each other too deeply$/,
     'Passives setting each other off without end',
   ],
 ];
 
-/** What the run skipped, most frequent first, in words for the page. */
-export function describeUnsupported(
-  unsupported: SimulationResult['unsupported'],
-): { label: string; count: number }[] {
-  return Object.entries(unsupported)
+const OUT_OF_SCOPE_LABELS: [RegExp, string][] = [
+  [
+    /^fatal damage$/,
+    'Effects for taking fatal damage: the dummy never fights back and the team never falls',
+  ],
+  [
+    /^defeating a Luminary$/,
+    'Defeating a Luminary or the dummy outright: both stay in the fight',
+  ],
+];
+
+const describe = (
+  counts: Record<string, number>,
+  labels: [RegExp, string][],
+): { label: string; count: number }[] =>
+  Object.entries(counts)
     .map(([key, count]) => {
-      const match = UNSUPPORTED_LABELS.find(([pattern]) => pattern.test(key));
+      const match = labels.find(([pattern]) => pattern.test(key));
       const label = match ? key.replace(match[0], match[1]) : key;
       return { label, count };
     })
     .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
+
+/** What the run skipped, most frequent first, in words for the page. */
+export function describeUnsupported(
+  unsupported: SimulationResult['unsupported'],
+): { label: string; count: number }[] {
+  return describe(unsupported, UNSUPPORTED_LABELS);
+}
+
+/** What never happens in this fight by design, in words for the page. */
+export function describeOutOfScope(
+  outOfScope: SimulationResult['outOfScope'],
+): { label: string; count: number }[] {
+  return describe(outOfScope, OUT_OF_SCOPE_LABELS);
 }

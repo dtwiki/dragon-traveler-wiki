@@ -134,6 +134,11 @@ const TRIGGERS = {
 /** Triggers that fire once as the fight starts, in this order. */
 const START_TRIGGERS = [TRIGGERS.setup, TRIGGERS.enter, TRIGGERS.battleStart];
 const SUPPORTED_TRIGGERS = new Set<number>(Object.values(TRIGGERS));
+/**
+ * Taking fatal damage ("When receiving fatal damage", "Upon death"), which
+ * never happens: the dummy doesn't fight back and the team doesn't fall.
+ */
+const FATAL_DAMAGE_TRIGGER = 27;
 
 /** `trigger_limit_relation` values: who an event is about, seen from the holder. */
 const RELATIONS = { self: 1, ally: 2, enemy: 4 } as const;
@@ -344,6 +349,11 @@ export interface SimulationResult {
   hits: DamageHit[];
   /** What the engine met but cannot run yet, with how often. */
   unsupported: Record<string, number>;
+  /**
+   * What the engine met that never happens in this fight, by design (the team
+   * never falls), with how often.
+   */
+  outOfScope: Record<string, number>;
   errors: string[];
 }
 
@@ -560,6 +570,7 @@ export function simulate(
   const queue = new EventQueue();
   const random = seededRandom(options.seed ?? 1);
   const unsupported: Record<string, number> = {};
+  const outOfScope: Record<string, number> = {};
   const errors: string[] = [];
   const hits: DamageHit[] = [];
   const critMultiplier =
@@ -573,6 +584,9 @@ export function simulate(
   const report = (what: string) => {
     unsupported[what] = (unsupported[what] ?? 0) + 1;
     reportCount += 1;
+  };
+  const skip = (what: string) => {
+    outOfScope[what] = (outOfScope[what] ?? 0) + 1;
   };
   const fail = (message: string) => {
     if (!errors.includes(message)) errors.push(message);
@@ -1253,11 +1267,10 @@ export function simulate(
     emit(TRIGGERS.attacked, target, taken);
     emit(TRIGGERS.taken, target, taken);
     // A summon brought to 0 HP is defeated. The team doesn't fall: a Luminary
-    // at 0 HP fights on ("Dies after attacking" too), and its defeat is listed
-    // as not simulated.
+    // at 0 HP fights on ("Dies after attacking" too).
     if (fell) {
       if (target.summon) leave(target);
-      else report('defeating a Luminary');
+      else skip('defeating a Luminary');
     }
   };
 
@@ -1824,7 +1837,7 @@ export function simulate(
       case ACTION_TYPES.defeat:
         // Only summons leave the fight here: the dummy and the team stay.
         if (scope.target.summon) leave(scope.target);
-        else report('defeating a Luminary');
+        else skip('defeating a Luminary');
         return;
       case ACTION_TYPES.removeBuff:
         if (action.other_param !== 0) {
@@ -2141,7 +2154,9 @@ export function simulate(
   function preparePassives(holder: Unit, passives = holder.passives) {
     for (const passive of passives) {
       const trigger = passive.row.trigger_event;
-      if (!SUPPORTED_TRIGGERS.has(trigger)) {
+      if (trigger === FATAL_DAMAGE_TRIGGER) {
+        skip('fatal damage');
+      } else if (!SUPPORTED_TRIGGERS.has(trigger)) {
         report(`passive trigger ${trigger}`);
       } else if (trigger === TRIGGERS.timer) {
         queue.push(now + passive.row.timer, () => {
@@ -2281,6 +2296,7 @@ export function simulate(
     units: unitResults,
     hits,
     unsupported,
+    outOfScope,
     errors,
   };
 }

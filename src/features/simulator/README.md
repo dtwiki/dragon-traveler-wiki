@@ -230,16 +230,17 @@ confirmed or corrected with recordings of real fights.
   lets in, as an aura does, from launch until it ends.
 - A cap on how many of a projectile can exist ("Up to 8 [Fissures]") isn't in
   the data and isn't applied.
-- Passives run on the triggers above; others (fatal damage, property changes
-  and so on) are listed as not simulated. Only the dummy and units hurting
+- Passives run on the triggers above; others are listed as not simulated.
+  Trigger 27, taking fatal damage ("When receiving fatal damage", "Upon
+  death"), never happens here and is listed as not simulated by design. Only the dummy and units hurting
   themselves take damage, every hit lands, and the dummy stays at full HP, so
   passives on being hurt or dodging, or on HP thresholds, rarely fire. Start passives fire for their holder
   whatever their relation limits, which name whom their effects reach. Every
   unit but a summon counts as a Luminary.
 - Only summons are defeated: the dummy and the team never fall, so effects
-  that defeat them are listed as not simulated. A Luminary brought to 0 HP
-  (such as by "Dies after attacking") is listed the same way and fights on at
-  0 HP. A summon is defeated when a
+  that defeat them are listed as not simulated by design. A Luminary brought to
+  0 HP (such as by "Dies after attacking") is listed the same way and fights on
+  at 0 HP. A summon is defeated when a
   type 35 action hits it, it reaches 0 HP, its time runs out or a newer one
   replaces it; each
   fires triggers 3 then 34, with no defeating unit (`P2`).
@@ -335,5 +336,8 @@ and every hit. It also returns:
 - `unsupported`: what the engine met but can't run yet (action types, passive
   triggers, buff factor types, target sources), with how often. A character
   whose damage depends on those is under-counted.
+- `outOfScope`: what the engine met that never happens in this fight by design
+  (fatal damage, a Luminary's defeat), with how often. The page lists it as
+  "Not simulated by design".
 - `errors`: broken references or formulas in the data. One skill formula in the
   current data has an unbalanced parenthesis.
