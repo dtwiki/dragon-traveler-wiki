@@ -1946,3 +1946,26 @@ test('timed buff actions act on whom their selection picks', () => {
   assert.deepEqual(damages(result)[0], [0, 1000]);
   assert.deepEqual(result.errors, []);
 });
+
+test('passives run as a skill step begins and ends, and hit the current target', () => {
+  const raw = baseTables();
+  // Hits of 3 as the general attack's step (item 20) begins and 7 as it ends,
+  // both at the unit's current target (source 4), the dummy.
+  raw.selectTargets.push({ id: 4, source: 4, select_num: 99 });
+  const result = runWithHits(
+    raw,
+    [
+      { ...hitOn(75, 20, 3, {}, 'D2==10&&D4==20') },
+      hitOn(76, 21, 7, {}, 'D4==20'),
+    ].map((hitter) => ({
+      ...hitter,
+      factor: { ...hitter.factor, select_target: 4 },
+    })),
+  );
+  const at = (amount) =>
+    result.hits.filter((hit) => hit.damage === amount).map((hit) => hit.time);
+  assert.deepEqual(at(3), [0, 1000, 2000]);
+  assert.deepEqual(at(7), [1000, 2000, 3000]);
+  assert.deepEqual(result.unsupported, {});
+  assert.deepEqual(result.errors, []);
+});

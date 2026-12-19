@@ -117,6 +117,14 @@ const TRIGGERS = {
   taken: 11,
   castStart: 16,
   castEnd: 17,
+  /**
+   * A step of an active skill begins (20, "Before dealing damage with a
+   * skill") or ends (21, "cooldown resets if the target is defeated", read
+   * from a mark the step leaves): `D2` the skill, `D3` its `skill_type`, `D4`
+   * the step.
+   */
+  stepStart: 20,
+  stepEnd: 21,
   timer: 24,
   buffGained: 25,
   buffEnded: 26,
@@ -284,6 +292,11 @@ const TARGET_SOURCES = {
   hitTarget: 1,
   projectile: 2,
   self: 3,
+  /**
+   * The unit's current target, what it's attacking ("deals magic damage to the
+   * current target"): for the team, the dummy.
+   */
+  currentTarget: 4,
   castTarget: 5,
   allies: 8,
   enemies: 10,
@@ -1046,6 +1059,12 @@ export function simulate(
         return narrow(row, [scope.target], scope);
       case TARGET_SOURCES.self:
         return narrow(row, [scope.actor], scope);
+      case TARGET_SOURCES.currentTarget:
+        return narrow(
+          row,
+          scope.actor.side === enemy.side ? [] : [enemy],
+          scope,
+        );
       case TARGET_SOURCES.allies:
         return narrow(row, allies, scope);
       case TARGET_SOURCES.enemies:
@@ -1992,6 +2011,11 @@ export function simulate(
         runStep(index + 1);
         return;
       }
+      const stepEvent: EventData = {
+        params: [0, row.id, row.skill_type, item.id],
+        units: [unit, unit, target],
+      };
+      emit(TRIGGERS.stepStart, unit, stepEvent);
       for (const factorId of item.askill_factor_id) {
         const factor = tables.activeSkillFactors.get(factorId);
         if (!factor) {
@@ -2013,7 +2037,10 @@ export function simulate(
           });
         }
       }
-      queue.push(now + item.duration * scale, () => runStep(index + 1));
+      queue.push(now + item.duration * scale, () => {
+        if (unit.alive) emit(TRIGGERS.stepEnd, unit, stepEvent);
+        runStep(index + 1);
+      });
     };
     runStep(0);
   };
