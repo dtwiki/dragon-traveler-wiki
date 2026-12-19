@@ -4,6 +4,7 @@ import { PROPS } from '../../src/features/simulator/engine.ts';
 import { SKILL_TYPES } from '../../src/features/simulator/loadout.ts';
 import {
   DEFAULT_SHARED_STATS,
+  describeOutOfScope,
   describeUnsupported,
   dummyUnit,
   maxStar,
@@ -206,15 +207,31 @@ test('skipped mechanics read as words, most frequent first', () => {
       'formula scope R': 3,
       'buff fact Buff_P': 1,
       'buff removal mode 1': 1,
-      'defeating a Luminary': 2,
     }),
     [
       { label: 'Passives that trigger on event 25', count: 9 },
       { label: 'Formula references to R', count: 3 },
       { label: 'Skill effects of type 16', count: 3 },
-      { label: 'Defeating a Luminary or the dummy outright', count: 2 },
       { label: 'Buff checks of kind P', count: 1 },
       { label: 'Buff removals of mode 1', count: 1 },
+    ],
+  );
+});
+
+test('what never happens by design reads as words with its reason', () => {
+  assert.deepEqual(
+    describeOutOfScope({ 'defeating a Luminary': 2, 'fatal damage': 5 }),
+    [
+      {
+        label:
+          'Effects for taking fatal damage: the dummy never fights back and the team never falls',
+        count: 5,
+      },
+      {
+        label:
+          'Defeating a Luminary or the dummy outright: both stay in the fight',
+        count: 2,
+      },
     ],
   );
 });

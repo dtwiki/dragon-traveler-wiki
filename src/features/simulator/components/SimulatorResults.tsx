@@ -10,9 +10,15 @@ import {
   Title,
 } from '@mantine/core';
 import { Fragment } from 'react';
-import { IoFlash, IoTime, IoWarningOutline } from 'react-icons/io5';
+import {
+  IoFlash,
+  IoInformationCircleOutline,
+  IoTime,
+  IoWarningOutline,
+} from 'react-icons/io5';
 import type { SimulationResult } from '@/features/simulator/engine';
 import {
+  describeOutOfScope,
   describeUnsupported,
   type CharacterRow,
 } from '@/features/simulator/simulator-model';
@@ -33,6 +39,7 @@ export default function SimulatorResults({
 }: SimulatorResultsProps) {
   const seconds = result.durationMs / 1000;
   const unsupported = describeUnsupported(result.unsupported);
+  const outOfScope = describeOutOfScope(result.outOfScope);
 
   return (
     <Stack gap="lg">
@@ -127,6 +134,26 @@ export default function SimulatorResults({
           </Text>
           <List size="sm">
             {unsupported.map(({ label, count }) => (
+              <List.Item key={label}>
+                {label} ({count.toLocaleString()}×)
+              </List.Item>
+            ))}
+          </List>
+        </Alert>
+      )}
+      {outOfScope.length > 0 && (
+        <Alert
+          variant="light"
+          color="gray"
+          icon={<IoInformationCircleOutline />}
+          title="Not simulated by design"
+        >
+          <Text size="sm" mb="xs">
+            These effects came up in this fight but never happen against the
+            training dummy, so they add nothing.
+          </Text>
+          <List size="sm">
+            {outOfScope.map(({ label, count }) => (
               <List.Item key={label}>
                 {label} ({count.toLocaleString()}×)
               </List.Item>

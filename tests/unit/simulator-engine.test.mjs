@@ -792,6 +792,7 @@ test('casts, buffs and timers trigger passives', () => {
         pskill_factor: [73],
       }),
       passive(68, { trigger_event: 27 }),
+      passive(69, { trigger_event: 99 }),
     ],
     [
       passiveFactor(70, [41]),
@@ -832,7 +833,9 @@ test('casts, buffs and timers trigger passives', () => {
   // The buff gained at 500 runs out at 1300, before it is gained again.
   assert.deepEqual(count(11), [1300, 2300]);
   assert.deepEqual(count(13), [1000]);
-  assert.deepEqual(result.unsupported, { 'passive trigger 27': 1 });
+  // Fatal damage never happens here, by design; trigger 99 is unknown.
+  assert.deepEqual(result.unsupported, { 'passive trigger 99': 1 });
+  assert.deepEqual(result.outOfScope, { 'fatal damage': 1 });
 });
 
 test('casting pays its cost actions, spending or removing buffs', () => {
@@ -1205,7 +1208,8 @@ test('a defeat action ends a summon and is reported against the dummy', () => {
     [1500, 500],
     [2500, 500],
   ]);
-  assert.deepEqual(result.unsupported, { 'defeating a Luminary': 3 });
+  assert.deepEqual(result.unsupported, {});
+  assert.deepEqual(result.outOfScope, { 'defeating a Luminary': 3 });
 });
 
 test('units hear of HP changes they take, and their HP ratio follows', () => {
@@ -1254,7 +1258,8 @@ test('HP stops at 0, and a Luminary falling there is reported', () => {
     [1500, 500],
     [2500, 500],
   ]);
-  assert.deepEqual(result.unsupported, { 'defeating a Luminary': 1 });
+  assert.deepEqual(result.unsupported, {});
+  assert.deepEqual(result.outOfScope, { 'defeating a Luminary': 1 });
 });
 
 test('heals restore HP without counting as damage', () => {
