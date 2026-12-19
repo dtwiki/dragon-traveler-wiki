@@ -28,6 +28,7 @@ const activeSkill = (id, overrides) => ({
   priority: 1,
   team_cd: 0,
   step_list: [],
+  skilleffect_type: 1,
   ...overrides,
 });
 
@@ -97,6 +98,7 @@ function baseTables() {
         exe_num_max: 1,
         loop_circle_time: 0,
         select_target: 0,
+        exe_time: 1,
       },
     ],
     passiveSkills: [],
@@ -115,6 +117,7 @@ function baseTables() {
     ],
     buffs: [],
     buffFactors: [],
+    buffTriggers: [],
     projectiles: [],
     projectileLogic: [],
     props: [],
@@ -466,6 +469,7 @@ test('tables load by path and reject repeated ids or non-row data', async () => 
     'universal-function.json': raw.functions,
     'buff.json': raw.buffs,
     'buff-factor.json': raw.buffFactors,
+    'buff-trigger.json': raw.buffTriggers,
     'projectile.json': raw.projectiles,
     'projectile-logic.json': raw.projectileLogic,
     'prop.json': raw.props,
@@ -883,13 +887,13 @@ function hitOn(id, trigger, damage, overrides = {}, condition = '') {
   };
 }
 
-function runWithHits(raw, hitters) {
+function runWithHits(raw, hitters, stats) {
   raw.battleSkills[0].pskill_id.push(...hitters.map((h) => h.row.id));
   raw.passiveSkills.push(...hitters.map((h) => h.row));
   raw.passiveSkillFactors.push(...hitters.map((h) => h.factor));
   raw.actions.push(...hitters.map((h) => h.action));
   raw.conditions.push(...hitters.flatMap((h) => h.condition || []));
-  return run(raw);
+  return run(raw, {}, stats);
 }
 
 test("summons fight with a share of their summoner's stats until their time runs out", () => {
@@ -1115,5 +1119,229 @@ test('HP taken outright, moves and the caster R', () => {
     [500, 200],
   ]);
   assert.deepEqual(result.unsupported, {});
+  assert.deepEqual(result.errors, []);
+});
+
+const buff = (id, gainDebuff, factors = []) => ({
+  id,
+  buff_tag: 0,
+  gain_debuff: gainDebuff,
+  buff_factor: factors,
+  life_circle: [0],
+  overlay_type: 1,
+  overlay_num_max: [1],
+});
+
+const buffFactor = (id, type, param) => ({
+  id,
+  factor_type: type,
+  factor_param: param,
+  action: [],
+  exe_begin_time: 0,
+  exe_loop_circle: 0,
+  exe_loop_num_max: 1,
+});
+
+/**
+ * At the start of the fight the hero runs `onSelf` on itself, then `onDummy`
+ * on the dummy: each a buff id to grant or an action.
+ */
+function withStartBuffs(raw, onSelf, onDummy) {
+  raw.selectTargets.push({ id: 51, source: 10, select_num: 1 });
+  const toAction = (entry, id) =>
+    typeof entry === 'number'
+      ? action(id, { action_type: 5, action_param_id: entry })
+      : { ...entry, id };
+  return withPassives(
+    raw,
+    [passive(70, { pskill_factor: [70, 71] })],
+    [
+      {
+        ...passiveFactor(
+          70,
+          onSelf.map((_, i) => 80 + i),
+        ),
+        select_target: 3,
+      },
+      {
+        ...passiveFactor(
+          71,
+          onDummy.map((_, i) => 90 + i),
+        ),
+        select_target: 51,
+      },
+    ],
+    [
+      ...onSelf.map((entry, i) => toAction(entry, 80 + i)),
+      ...onDummy.map((entry, i) => toAction(entry, 90 + i)),
+    ],
+  );
+}
+
+test('buffs are counted by class, and stat changes follow them', () => {
+  const raw = baseTables();
+  raw.buffs.push(
+    buff(60, 5, [61]),
+    buff(62, 2, [63]),
+    buff(65, 6),
+    buff(66, 1),
+    buff(67, 8),
+  );
+  raw.buffFactors.push(buffFactor(61, 17, '801;100'), buffFactor(63, 16, '64'));
+  // +50% damage for each buff on the holder; reading its own stat counts the
+  // rest of it only.
+  raw.buffTriggers.push({
+    id: 64,
+    prop_id: 801,
+    formula: 'S.P_10001*50+S.P_801*0',
+  });
+  raw.actions.push(
+    hitAction(41, 'T.Buff_P_10002*100+T.P_10003*10+T.Buff_P_10010*1000'),
+  );
+  raw.activeSkillFactors[0].action.push(41);
+  const result = run(withStartBuffs(raw, [60, 62], [65, 66, 67]));
+  // 100% + 2 buffs x 50% = +200% damage.
+  assert.deepEqual(damages(result).slice(0, 2), [
+    [500, 1500],
+    [500, (2 * 100 + 10 + 1000) * 3],
+  ]);
+  assert.deepEqual(result.unsupported, {});
+  assert.deepEqual(result.errors, []);
+});
+
+test('shields add to the shield stat, absorb HP loss and break', () => {
+  const raw = baseTables();
+  raw.functions.push({
+    id: 5,
+    func: '($FUNC$)*(C.P_722/100+1)+C.P_723',
+  });
+  raw.buffs.push(buff(72, 2, [73]));
+  raw.buffFactors.push(buffFactor(73, 12, 'C.P_2*0.1;5'));
+  // The hero shields itself for 10% of Max HP, +50%, then sacrifices 20% of
+  // its HP: 1500 of the 2000 comes off the shield, which breaks.
+  const sacrifice = action(0, {
+    action_type: 40,
+    action_param: 'S.P_1*(-0.2)',
+    other_param: 6,
+  });
+  const result = runWithHits(
+    withStartBuffs(raw, [72, sacrifice], []),
+    [
+      hitOn(74, 9, 6, { trigger_limit_relation: [1] }, 'P1.P_26==1500'),
+      hitOn(75, 26, 4, { trigger_limit_relation: [1] }, 'D1==72&&D5==2'),
+      hitOn(76, 11, 5, { trigger_limit_relation: [1] }, 'P1.P_3==0.95'),
+    ],
+    { ...HERO_STATS, 722: 50 },
+  );
+  assert.deepEqual(damages(result).slice(0, 4), [
+    [0, 6],
+    [0, 4],
+    [0, 5],
+    [500, 500],
+  ]);
+  assert.deepEqual(result.unsupported, {});
+  assert.deepEqual(result.errors, []);
+});
+
+test('random buffs pick different buffs by weight', () => {
+  for (const [count, damage] of [
+    [0, [1000, 1500]],
+    [2, [2000]],
+    [3, [2000]],
+  ]) {
+    const raw = baseTables();
+    raw.buffs.push(buff(60, 5, [61]), buff(62, 5, [63]), buff(64, 5, [65]));
+    raw.buffFactors.push(
+      buffFactor(61, 2, '801;100'),
+      buffFactor(63, 2, '801;200'),
+      buffFactor(65, 2, '801;400'),
+    );
+    const grant = action(0, {
+      action_type: 43,
+      action_param: '60_10#62_10#64_0',
+      action_param_id: count,
+    });
+    const result = run(withStartBuffs(raw, [grant], []));
+    assert.ok(
+      damage.includes(result.hits[0].damage),
+      `${count} buffs: ${result.hits[0].damage}`,
+    );
+  }
+});
+
+test('every unit can be selected, and launching a unit is a pose only', () => {
+  const raw = baseTables();
+  raw.selectTargets.push({ id: 52, source: 11, select_num: -1 });
+  raw.actions.push(action(41, { action_type: 4, action_param_id: 9 }));
+  raw.activeSkillFactors[0].action.push(41);
+  raw.activeSkillFactors[0].select_target = 52;
+  raw.selectTargets.push({ id: 51, source: 10, select_num: 1 });
+  // The general attack reaches the hero too, which hears of it.
+  const result = runWithHits(raw, [
+    hitOn(75, 11, 5, { trigger_limit_relation: [1] }, 'P1.P_3==0.95'),
+  ]);
+  assert.deepEqual(damages(result).slice(0, 2), [
+    [500, 5],
+    [500, 500],
+  ]);
+  assert.deepEqual(result.unsupported, {});
+});
+
+test('support Overdrives are cast at the ally lowest on HP, and factors can wait for their item to end', () => {
+  const raw = baseTables();
+  // A support Overdrive takes 30% of its target's HP, then hits the dummy once
+  // its 1000 ms item ends; it's cast once, at the start.
+  raw.activeSkills.push(
+    activeSkill(11, {
+      skill_type: 3,
+      skilleffect_type: 2,
+      cd_duration: [99999],
+      priority: 2,
+      step_list: [21],
+    }),
+  );
+  raw.battleSkills[0].askill_id.push(11);
+  raw.activeSkillItems.push({
+    id: 21,
+    duration: 1000,
+    askill_factor_id: [31, 33],
+  });
+  raw.activeSkillFactors.push(
+    {
+      id: 31,
+      action: [41],
+      delay_time: 0,
+      exe_num_max: 1,
+      loop_circle_time: 0,
+      select_target: 0,
+      exe_time: 1,
+    },
+    {
+      id: 33,
+      action: [43],
+      delay_time: 0,
+      exe_num_max: 1,
+      loop_circle_time: 0,
+      select_target: 51,
+      exe_time: 2,
+    },
+  );
+  raw.actions.push(
+    action(41, {
+      action_type: 40,
+      action_param: 'T.P_1*(-0.3)',
+      other_param: 6,
+    }),
+    hitAction(43, '1000'),
+  );
+  raw.selectTargets.push({ id: 51, source: 10, select_num: 1 });
+  const result = runWithHits(raw, [
+    hitOn(75, 11, 5, { trigger_limit_relation: [1] }, 'P1.P_3==0.7'),
+  ]);
+  assert.deepEqual(damages(result).slice(0, 3), [
+    [0, 5],
+    [1000, 1000],
+    [1500, 500],
+  ]);
   assert.deepEqual(result.errors, []);
 });

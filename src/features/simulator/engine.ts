@@ -23,6 +23,7 @@ import type {
   ActiveSkillRow,
   BattleTables,
   BuffRow,
+  BuffTriggerRow,
   FilterRow,
   MinionRow,
   PassiveSkillFactorRow,
@@ -36,6 +37,8 @@ export const PROPS = {
   maxHp: 2,
   /** Current HP over Max HP (0-1), which "below 50% HP" checks read. */
   hpRatio: 3,
+  /** Shields on the unit, as "deals damage equal to 200% of its shield". */
+  shield: 26,
   defenseGrowth: 28,
   unitType: 34,
   attack: 61,
@@ -65,6 +68,22 @@ const DERIVED_PROPS: Record<
   [PROPS.magicResist]: [PROPS.mainMagicResist, 520, 521],
   [PROPS.penetration]: [PROPS.mainPenetration, 470, 471],
 };
+
+/**
+ * Buffs counted by their `gain_debuff` class, as "for each buff on self"
+ * (`S.Buff_P_10001`, or `S.P_10001`). Prop names the ids: 10001 buffs, 10002
+ * debuffs, 10003 neither, and 10004-10010 one class each, 2-8.
+ */
+const BUFF_COUNTS = {
+  buffs: 10001,
+  debuffs: 10002,
+  neither: 10003,
+  firstClass: 10004,
+  lastClass: 10010,
+} as const;
+/** `gain_debuff` classes: 2 buff, 5 stat buff; 3 debuff, 6 stat debuff, 7 abnormal and 8 control. */
+const BENEFICIAL_CLASSES = new Set([2, 5]);
+const HARMFUL_CLASSES = new Set([3, 6, 7, 8]);
 
 /**
  * Shared functions (UniversalFunction) an HP change can go through: damage
@@ -138,6 +157,8 @@ const MAX_TRIGGER_DEPTH = 8;
 
 const ACTION_TYPES = {
   changeProp: 2,
+  /** Puts a unit in a state such as launched (`UniversalAttackState`). */
+  attackState: 4,
   addBuff: 5,
   removeBuff: 6,
   projectile: 7,
@@ -154,9 +175,29 @@ const ACTION_TYPES = {
   defeat: 35,
   /** Takes `other_param` stacks off a buff, as skills spending Awakening do. */
   removeStacks: 30,
+  /**
+   * Changes a stat by its value as it is, as "sacrifices 10% of current HP"
+   * (`S.P_1*(-0.1)`). Its `other_param` 6 isn't a function here: F_6 would turn
+   * that loss into 0.
+   */
+  changePropAsIs: 40,
+  /**
+   * Grants `action_param_id` (at least 1) different buffs picked at random by
+   * weight from `action_param`, a list of `buff_weight` terms joined by `#`.
+   */
+  randomBuffs: 43,
 } as const;
 
-const BUFF_FACTOR_TYPES = { timedActions: 1, propMods: 2 } as const;
+const BUFF_FACTOR_TYPES = {
+  timedActions: 1,
+  propMods: 2,
+  /** A shield of `formula;function`, as "a shield equal to 17% of Max HP". */
+  shield: 12,
+  /** A stat change kept up to date (`BuffTrigger`), as "+20% Attack while in [Wild]". */
+  propTrigger: 16,
+  /** Stat changes as type 2 has them, which the stat buffs and debuffs use. */
+  statBuff: 17,
+} as const;
 
 /** `UniversalSelectTarget.source` values. */
 const TARGET_SOURCES = {
@@ -166,7 +207,12 @@ const TARGET_SOURCES = {
   castTarget: 5,
   allies: 8,
   enemies: 10,
+  /** Every unit, as "[Global Effect] increases all characters' Damage Bonus". */
+  everyone: 11,
 } as const;
+
+/** Why a buff ended (event value D5): 2 a shield was broken. */
+const BUFF_END_REASONS = { other: 0, broken: 2 } as const;
 
 const OVERLAY_STACKING = 2;
 /** How long a unit with nothing it can cast waits before looking again. */
@@ -221,6 +267,17 @@ export interface SimulationResult {
 
 const ENERGY_COST_TYPE = 12;
 const GENERAL_ATTACK_SKILL_TYPE = 1;
+/** `ASkill.skill_type` of Overdrives, the skills the player aims. */
+const OVERDRIVE_SKILL_TYPE = 3;
+/**
+ * `ASkill.skilleffect_type` of support skills. A support Overdrive is aimed at
+ * an ally ("select an allied Luminary"): what it does to its target is heal
+ * it, buff it or take its HP, never damage. Other support skills keep the
+ * dummy, as one (Siren's chord) fires at it what hits enemies.
+ */
+const SUPPORT_SKILL = 2;
+/** `ASkillFactor.exe_time` of factors that run as their item ends. */
+const AT_ITEM_END = 2;
 
 interface BuffInstance {
   buff: BuffRow;
@@ -228,6 +285,10 @@ interface BuffInstance {
   stacks: number;
   expiresAt: number;
   mods: [prop: number, value: number][];
+  /** Stat changes worked out whenever they're read, in `scope`. */
+  triggers: { row: BuffTriggerRow; scope: Scope }[];
+  /** What is left of its shields. */
+  shield: number;
 }
 
 interface ActiveState {
@@ -476,6 +537,8 @@ export function simulate(
   /** Stats raised for the HP change being worked out, while there is one. */
   let hitMods: HitMod[] | undefined;
   let triggerDepth = 0;
+  /** Stat changes being worked out, which don't count toward their own value. */
+  const evaluatingTriggers = new Set<BuffTriggerRow>();
 
   const rawProp = (unit: Unit, id: number): number => {
     // The training dummy is always at full HP, so damage it takes never changes
@@ -487,6 +550,18 @@ export function simulate(
       for (const [prop, amount] of instance.mods) {
         if (prop === id) value += amount * instance.stacks;
       }
+      // Not times the stacks: the one stacking buff with such a change counts
+      // its own stacks in the formula.
+      for (const { row, scope } of instance.triggers) {
+        if (row.prop_id !== id || evaluatingTriggers.has(row)) continue;
+        evaluatingTriggers.add(row);
+        try {
+          value += evaluate(row.formula, scope);
+        } finally {
+          evaluatingTriggers.delete(row);
+        }
+      }
+      if (id === PROPS.shield) value += instance.shield;
     }
     for (const mod of hitMods ?? []) {
       if (mod.unit === unit && mod.prop === id) value += mod.value;
@@ -494,7 +569,27 @@ export function simulate(
     return value;
   };
 
+  const buffCount = (unit: Unit, id: number): number | undefined => {
+    const inClass = (test: (cls: number) => boolean) =>
+      unit.buffs.filter((b) => test(b.buff.gain_debuff)).length;
+    switch (id) {
+      case BUFF_COUNTS.buffs:
+        return inClass((cls) => BENEFICIAL_CLASSES.has(cls));
+      case BUFF_COUNTS.debuffs:
+        return inClass((cls) => HARMFUL_CLASSES.has(cls));
+      case BUFF_COUNTS.neither:
+        return inClass(
+          (cls) => !BENEFICIAL_CLASSES.has(cls) && !HARMFUL_CLASSES.has(cls),
+        );
+    }
+    if (id < BUFF_COUNTS.firstClass || id > BUFF_COUNTS.lastClass)
+      return undefined;
+    return inClass((cls) => cls === id - BUFF_COUNTS.firstClass + 2);
+  };
+
   const prop = (unit: Unit, id: number): number => {
+    const count = buffCount(unit, id);
+    if (count !== undefined) return count;
     if (id === PROPS.hpRatio) {
       const max = prop(unit, PROPS.maxHp);
       return max > 0 ? prop(unit, PROPS.currentHp) / max : 0;
@@ -514,6 +609,10 @@ export function simulate(
     }
     if (fact === 'T') {
       return unit.buffs.filter((b) => b.buff.buff_tag === id).length;
+    }
+    if (fact === 'P') {
+      const count = buffCount(unit, id);
+      if (count !== undefined) return count;
     }
     report(`buff fact Buff_${fact}`);
     return 0;
@@ -706,6 +805,8 @@ export function simulate(
         return narrow(row, allies, scope);
       case TARGET_SOURCES.enemies:
         return narrow(row, enemies, scope);
+      case TARGET_SOURCES.everyone:
+        return narrow(row, [...everyone], scope);
       default:
         report(`target source ${row.source}`);
         return [];
@@ -744,9 +845,13 @@ export function simulate(
     return Math.sign(raw) * Math.min(Math.abs(raw), limit);
   };
 
-  const changeProp = (action: ActionRow, scope: Scope) => {
+  const changeProp = (
+    action: ActionRow,
+    scope: Scope,
+    fn = action.other_param,
+  ) => {
     if (action.action_param_id === PROPS.currentHp) {
-      changeHp(action, scope);
+      changeHp(action, scope, fn);
       return;
     }
     const { target } = scope;
@@ -756,8 +861,22 @@ export function simulate(
     );
   };
 
-  const changeHp = (action: ActionRow, scope: Scope) => {
-    const fn = action.other_param;
+  /** Take up to `loss` from the target's shields; returns what is left of it. */
+  const absorb = (target: Unit, loss: number): number => {
+    let left = loss;
+    for (const instance of [...target.buffs]) {
+      if (left <= 0) break;
+      if (instance.shield <= 0) continue;
+      const taken = Math.min(instance.shield, left);
+      instance.shield -= taken;
+      left -= taken;
+      if (instance.shield <= 0)
+        endBuff(target, instance, BUFF_END_REASONS.broken);
+    }
+    return left;
+  };
+
+  const changeHp = (action: ActionRow, scope: Scope, fn: number) => {
     if (fn > 0 && !HP_FUNCTIONS.has(fn)) {
       report(`hp change through F_${fn}`);
       return;
@@ -808,7 +927,9 @@ export function simulate(
     }
     let fell = false;
     if (target !== enemy) {
-      const hp = rawProp(target, PROPS.currentHp) + change;
+      const hp =
+        rawProp(target, PROPS.currentHp) +
+        (change < 0 ? -absorb(target, -change) : change);
       target.base.set(
         PROPS.currentHp,
         Math.max(0, Math.min(prop(target, PROPS.maxHp), hp)),
@@ -842,20 +963,29 @@ export function simulate(
     }
   };
 
-  // D5 is why a buff ended: 2 broken (shields), 3 dispelled. Neither happens
-  // against the dummy, and the value for running out or being spent isn't
-  // known, so it's 0.
-  const buffEvent = (holder: Unit, buff: BuffRow, caster: Unit): EventData => ({
-    params: [buff.id, buff.buff_tag, 0, buff.gain_debuff, 0],
+  // D5 is why a buff ended: 2 broken (shields), 3 dispelled. Dispels don't
+  // happen against the dummy, and the value for running out or being spent
+  // isn't known, so it's 0.
+  const buffEvent = (
+    holder: Unit,
+    buff: BuffRow,
+    caster: Unit,
+    reason: number = BUFF_END_REASONS.other,
+  ): EventData => ({
+    params: [buff.id, buff.buff_tag, 0, buff.gain_debuff, reason],
     units: [holder, caster, holder],
   });
 
-  const endBuff = (holder: Unit, instance: BuffInstance) => {
+  const endBuff = (
+    holder: Unit,
+    instance: BuffInstance,
+    reason: number = BUFF_END_REASONS.other,
+  ) => {
     holder.buffs = holder.buffs.filter((b) => b !== instance);
     emit(
       TRIGGERS.buffEnded,
       holder,
-      buffEvent(holder, instance.buff, instance.caster),
+      buffEvent(holder, instance.buff, instance.caster, reason),
     );
   };
 
@@ -898,6 +1028,8 @@ export function simulate(
         stacks: 1,
         expiresAt,
         mods: [],
+        triggers: [],
+        shield: 0,
       };
       target.buffs.push(instance);
       // In a buff's formulas `S` and `C` are its caster and `T` the unit holding
@@ -940,6 +1072,7 @@ export function simulate(
     }
     switch (factor.factor_type) {
       case BUFF_FACTOR_TYPES.propMods:
+      case BUFF_FACTOR_TYPES.statBuff:
         for (const term of factor.factor_param.split('#')) {
           const [propId, value] = term.split(';');
           if (propId === undefined || value === undefined) {
@@ -949,6 +1082,33 @@ export function simulate(
           instance.mods.push([Number(propId), evaluate(value, scope)]);
         }
         return;
+      case BUFF_FACTOR_TYPES.shield: {
+        const [formula, fn] = factor.factor_param.split(';');
+        if (formula === undefined || fn === undefined) {
+          fail(`Buff factor ${factorId} has a malformed shield`);
+          return;
+        }
+        const raw = evaluate(formula, scope);
+        instance.shield += Math.max(
+          0,
+          Number(fn) > 0 ? runFunction(Number(fn), { ...scope, raw }, 0) : raw,
+        );
+        return;
+      }
+      case BUFF_FACTOR_TYPES.propTrigger: {
+        const row = tables.buffTriggers.get(Number(factor.factor_param));
+        if (!row) {
+          fail(`Buff trigger ${factor.factor_param} is missing`);
+          return;
+        }
+        // `S` is the unit holding the buff ("while in [Wild]" is
+        // `S.Buff_T_103`), which buffs granted to allies make plain.
+        instance.triggers.push({
+          row,
+          scope: { ...scope, actor: scope.target },
+        });
+        return;
+      }
       case BUFF_FACTOR_TYPES.timedActions: {
         const runs = Math.max(1, factor.exe_loop_num_max);
         for (let run = 0; run < runs; run += 1) {
@@ -1001,6 +1161,26 @@ export function simulate(
     }
   };
 
+  const addRandomBuffs = (action: ActionRow, scope: Scope) => {
+    const pool: [buffId: number, weight: number][] = [];
+    for (const term of action.action_param.split('#')) {
+      const [buffId, weight] = term.split('_').map(Number);
+      if (!Number.isFinite(buffId) || !Number.isFinite(weight)) {
+        fail(`Action ${action.id} has a malformed buff "${term}"`);
+        return;
+      }
+      if (weight > 0) pool.push([buffId, weight]);
+    }
+    for (let n = Math.max(1, action.action_param_id); n > 0; n -= 1) {
+      const total = pool.reduce((sum, [, weight]) => sum + weight, 0);
+      if (total <= 0) return;
+      let roll = random() * total;
+      const index = pool.findIndex(([, weight]) => (roll -= weight) < 0);
+      const [[buffId]] = pool.splice(index < 0 ? pool.length - 1 : index, 1);
+      addBuff(buffId, scope);
+    }
+  };
+
   const runAction = (actionId: number, scope: Scope) => {
     const action = tables.actions.get(actionId);
     if (!action) {
@@ -1011,6 +1191,12 @@ export function simulate(
     switch (action.action_type) {
       case ACTION_TYPES.changeProp:
         changeProp(action, scope);
+        return;
+      case ACTION_TYPES.changePropAsIs:
+        changeProp(action, scope, 0);
+        return;
+      case ACTION_TYPES.randomBuffs:
+        addRandomBuffs(action, scope);
         return;
       case ACTION_TYPES.hitProp:
         if (!hitMods) {
@@ -1047,9 +1233,11 @@ export function simulate(
       case ACTION_TYPES.projectile:
         launchProjectile(action, scope);
         return;
-      // Projectiles hit as they're made, and where units stand isn't modelled.
+      // Projectiles hit as they're made, and where units stand or how they're
+      // posed (launched, knocked down) isn't modelled.
       case ACTION_TYPES.destroyProjectile:
       case ACTION_TYPES.move:
+      case ACTION_TYPES.attackState:
         return;
       default:
         report(`action type ${action.action_type}`);
@@ -1069,6 +1257,29 @@ export function simulate(
     return energy;
   };
 
+  /**
+   * Whom a skill is cast at: the dummy, or for a support Overdrive the ally the
+   * player would pick, here the Luminary with the lowest share of its HP, as
+   * most support texts have it.
+   */
+  const castTarget = (unit: Unit, row: ActiveSkillRow): Unit => {
+    if (
+      row.skill_type !== OVERDRIVE_SKILL_TYPE ||
+      row.skilleffect_type !== SUPPORT_SKILL
+    )
+      return enemy;
+    const allies = everyone.filter(
+      (other) => other.side === unit.side && other.type === UNIT_TYPES.luminary,
+    );
+    return allies.reduce(
+      (lowest, other) =>
+        prop(other, PROPS.hpRatio) < prop(lowest, PROPS.hpRatio)
+          ? other
+          : lowest,
+      allies[0] ?? unit,
+    );
+  };
+
   const cast = (unit: Unit, state: ActiveState) => {
     const { row, skill } = state;
     const scale =
@@ -1086,10 +1297,11 @@ export function simulate(
     for (const actionId of row.cost_action) {
       runAction(actionId, { actor: unit, target: unit, skill });
     }
-    const scope: Scope = { actor: unit, target: enemy, skill };
+    const target = castTarget(unit, row);
+    const scope: Scope = { actor: unit, target, skill };
     const castEvent: EventData = {
       params: [0, row.id, row.skill_type],
-      units: [unit, unit, enemy],
+      units: [unit, unit, target],
     };
     emit(TRIGGERS.castStart, unit, castEvent);
     let offset = 0;
@@ -1115,10 +1327,11 @@ export function simulate(
         }
         const runs = Math.max(1, factor.exe_num_max);
         for (let run = 0; run < runs; run += 1) {
-          const at =
-            now +
-            (offset + factor.delay_time + run * factor.loop_circle_time) *
-              scale;
+          const start =
+            factor.exe_time === AT_ITEM_END
+              ? offset + item.duration
+              : offset + factor.delay_time + run * factor.loop_circle_time;
+          const at = now + start * scale;
           queue.push(at, () => {
             if (!unit.alive) return;
             for (const target of selectTargets(
@@ -1148,7 +1361,7 @@ export function simulate(
   const usable = (unit: Unit, state: ActiveState): boolean =>
     checkConditions(state.row.conditions, {
       actor: unit,
-      target: enemy,
+      target: castTarget(unit, state.row),
       skill: state.skill,
     });
 

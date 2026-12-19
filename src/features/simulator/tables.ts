@@ -76,6 +76,8 @@ export interface ActiveSkillRow {
   priority: number;
   team_cd: number;
   step_list: number[];
+  /** 2 for support skills, whose own target is an ally. */
+  skilleffect_type: number;
 }
 
 export interface ActiveSkillItemRow {
@@ -91,6 +93,8 @@ export interface ActiveSkillFactorRow {
   exe_num_max: number;
   loop_circle_time: number;
   select_target: number;
+  /** 2 to run as its item ends, as removing a drain after its channel. */
+  exe_time: number;
 }
 
 export interface PassiveSkillRow {
@@ -184,6 +188,16 @@ export interface BuffFactorRow {
   exe_loop_num_max: number;
 }
 
+/**
+ * A stat change whose value is a formula (b_g.db `BuffTrigger`), named by a
+ * buff factor of type 16, as "+20% Attack while in [Wild]".
+ */
+export interface BuffTriggerRow {
+  id: number;
+  prop_id: number;
+  formula: string;
+}
+
 export interface ProjectileRow {
   id: number;
   logic_create: number[];
@@ -220,6 +234,7 @@ export const BATTLE_TABLE_FILES = {
   functions: 'universal-function.json',
   buffs: 'buff.json',
   buffFactors: 'buff-factor.json',
+  buffTriggers: 'buff-trigger.json',
   projectiles: 'projectile.json',
   projectileLogic: 'projectile-logic.json',
   props: 'prop.json',
@@ -245,6 +260,7 @@ interface RowTypes {
   functions: FunctionRow;
   buffs: BuffRow;
   buffFactors: BuffFactorRow;
+  buffTriggers: BuffTriggerRow;
   projectiles: ProjectileRow;
   projectileLogic: ProjectileLogicRow;
   props: PropRow;
@@ -295,6 +311,7 @@ export function indexBattleTables(raw: RawBattleTables): BattleTables {
     functions: index('functions', raw.functions),
     buffs: index('buffs', raw.buffs),
     buffFactors: index('buffFactors', raw.buffFactors),
+    buffTriggers: index('buffTriggers', raw.buffTriggers),
     projectiles: index('projectiles', raw.projectiles),
     projectileLogic: index('projectileLogic', raw.projectileLogic),
     props: index('props', raw.props),
