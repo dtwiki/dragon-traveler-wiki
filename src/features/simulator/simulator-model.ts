@@ -136,10 +136,6 @@ export interface WyrmSlot {
   spells: readonly WyrmspellPick[];
 }
 
-/**
- * The wyrm's stats come from its own star, level and tier screens, which the
- * data doesn't say how to add up, so they are inputs.
- */
 export function wyrmUnit(tables: BattleTables, wyrm: WyrmSlot): UnitInput {
   return {
     id: wyrm.slug,
@@ -203,8 +199,32 @@ export interface WyrmChoice {
   slug: string | null;
   /** Null for its highest star. */
   star: number | null;
+  /** Its stats as typed in, used only when `ownStats` is on. */
   stats: SharedStats;
+  ownStats: boolean;
   spells: SpellChoice[];
+}
+
+/**
+ * The team's average stats, the wyrm's stand-in stats. No table holds a wyrm's
+ * Attack or HP: its star, level and tier rows only raise the team, and enemy
+ * wyrms (`MonsterMyths.AttrCorrection`) scale a base that isn't in the data
+ * either, so the game works it out in code. Averaging the team is a guess.
+ */
+export function averageStats(
+  stats: readonly SharedStats[],
+): SharedStats | null {
+  if (stats.length === 0) return null;
+  const mean = (key: keyof SharedStats) =>
+    stats.reduce((sum, each) => sum + each[key], 0) / stats.length;
+  return {
+    attack: mean('attack'),
+    hp: mean('hp'),
+    armor: mean('armor'),
+    magicResist: mean('magicResist'),
+    penetration: mean('penetration'),
+    attackSpeed: mean('attackSpeed'),
+  };
 }
 
 const highest = (values: readonly number[]) =>

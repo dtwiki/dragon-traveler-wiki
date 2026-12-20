@@ -10,6 +10,7 @@ import {
   WYRMSPELL_QUALITIES,
   wyrmspellsForSlot,
   wyrmspellStars,
+  type SharedStats,
   type WyrmChoice,
 } from '@/features/simulator/simulator-model';
 import type { BattleTables } from '@/features/simulator/tables';
@@ -18,8 +19,10 @@ import {
   Avatar,
   NumberInput,
   Select,
+  Group,
   SimpleGrid,
   Stack,
+  Switch,
   Text,
   Title,
 } from '@mantine/core';
@@ -30,8 +33,12 @@ interface SimulatorWyrmProps {
   wyrms: Wyrm[];
   spells: Wyrmspell[];
   value: WyrmChoice;
+  /** The stats it runs with unless it has its own. */
+  estimatedStats: SharedStats | null;
   onChange: (value: WyrmChoice) => void;
 }
+
+const formatStat = (value: number) => Math.round(value).toLocaleString();
 
 function numberValue(value: string | number, fallback: number): number {
   const parsed = parseNumberInput(value);
@@ -43,6 +50,7 @@ export default function SimulatorWyrm({
   wyrms,
   spells,
   value,
+  estimatedStats,
   onChange,
 }: SimulatorWyrmProps) {
   const spellNames = useMemo(
@@ -98,32 +106,53 @@ export default function SimulatorWyrm({
           }
         />
       </SimpleGrid>
-      <Stack gap={4}>
-        <Text size="sm" fw={500}>
-          Wyrm stats
-        </Text>
-        <Text size="xs" c="dimmed">
-          As the wyrm's stat screen shows them: they grow with its star, level
-          and tier.
-        </Text>
-        <SimpleGrid cols={{ base: 2, sm: 3, lg: 6 }} spacing="md">
-          {STAT_FIELDS.map(([key, label]) => (
-            <NumberInput
-              key={key}
-              label={label}
-              disabled={!value.slug}
-              min={0}
-              thousandSeparator=","
-              value={value.stats[key]}
-              onChange={(next) =>
-                onChange({
-                  ...value,
-                  stats: { ...value.stats, [key]: numberValue(next, 0) },
-                })
-              }
-            />
-          ))}
-        </SimpleGrid>
+      <Stack gap="xs">
+        <Group justify="space-between" align="center">
+          <Text size="sm" fw={500}>
+            Wyrm stats
+          </Text>
+          <Switch
+            label="Enter its own stats"
+            disabled={!value.slug}
+            checked={value.ownStats}
+            onChange={(event) =>
+              onChange({ ...value, ownStats: event.currentTarget.checked })
+            }
+          />
+        </Group>
+        {value.ownStats ? (
+          <>
+            <Text size="xs" c="dimmed">
+              As the wyrm's stat screen shows them.
+            </Text>
+            <SimpleGrid cols={{ base: 2, sm: 3 }} spacing="md">
+              {STAT_FIELDS.map(([key, label]) => (
+                <NumberInput
+                  key={key}
+                  label={label}
+                  disabled={!value.slug}
+                  min={0}
+                  thousandSeparator=","
+                  value={value.stats[key]}
+                  onChange={(next) =>
+                    onChange({
+                      ...value,
+                      stats: { ...value.stats, [key]: numberValue(next, 0) },
+                    })
+                  }
+                />
+              ))}
+            </SimpleGrid>
+          </>
+        ) : (
+          <Text size="xs" c="dimmed">
+            {estimatedStats
+              ? `A guess: the team's average, Attack ${formatStat(estimatedStats.attack)} and HP ${formatStat(estimatedStats.hp)}. `
+              : "A guess: the team's average, once the team has a character. "}
+            The game data has no wyrm Attack or HP, so turn this on to use the
+            numbers from the wyrm's stat screen instead.
+          </Text>
+        )}
       </Stack>
       <Title order={3} size="h5">
         Wyrmspells

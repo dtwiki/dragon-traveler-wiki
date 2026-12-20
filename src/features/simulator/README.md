@@ -280,9 +280,12 @@ confirmed or corrected with recordings of real fights.
 - Skills cast as soon as they are off cooldown and their conditions hold,
   highest `priority` first. `team_cd` keeps the team from starting another such
   skill for that many ms.
-- The wyrm's stats are inputs, as its stat screen shows them: its own Attack
-  and HP grow with its star, level and tier, but the tables give those steps
-  only as team bonuses, not as the wyrm's stats.
+- The wyrm's stats default to the team's average, a guess: no table holds a
+  wyrm's Attack or HP. Its star, level and tier rows only raise the team, and
+  enemy wyrms (`MonsterMyths.AttrCorrection`, -30% to -58% on the personal
+  percentages 102/302/402/502) scale a base that isn't in the data either, so
+  the game works it out in code. The page can take the numbers from the
+  wyrm's stat screen instead.
 - Units act in the order they stand: the grid's front row first, left to
   right, then the wyrm. Who goes first settles ties, such as which skill
   starts when `team_cd` frees several at once, and can move a team's total by a
