@@ -692,8 +692,6 @@ export const ROUTE_CATALOG = [
   {
     id: 'battleSimulator',
     pattern: '/toolbox/battle-simulator',
-    searchKeywords:
-      'battle simulator sim damage dps team training dummy story trials bosses skills experimental',
     summary:
       "Run a team against a training dummy or a game battle with the game's own skill data and compare damage.",
     meta: {

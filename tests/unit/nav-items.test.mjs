@@ -77,7 +77,7 @@ test('toolbox holds calculators, the FAQ and DTdle; site pages live in the foote
     ]);
   }
   assert.deepEqual(getActiveGroupKeys(ROUTE_PATH.dtdle), ['Toolbox']);
-  assert.deepEqual(getActiveGroupKeys(ROUTE_PATH.battleSimulator), ['Toolbox']);
+  assert.deepEqual(getActiveGroupKeys(ROUTE_PATH.battleSimulator), []);
   const paths = leafPaths(NAV_ITEMS);
   assert.ok(!paths.includes(ROUTE_PATH.changelog));
   assert.ok(!paths.includes(ROUTE_PATH.usefulLinks));
@@ -134,7 +134,7 @@ test('loose leaves in a dropdown column form one block after their group', () =>
   assert.equal(blocks[0].label, 'Calculators');
   assert.deepEqual(
     blocks[1].map(({ path }) => path),
-    [ROUTE_PATH.battleSimulator, ROUTE_PATH.faq, ROUTE_PATH.dtdle],
+    [ROUTE_PATH.faq, ROUTE_PATH.dtdle],
   );
 });
 

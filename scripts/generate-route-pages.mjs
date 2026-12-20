@@ -27,7 +27,13 @@ const assetsBase = rawAssetsBase
   : null;
 
 const SOCIAL_IMAGE_SIZE = { width: 1200, height: 630 };
-const NOINDEX_PATHS = [ROUTE_PATH.account, ROUTE_PATH.moderation];
+// The battle simulator is unlisted while it is checked against real fights;
+// it still opens at its path.
+const NOINDEX_PATHS = [
+  ROUTE_PATH.account,
+  ROUTE_PATH.moderation,
+  ROUTE_PATH.battleSimulator,
+];
 
 const DEFAULT_SOCIAL_IMAGE = {
   url: DEFAULT_IMAGE,
