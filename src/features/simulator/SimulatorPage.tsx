@@ -13,7 +13,10 @@ import SimulatorWyrm from '@/features/simulator/components/SimulatorWyrm';
 import SimulatorBattlefield, {
   type BattlefieldUnit,
 } from '@/features/simulator/components/SimulatorBattlefield';
-import SimulatorSummary from '@/features/simulator/components/SimulatorSummary';
+import SimulatorSummary, {
+  type Baseline,
+} from '@/features/simulator/components/SimulatorSummary';
+import SimulatorTimeline from '@/features/simulator/components/SimulatorTimeline';
 import { getWyrmIcon } from '@/assets';
 import { FILTER_TOOLBAR_STICKY_TOP } from '@/components/layout/FilterToolbar';
 import {
@@ -70,6 +73,8 @@ import {
   wyrmUnit,
   type UnitNames,
   type WyrmChoice,
+  cumulativeDamage,
+  type CharacterRow,
   placeMembers,
   averageStats,
   type WyrmSlot,
@@ -234,6 +239,11 @@ export default function SimulatorPage() {
   const [critChance, setCritChance] = useState(0);
   const [critDamage, setCritDamage] = useState(150);
   const [result, setResult] = useState<SimulationResult | null>(null);
+  /** A run kept to compare later runs with. */
+  const [pinned, setPinned] = useState<{
+    result: SimulationResult;
+    rows: CharacterRow[];
+  } | null>(null);
   const [runError, setRunError] = useState<string | null>(null);
 
   const { tables, stats: statTables, systems } = battle;
@@ -637,6 +647,14 @@ export default function SimulatorPage() {
         }
       : null;
   const editingCell = typeof editing === 'number' ? editing : null;
+
+  const baseline: Baseline | null =
+    pinned && pinned.result !== result
+      ? {
+          dps: pinned.result.totalDamage / (pinned.result.durationMs / 1000),
+          unitDps: new Map(pinned.rows.map((row) => [row.slug, row.dps])),
+        }
+      : null;
 
   return (
     <Container size={PAGE_WIDTH.WIDE} py={{ base: 'lg', sm: 'xl' }}>
@@ -1051,6 +1069,11 @@ export default function SimulatorPage() {
                       result={result}
                       rows={rows}
                       accent={accent.primary}
+                      baseline={baseline}
+                      pinned={pinned?.result === result}
+                      onPinChange={(pin) =>
+                        setPinned(pin ? { result, rows } : null)
+                      }
                     />
                   </>
                 )}
@@ -1063,6 +1086,37 @@ export default function SimulatorPage() {
           <Alert variant="light" color="red" title="The simulation failed">
             {runError}
           </Alert>
+        )}
+        {result && (
+          <StaticSurface p={{ base: 'sm', sm: 'lg' }}>
+            <Stack gap="sm">
+              <Title order={2} size="h3">
+                Damage over time
+              </Title>
+              <SimulatorTimeline
+                series={[
+                  {
+                    label: 'This run',
+                    points: cumulativeDamage(result, 1000),
+                  },
+                  ...(pinned && pinned.result !== result
+                    ? [
+                        {
+                          label: 'Pinned run',
+                          points: cumulativeDamage(pinned.result, 1000),
+                        },
+                      ]
+                    : []),
+                ]}
+              />
+              {pinned?.result === result && (
+                <Text size="xs" c="dimmed">
+                  Pinned. Change the team or settings and run again to see both
+                  runs here.
+                </Text>
+              )}
+            </Stack>
+          </StaticSurface>
         )}
         {result && <SimulatorResults result={result} rows={rows} />}
 

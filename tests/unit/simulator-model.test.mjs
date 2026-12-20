@@ -17,6 +17,8 @@ import {
   simulatableWyrms,
   wyrmNames,
   wyrmspellsForSlot,
+  cumulativeDamage,
+  relativeChange,
   wyrmspellStars,
   wyrmUnit,
   sharedStatProps,
@@ -431,4 +433,25 @@ test("the wyrm's stand-in stats are the team's average", () => {
     stats(200, 2000),
   );
   assert.equal(averageStats([]), null);
+});
+
+test('damage so far adds up each second, ending at the total', () => {
+  const result = {
+    durationMs: 2500,
+    totalDamage: 60,
+    hits: [
+      { time: 0, unitId: 'a', battleSkillId: 1, damage: 5 },
+      { time: 1000, unitId: 'a', battleSkillId: 1, damage: 10 },
+      { time: 1001, unitId: 'b', battleSkillId: 2, damage: 20 },
+      { time: 2500, unitId: 'a', battleSkillId: 1, damage: 25 },
+    ],
+  };
+  assert.deepEqual(cumulativeDamage(result, 1000), [5, 15, 35, 60]);
+});
+
+test('a run compares with the pinned one as a fraction, or not at all', () => {
+  assert.equal(relativeChange(110, 100).toFixed(2), '0.10');
+  assert.equal(relativeChange(90, 100).toFixed(2), '-0.10');
+  assert.equal(relativeChange(90, undefined), null);
+  assert.equal(relativeChange(90, 0), null);
 });

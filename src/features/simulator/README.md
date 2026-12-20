@@ -413,3 +413,9 @@ and every hit. It also returns:
   "Not simulated by design".
 - `errors`: broken references or formulas in the data. One skill formula in the
   current data has an unbalanced parenthesis.
+
+The page charts the team's damage so far, a point per second, from `hits`
+(`cumulativeDamage`). Pinning a run keeps it on the chart, and the summary shows
+each later run's change against it. Runs compare by DPS, not total damage, so a
+longer fight doesn't read as a stronger team. The pinned run lives only in the
+page's state and is gone on reload.
