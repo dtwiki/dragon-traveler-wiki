@@ -39,10 +39,13 @@ const compact = new Intl.NumberFormat('en', {
 });
 const full = (value: number) => Math.round(value).toLocaleString();
 
-/** About `count` round tick values from 0 to at least `max`. */
-function ticks(max: number, count: number): number[] {
+/**
+ * About `count` round tick values from 0 to at least `max`, at least
+ * `minStep` apart.
+ */
+function ticks(max: number, count: number, minStep = 0): number[] {
   if (max <= 0) return [0];
-  const raw = max / count;
+  const raw = Math.max(max / count, minStep);
   const power = 10 ** Math.floor(Math.log10(raw));
   const step =
     [1, 2, 2.5, 5, 10].map((m) => m * power).find((s) => s >= raw) ?? raw;
@@ -61,7 +64,8 @@ export default function SimulatorTimeline({ series }: SimulatorTimelineProps) {
   const seconds = Math.max(...series.map((s) => s.points.length - 1), 1);
   const yTicks = ticks(Math.max(...series.flatMap((s) => s.points), 1), 4);
   const yMax = yTicks[yTicks.length - 1] || 1;
-  const xTicks = ticks(seconds, Math.max(2, Math.floor(width / 110)));
+  // Points are whole seconds apart, so a short battle's axis ticks each second.
+  const xTicks = ticks(seconds, Math.max(2, Math.floor(width / 110)), 1);
   const narrow = width < NARROW;
   const plotWidth = Math.max(0, width - MARGIN.left - (narrow ? 56 : 120));
   const plotHeight = HEIGHT - MARGIN.top - MARGIN.bottom;

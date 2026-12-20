@@ -42,6 +42,8 @@ export interface TeamSlot {
   slug: string;
   star: number;
   stats: SharedStats;
+  /** Its grid cell, 0-8 from the front row's left, where battles place it. */
+  cell?: number;
 }
 
 export const DEFAULT_SHARED_STATS: SharedStats = {
@@ -120,6 +122,7 @@ export function teamUnits(
   );
   return slots.map((slot) => ({
     id: slot.slug,
+    ...(slot.cell != null ? { cell: slot.cell } : {}),
     stats: sharedStatProps(slot.stats),
     loadout: resolveCharacter(tables, slot.slug, slot.star, levels),
   }));
@@ -324,13 +327,14 @@ export function relativeChange(
 
 /**
  * The team's damage so far at each step: entry `i` is everything dealt by
- * `i * stepMs`, from 0 to the fight's end (the last step may be shorter).
+ * `i * stepMs`, from 0 to the fight's end (the last step may be shorter): its
+ * length, or earlier when a side fell.
  */
 export function cumulativeDamage(
   result: SimulationResult,
   stepMs: number,
 ): number[] {
-  const steps = Math.ceil(result.durationMs / stepMs);
+  const steps = Math.ceil(result.endedAtMs / stepMs);
   const perStep: number[] = Array(steps + 1).fill(0);
   for (const hit of result.hits) {
     const step = Math.min(steps, Math.ceil(hit.time / stepMs));
@@ -420,7 +424,7 @@ export function summarize(
   characters: ReadonlyMap<string, Character>,
   others: ReadonlyMap<string, UnitNames> = new Map(),
 ): CharacterRow[] {
-  const seconds = result.durationMs / 1000;
+  const seconds = result.endedAtMs / 1000;
   return result.units
     .map((unit) => {
       const character = characters.get(unit.id);

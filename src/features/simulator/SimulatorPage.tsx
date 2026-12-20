@@ -17,6 +17,13 @@ import SimulatorSummary, {
   type Baseline,
 } from '@/features/simulator/components/SimulatorSummary';
 import SimulatorTimeline from '@/features/simulator/components/SimulatorTimeline';
+import SimulatorBattleOutcome from '@/features/simulator/components/SimulatorBattleOutcome';
+import SimulatorEnemyPicker, {
+  type OpponentPick,
+} from '@/features/simulator/components/SimulatorEnemyPicker';
+import { enemyTeam } from '@/features/simulator/enemies';
+import { enemyNames, type BattleOption } from '@/features/simulator/opponents';
+import { useEnemyTables } from '@/features/simulator/use-enemy-tables';
 import { getWyrmIcon } from '@/assets';
 import { FILTER_TOOLBAR_STICKY_TOP } from '@/components/layout/FilterToolbar';
 import {
@@ -124,7 +131,7 @@ import {
   Text,
   Title,
 } from '@mantine/core';
-import { useContext, useEffect, useMemo, useState } from 'react';
+import { useCallback, useContext, useEffect, useMemo, useState } from 'react';
 
 const GRID_COLUMNS = 3;
 import {
@@ -148,6 +155,10 @@ interface Slot {
 const EMPTY_SLOT: Slot = { slug: null, star: null, sets: [] };
 
 type StatsMode = 'preset' | 'shared';
+
+type OpponentMode = 'dummy' | 'battle';
+
+const NO_OPPONENT: OpponentPick = { kind: 'story', group: null, battle: null };
 
 const GRADE_NAMES = ['Ⅰ', 'Ⅱ', 'Ⅲ', 'Ⅳ', 'Ⅴ'];
 
@@ -238,6 +249,16 @@ export default function SimulatorPage() {
   ];
   const bonusError = bonusSources.find((source) => source.error)?.error;
   const [dummy, setDummy] = useState<DummyStats>(DEFAULT_DUMMY_STATS);
+  const [opponentMode, setOpponentMode] = useState<OpponentMode>('dummy');
+  const [opponent, setOpponent] = useState<OpponentPick>(NO_OPPONENT);
+  const [opponentOption, setOpponentOption] = useState<BattleOption | null>(
+    null,
+  );
+  const enemyData = useEnemyTables(opponentMode === 'battle');
+  /** Names of the last run's fighters, by unit id. */
+  const [fighterNames, setFighterNames] = useState<Map<string, string>>(
+    () => new Map(),
+  );
   const [skillLevel, setSkillLevel] = useState(MAX_SKILL_LEVEL);
   const [durationSeconds, setDurationSeconds] = useState(
     DEFAULT_DURATION_SECONDS,
@@ -420,6 +441,10 @@ export default function SimulatorPage() {
   };
 
   const [ranWyrm, setRanWyrm] = useState<WyrmSlot | null>(null);
+  const onOpponentOption = useCallback(
+    (option: BattleOption | null) => setOpponentOption(option),
+    [],
+  );
   const rows = useMemo(() => {
     if (!result || !tables) return [];
     const others = new Map<string, UnitNames>();
@@ -442,20 +467,41 @@ export default function SimulatorPage() {
   const setSlot = (index: number, slot: Slot) =>
     setSlots((current) => current.map((s, i) => (i === index ? slot : s)));
 
+  const pickedBattle =
+    opponentMode === 'battle' && opponent.group != null
+      ? opponent.battle
+      : null;
   const run = () => {
     if (!tables) return;
     try {
-      const team = slots.flatMap((slot) => {
+      const team = slots.flatMap((slot, cell) => {
         const star = slotStar(slot);
         if (!slot.slug || star == null) return [];
-        return [{ slug: slot.slug, star, stats: slotStats(slot, star) }];
+        return [{ slug: slot.slug, star, stats: slotStats(slot, star), cell }];
       });
       const wyrm = wyrmSlot();
+      let foes: ReturnType<typeof enemyTeam>['side'] | undefined;
+      if (opponentMode === 'battle') {
+        if (pickedBattle == null || !enemyData.tables) return;
+        foes = enemyTeam(tables, enemyData.tables, pickedBattle).side;
+      }
+      const characterName = (slug: string) => characterMap.get(slug)?.name;
+      setFighterNames(
+        new Map([
+          ...team.map(
+            (member) =>
+              [member.slug, characterName(member.slug) ?? member.slug] as const,
+          ),
+          ...(foes
+            ? enemyNames(foes.units, opponentOption, characterName)
+            : []),
+        ]),
+      );
       setResult(
         simulate(
           tables,
           teamUnits(tables, team, skillLevel),
-          dummyUnit(dummy),
+          foes ?? dummyUnit(dummy),
           {
             durationMs: durationSeconds * 1000,
             critChance: critChance / 100,
@@ -561,6 +607,10 @@ export default function SimulatorPage() {
     if (settings.systems)
       setSystemSettings({ ...DEFAULT_SYSTEM_SETTINGS, ...settings.systems });
     if (settings.dummy) setDummy(settings.dummy);
+    if (settings.opponent) {
+      setOpponentMode('battle');
+      setOpponent(settings.opponent);
+    }
     if (settings.skillLevel != null)
       setSkillLevel(clamp(Math.round(settings.skillLevel), 1, MAX_SKILL_LEVEL));
     if (settings.durationSeconds != null)
@@ -591,6 +641,15 @@ export default function SimulatorPage() {
       ...(relicChoice ? { relic: relicChoice } : {}),
       ...(Object.keys(systems).length > 0 ? { systems } : {}),
       ...(!same(dummy, DEFAULT_DUMMY_STATS) ? { dummy } : {}),
+      ...(pickedBattle != null && opponent.group != null
+        ? {
+            opponent: {
+              kind: opponent.kind,
+              group: opponent.group,
+              battle: pickedBattle,
+            },
+          }
+        : {}),
       ...(skillLevel !== MAX_SKILL_LEVEL ? { skillLevel } : {}),
       ...(durationSeconds !== DEFAULT_DURATION_SECONDS
         ? { durationSeconds }
@@ -775,7 +834,7 @@ export default function SimulatorPage() {
   const baseline: Baseline | null =
     pinned && pinned.result !== result
       ? {
-          dps: pinned.result.totalDamage / (pinned.result.durationMs / 1000),
+          dps: pinned.result.totalDamage / (pinned.result.endedAtMs / 1000),
           unitDps: new Map(pinned.rows.map((row) => [row.slug, row.dps])),
         }
       : null;
@@ -792,13 +851,15 @@ export default function SimulatorPage() {
           title="Experimental"
         >
           The simulator runs the game&apos;s own skill data: a team of up to six
-          characters and a wyrm fights a training dummy that never fights back.
-          Stats come from each character&apos;s Class Level, aptitude, star,
-          gear, relics and other bonus systems; or give everyone the same stats
-          to compare skill kits rather than builds. Some mechanics aren&apos;t
-          simulated yet, and those are listed after each run. Crit, team energy
-          and several other rules are still being checked against real fights,
-          so treat the numbers as estimates.
+          characters and a wyrm fights a training dummy that never fights back,
+          or the enemies of a story stage, Trial floor, Heart Trial or boss,
+          which do. Enemy stats are worked out from the game data and are
+          estimates. Stats come from each character&apos;s Class Level,
+          aptitude, star, gear, relics and other bonus systems; or give everyone
+          the same stats to compare skill kits rather than builds. Some
+          mechanics aren&apos;t simulated yet, and those are listed after each
+          run. Crit, team energy and several other rules are still being checked
+          against real fights, so treat the numbers as estimates.
         </Alert>
 
         {bonusError && (
@@ -806,6 +867,13 @@ export default function SimulatorPage() {
             title="Could not load the gear and relic data"
             message={bonusError.message}
             onRetry={() => bonusSources.forEach((source) => source.retry())}
+          />
+        )}
+        {enemyData.error && (
+          <DataFetchError
+            title="Could not load the enemy data"
+            message={enemyData.error.message}
+            onRetry={enemyData.retry}
           />
         )}
         {battle.error && (
@@ -910,27 +978,53 @@ export default function SimulatorPage() {
                       Opponent
                     </Group>
                   </Title>
-                  <Text size="sm" c="dimmed">
-                    Training dummy. It stays at full HP, so damage based on its
-                    HP stays the same all fight.
-                  </Text>
-                  <SimpleGrid cols={{ base: 2, sm: 3, lg: 5 }} spacing="md">
-                    {DUMMY_FIELDS.map(([key, label]) => (
-                      <NumberInput
-                        key={key}
-                        label={label}
-                        min={0}
-                        thousandSeparator=","
-                        value={dummy[key]}
-                        onChange={(value) =>
-                          setDummy((current) => ({
-                            ...current,
-                            [key]: numberValue(value, 0),
-                          }))
-                        }
+                  <SegmentedControl
+                    value={opponentMode}
+                    onChange={(value) => setOpponentMode(value as OpponentMode)}
+                    data={[
+                      { value: 'dummy', label: 'Training dummy' },
+                      { value: 'battle', label: 'Game battle' },
+                    ]}
+                    style={{ alignSelf: 'flex-start' }}
+                  />
+                  {opponentMode === 'dummy' ? (
+                    <>
+                      <Text size="sm" c="dimmed">
+                        It never fights back and stays at full HP, so damage
+                        based on its HP stays the same all fight.
+                      </Text>
+                      <SimpleGrid cols={{ base: 2, sm: 3, lg: 5 }} spacing="md">
+                        {DUMMY_FIELDS.map(([key, label]) => (
+                          <NumberInput
+                            key={key}
+                            label={label}
+                            min={0}
+                            thousandSeparator=","
+                            value={dummy[key]}
+                            onChange={(value) =>
+                              setDummy((current) => ({
+                                ...current,
+                                [key]: numberValue(value, 0),
+                              }))
+                            }
+                          />
+                        ))}
+                      </SimpleGrid>
+                    </>
+                  ) : (
+                    <>
+                      <Text size="sm" c="dimmed">
+                        The enemies fight back, and the fight ends when a side
+                        falls or time runs out. Your team stands on the grid as
+                        placed, facing the enemies&apos; front row.
+                      </Text>
+                      <SimulatorEnemyPicker
+                        value={opponent}
+                        onChange={setOpponent}
+                        onOption={onOpponentOption}
                       />
-                    ))}
-                  </SimpleGrid>
+                    </>
+                  )}
                 </Stack>
               </StaticSurface>
 
@@ -1178,7 +1272,13 @@ export default function SimulatorPage() {
                   <Button
                     leftSection={<IoPlay />}
                     onClick={run}
-                    disabled={!tables || taken.size === 0}
+                    loading={opponentMode === 'battle' && enemyData.loading}
+                    disabled={
+                      !tables ||
+                      taken.size === 0 ||
+                      (opponentMode === 'battle' &&
+                        (pickedBattle == null || !enemyData.tables))
+                    }
                   >
                     Run simulation
                   </Button>
@@ -1191,10 +1291,17 @@ export default function SimulatorPage() {
                   >
                     {clipboard.copied ? 'Link copied' : 'Copy link'}
                   </Button>
-                  {taken.size === 0 && !loading && (
+                  {taken.size === 0 && !loading ? (
                     <Text size="sm" c="dimmed">
                       Pick at least one character.
                     </Text>
+                  ) : (
+                    opponentMode === 'battle' &&
+                    pickedBattle == null && (
+                      <Text size="sm" c="dimmed">
+                        Pick a battle to fight.
+                      </Text>
+                    )
                   )}
                 </Group>
                 {result && (
@@ -1251,6 +1358,15 @@ export default function SimulatorPage() {
                 </Text>
               )}
             </Stack>
+          </StaticSurface>
+        )}
+        {result?.battle && (
+          <StaticSurface p={{ base: 'sm', sm: 'lg' }}>
+            <SimulatorBattleOutcome
+              battle={result.battle}
+              names={fighterNames}
+              accent={accent.primary}
+            />
           </StaticSurface>
         )}
         {result && <SimulatorResults result={result} rows={rows} />}

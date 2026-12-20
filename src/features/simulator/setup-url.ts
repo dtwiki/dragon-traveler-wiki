@@ -7,6 +7,7 @@ import type { Team, TeamWyrmspells } from '../teams/types.ts';
 import type { SystemSettings } from './bonus-systems.ts';
 import type { RelicChoice } from './components/SimulatorBonusSettings.tsx';
 import type { GearSettings } from './gear-relic-bonuses.ts';
+import { OPPONENT_KINDS, type OpponentChoice } from './opponents.ts';
 import type { DummyStats, SharedStats } from './simulator-model.ts';
 import type { LevelSettings } from './stat-preset.ts';
 
@@ -42,6 +43,8 @@ export interface SetupSettings {
   relic?: RelicChoice;
   systems?: Partial<SystemSettings>;
   dummy?: DummyStats;
+  /** A game battle to fight instead of the dummy. */
+  opponent?: OpponentChoice;
   skillLevel?: number;
   durationSeconds?: number;
   critChance?: number;
@@ -187,6 +190,14 @@ const SYSTEMS: Record<keyof SystemSettings, Field> = {
   affectionLevel: 'number',
 };
 
+function readOpponent(raw: unknown): OpponentChoice | undefined {
+  if (!isRecord(raw)) return undefined;
+  const kind = OPPONENT_KINDS.find((entry) => entry.value === raw.kind)?.value;
+  return kind && isString(raw.group) && Number.isInteger(raw.battle)
+    ? { kind, group: raw.group, battle: raw.battle as number }
+    : undefined;
+}
+
 function readSettings(raw: unknown): SetupSettings | undefined {
   if (!isRecord(raw)) return undefined;
   const settings: SetupSettings = {
@@ -199,6 +210,7 @@ function readSettings(raw: unknown): SetupSettings | undefined {
     relic: readGroup<RelicChoice>(raw.relic, RELIC, true),
     systems: readGroup<SystemSettings>(raw.systems, SYSTEMS, false),
     dummy: readGroup<DummyStats>(raw.dummy, DUMMY, true),
+    opponent: readOpponent(raw.opponent),
     ...(isAmount(raw.skillLevel) ? { skillLevel: raw.skillLevel } : {}),
     ...(isAmount(raw.durationSeconds)
       ? { durationSeconds: raw.durationSeconds }

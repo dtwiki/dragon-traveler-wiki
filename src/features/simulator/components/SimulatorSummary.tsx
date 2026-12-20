@@ -1,4 +1,7 @@
-import type { SimulationResult } from '@/features/simulator/engine';
+import type {
+  BattleOutcome,
+  SimulationResult,
+} from '@/features/simulator/engine';
 import {
   relativeChange,
   type CharacterRow,
@@ -37,6 +40,12 @@ function Change({ value, label }: { value: number | null; label?: string }) {
 }
 
 const formatNumber = (value: number) => Math.round(value).toLocaleString();
+
+const OUTCOME_LABELS: Record<BattleOutcome, string> = {
+  win: 'Victory',
+  loss: 'Defeat',
+  timeout: 'Time up',
+};
 const formatPercent = (value: number) => `${(value * 100).toFixed(1)}%`;
 
 function Figure({ label, value }: { label: string; value: string }) {
@@ -61,7 +70,7 @@ export default function SimulatorSummary({
   pinned,
   onPinChange,
 }: SimulatorSummaryProps) {
-  const seconds = result.durationMs / 1000;
+  const seconds = result.endedAtMs / 1000;
   const dps = seconds > 0 ? result.totalDamage / seconds : 0;
   return (
     <Stack gap="md">
@@ -79,6 +88,12 @@ export default function SimulatorSummary({
         </Button>
       </Group>
       <Group gap="lg" align="flex-start">
+        {result.battle && (
+          <Figure
+            label="Result"
+            value={OUTCOME_LABELS[result.battle.outcome]}
+          />
+        )}
         <Figure label="Total damage" value={formatNumber(result.totalDamage)} />
         <Figure label="DPS" value={formatNumber(dps)} />
         <Figure label="Length" value={`${seconds.toLocaleString()} s`} />
