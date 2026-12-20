@@ -26,7 +26,7 @@ import type { CSSProperties } from 'react';
 import { memo, useMemo } from 'react';
 import { IoAdd, IoCheckmark, IoClose, IoRemove } from 'react-icons/io5';
 import { FACTION_ICON_MAP } from '@/assets';
-import { getWyrmspellIcon } from '@/assets';
+import { getWyrmIcon, getWyrmspellIcon } from '@/assets';
 import { FACTION_SLUGS } from '@/constants/faction-colors';
 import {
   CONTENT_TYPE_OPTIONS,
@@ -43,6 +43,7 @@ import { FACTION_SLUG_TO_NAME } from '@/types/faction';
 import type { FactionSlug } from '@/types/faction';
 import type { TeamWyrmspells } from '@/features/teams/types';
 import type { Wyrmspell } from '@/features/wiki/wyrmspells/types';
+import type { Wyrm } from '@/features/wiki/wyrms/types';
 import { getCharacterRoutePath } from '@/features/characters/utils/character-route';
 import CharacterCard from '@/features/characters/components/CharacterCard';
 import CharacterNoteButton from '@/components/common/CharacterNoteButton';
@@ -692,14 +693,28 @@ function renderWyrmspellOption({
 }
 
 export function WyrmspellSelector({
+  wyrms,
+  teamWyrm,
+  onWyrmChange,
   wyrmspells,
   teamWyrmspells,
   onChange,
 }: {
+  wyrms: Wyrm[];
+  teamWyrm: string | null;
+  onWyrmChange: (value: string | null) => void;
   wyrmspells: Wyrmspell[];
   teamWyrmspells: TeamWyrmspells;
   onChange: (key: keyof TeamWyrmspells, value: string | null) => void;
 }) {
+  const wyrmOptions = useMemo(
+    () =>
+      wyrms
+        .map((w) => ({ value: w.slug, label: `${w.name} (${w.phase})` }))
+        .sort((a, b) => a.label.localeCompare(b.label)),
+    [wyrms],
+  );
+  const wyrmIcon = teamWyrm ? getWyrmIcon(teamWyrm) : undefined;
   const breachOptions = useMemo(
     () =>
       wyrmspells
@@ -742,8 +757,35 @@ export function WyrmspellSelector({
     <Paper p={{ base: 'sm', sm: 'md' }} radius="md" withBorder>
       <Stack gap="sm">
         <Text size="sm" fw={600}>
-          Wyrmspells
+          Wyrm &amp; Wyrmspells
         </Text>
+        <Select
+          label="Wyrm"
+          placeholder="Select..."
+          data={wyrmOptions}
+          renderOption={({ option }) => (
+            <Group gap="xs" align="center">
+              <SafeImage
+                src={getWyrmIcon(option.value)}
+                alt=""
+                w={18}
+                h={18}
+                fit="contain"
+              />
+              <Text size="sm">{option.label}</Text>
+            </Group>
+          )}
+          leftSection={
+            wyrmIcon ? (
+              <SafeImage src={wyrmIcon} alt="" w={16} h={16} fit="contain" />
+            ) : undefined
+          }
+          value={teamWyrm}
+          onChange={onWyrmChange}
+          searchable
+          clearable
+          style={{ maxWidth: 360 }}
+        />
         <SimpleGrid cols={{ base: 2, xs: 4 }} spacing="sm">
           <Select
             label="Breach"

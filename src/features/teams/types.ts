@@ -38,6 +38,8 @@ export interface Team {
   members: TeamMember[];
   bench?: TeamBenchMember[];
   wyrmspells?: TeamWyrmspells;
+  /** The team's wyrm, by its `wyrms.json` slug. */
+  wyrm?: string;
   last_updated: number;
   community?: CommunityMeta;
 }

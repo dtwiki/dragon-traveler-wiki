@@ -21,6 +21,19 @@ import {
   ROW_STRIP_LABELS,
 } from '@/features/teams/team-builder-constants';
 import { getValidRows } from '@/features/teams/utils/team-builder';
+import { loadSavedTeams } from '@/features/teams/saved-teams';
+import {
+  buildCharacterByIdentityMap,
+  buildPreferredCharacterByNameMap,
+  resolveCharacterByNameAndQuality,
+} from '@/features/characters/utils/character-route';
+import {
+  decodeSetup,
+  SETUP_PARAM,
+  teamSetup,
+  type SimulatorSetup,
+} from '@/features/simulator/setup-url';
+import { useSearchParams } from 'react-router';
 import {
   DEFAULT_SYSTEM_SETTINGS,
   systemBonuses,
@@ -57,6 +70,7 @@ import {
   wyrmUnit,
   type UnitNames,
   type WyrmChoice,
+  placeMembers,
   averageStats,
   type WyrmSlot,
   type DummyStats,
@@ -169,6 +183,26 @@ export default function SimulatorPage() {
   const [slots, setSlots] = useState<Slot[]>(() =>
     Array.from({ length: GRID_SIZE }, () => EMPTY_SLOT),
   );
+  const [searchParams] = useSearchParams();
+  /** A setup from the link or a saved team, placed once the data is in. */
+  const [pendingSetup, setPendingSetup] = useState<SimulatorSetup | null>(
+    () => {
+      const text = searchParams.get(SETUP_PARAM);
+      if (!text) return null;
+      try {
+        return decodeSetup(text);
+      } catch (error) {
+        console.error('Could not read the simulator link:', error);
+        return null;
+      }
+    },
+  );
+  const [setupNotice, setSetupNotice] = useState<string | null>(() =>
+    searchParams.get(SETUP_PARAM) && !pendingSetup
+      ? "This link's team couldn't be read, so the simulator starts empty."
+      : null,
+  );
+  const savedTeams = useMemo(() => loadSavedTeams(), []);
   /** The cell or the wyrm whose drawer is open. */
   const [editing, setEditing] = useState<number | 'wyrm' | null>(null);
   const [statsMode, setStatsMode] = useState<StatsMode>('preset');
@@ -502,6 +536,72 @@ export default function SimulatorPage() {
     charactersLoading ||
     bonusSources.some((source) => source.loading);
 
+  const setupReady =
+    pendingSetup != null && !loading && tables != null && characters.length > 0;
+  if (setupReady) {
+    const setup = pendingSetup;
+    setPendingSetup(null);
+    const preferred = buildPreferredCharacterByNameMap(characters);
+    const byIdentity = buildCharacterByIdentityMap(characters);
+    const missing: string[] = [];
+    const placements = setup.members.flatMap((member) => {
+      const character = resolveCharacterByNameAndQuality(
+        member.slug,
+        member.quality,
+        preferred,
+        byIdentity,
+      );
+      if (!character) {
+        missing.push(member.slug);
+        return [];
+      }
+      return [
+        {
+          key: character.slug,
+          cell: member.cell,
+          validRows: getValidRows(character.character_class),
+        },
+      ];
+    });
+    const { cells: placed, dropped } = placeMembers(
+      placements,
+      GRID_SIZE,
+      GRID_COLUMNS,
+    );
+    setSlots(
+      placed.map((slug) => (slug ? { ...EMPTY_SLOT, slug } : EMPTY_SLOT)),
+    );
+    const wyrmKnown = wyrms.some((wyrm) => wyrm.slug === setup.wyrm);
+    if (setup.wyrm && !wyrmKnown) missing.push(setup.wyrm);
+    const spellSlugs = new Set(
+      [...tables.wyrmspells.values()].flatMap((row) =>
+        row.slug ? [row.slug] : [],
+      ),
+    );
+    const spells = wyrmChoice.spells.map((_, index) => {
+      const slug = setup.spells?.[index] ?? null;
+      if (slug && !spellSlugs.has(slug)) missing.push(slug);
+      return {
+        slug: slug && spellSlugs.has(slug) ? slug : null,
+        quality: null,
+        star: null,
+      };
+    });
+    setWyrmChoice((current) => ({
+      ...current,
+      slug: wyrmKnown ? (setup.wyrm ?? null) : null,
+      star: null,
+      spells,
+    }));
+    setResult(null);
+    const left = [...missing, ...dropped];
+    setSetupNotice(
+      left.length > 0
+        ? `Left out, as the simulator can't run them or has no cell for them: ${left.join(', ')}.`
+        : null,
+    );
+  }
+
   const cells = slots.map((slot): BattlefieldUnit | null => {
     const star = slotStar(slot);
     const character = slot.slug ? characterMap.get(slot.slug) : undefined;
@@ -586,10 +686,63 @@ export default function SimulatorPage() {
                         Your team
                       </Group>
                     </Title>
-                    <Text size="sm" c="dimmed">
-                      {taken.size}/{TEAM_SIZE} characters
-                    </Text>
+                    <Group gap="xs">
+                      <Text size="sm" c="dimmed">
+                        {taken.size}/{TEAM_SIZE} characters
+                      </Text>
+                      {savedTeams.length > 0 && (
+                        <Select
+                          size="xs"
+                          placeholder="Load a saved team"
+                          aria-label="Load a saved team"
+                          data={savedTeams.map((team, index) => ({
+                            value: String(index),
+                            label: team.name || `Team ${index + 1}`,
+                          }))}
+                          value={null}
+                          onChange={(value) => {
+                            const team =
+                              value == null
+                                ? undefined
+                                : savedTeams[Number(value)];
+                            if (team) setPendingSetup(teamSetup(team));
+                          }}
+                        />
+                      )}
+                      <Button
+                        size="xs"
+                        variant="subtle"
+                        color="gray"
+                        disabled={taken.size === 0 && !wyrmChoice.slug}
+                        onClick={() => {
+                          setSlots(slots.map(() => EMPTY_SLOT));
+                          setWyrmChoice((current) => ({
+                            ...current,
+                            slug: null,
+                            star: null,
+                            spells: current.spells.map(() => ({
+                              slug: null,
+                              quality: null,
+                              star: null,
+                            })),
+                          }));
+                          setSetupNotice(null);
+                        }}
+                      >
+                        Clear
+                      </Button>
+                    </Group>
                   </Group>
+                  {setupNotice && (
+                    <Alert
+                      variant="light"
+                      color="yellow"
+                      withCloseButton
+                      onClose={() => setSetupNotice(null)}
+                    >
+                      {setupNotice}
+                    </Alert>
+                  )}
                   {loading ? (
                     <Skeleton height={440} radius="sm" />
                   ) : (

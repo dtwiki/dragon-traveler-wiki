@@ -88,6 +88,28 @@ describe('publishing', () => {
     });
     expect(unknown.status).toBe(422);
   });
+
+  it("keeps a team's wyrm and rejects an unknown one", async () => {
+    const author = await h.createUser();
+    const created = await h.request('/v1/teams', {
+      method: 'POST',
+      body: { ...TEAM, wyrm: 'jade_dragon' },
+      user: author,
+    });
+    expect(created.status).toBe(201);
+    const { id } = await json<{ id: string }>(created);
+    const { item } = await json<{ item: { payload: { wyrm?: string } } }>(
+      await h.request(`/v1/teams/${id}`),
+    );
+    expect(item.payload.wyrm).toBe('jade_dragon');
+
+    const unknown = await h.request('/v1/teams', {
+      method: 'POST',
+      body: { ...TEAM, wyrm: 'no_such_wyrm' },
+      user: author,
+    });
+    expect(unknown.status).toBe(422);
+  });
 });
 
 describe('listing', () => {

@@ -193,6 +193,7 @@ function toBuilderState(
   );
 
   nextState.teamWyrmspells = data.wyrmspells || {};
+  nextState.teamWyrm = data.wyrm ?? null;
 
   return nextState;
 }
@@ -301,6 +302,7 @@ export function useTeamBuilderState({
         Boolean(normalizeNote(note)),
       ) ||
       Object.values(state.teamWyrmspells).some((value) => Boolean(value)) ||
+      state.teamWyrm !== null ||
       state.meta.name.trim().length > 0 ||
       state.meta.description.trim().length > 0 ||
       state.meta.faction !== null ||
@@ -371,6 +373,9 @@ export function useTeamBuilderState({
     if (hasWyrmspells) {
       nextTeam.wyrmspells = state.teamWyrmspells;
     }
+    if (state.teamWyrm) {
+      nextTeam.wyrm = state.teamWyrm;
+    }
 
     return nextTeam;
   }, [
@@ -388,6 +393,7 @@ export function useTeamBuilderState({
     state.slotNotes,
     state.slots,
     state.teamWyrmspells,
+    state.teamWyrm,
   ]);
 
   const json = useMemo(() => JSON.stringify(teamData, null, 2), [teamData]);
@@ -470,6 +476,10 @@ export function useTeamBuilderState({
     },
     [],
   );
+
+  const handleWyrmChange = useCallback((value: string | null) => {
+    dispatch({ type: 'SET_WYRM', value });
+  }, []);
 
   const handleOverdriveEnabledChange = useCallback((enabled: boolean) => {
     dispatch({ type: 'SET_OVERDRIVE_ENABLED', enabled });
@@ -1045,6 +1055,7 @@ export function useTeamBuilderState({
     handleRemoveFromTeam,
     handleSlotNoteChange,
     handleWyrmspellChange,
+    handleWyrmChange,
     hasAnyBuilderData,
     json,
     meta: state.meta,
@@ -1055,5 +1066,6 @@ export function useTeamBuilderState({
     teamData,
     teamSize,
     teamWyrmspells: state.teamWyrmspells,
+    teamWyrm: state.teamWyrm,
   };
 }

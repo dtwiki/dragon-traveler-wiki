@@ -147,3 +147,16 @@ test('migrateStoredTeam produces a well-formed team from an empty patch', () => 
   assert.equal(team.faction, 'elemental_echo');
   assert.deepEqual(team.members, []);
 });
+
+test("a team's wyrm survives storage and keeps the fallback's when absent", () => {
+  assert.equal(
+    migrateStoredTeam({ members: [], wyrm: 'jade_dragon' }).wyrm,
+    'jade_dragon',
+  );
+  assert.equal(
+    normalizeTeamFromPartial({ name: 'x' }, { ...FALLBACK, wyrm: 'red_dragon' })
+      .wyrm,
+    'red_dragon',
+  );
+  assert.equal(normalizeTeamFromPartial({}, FALLBACK).wyrm, undefined);
+});

@@ -28,6 +28,7 @@ const CATALOG: Record<string, unknown[]> = {
   ],
   'enUS/factions.json': [{ slug: 'wild_spirit' }, { slug: 'arcane_wisdom' }],
   'enUS/wyrmspells.json': [],
+  'enUS/wyrms.json': [{ slug: 'jade_dragon' }],
   'enUS/noble-phantasm.json': [{ slug: 'dwarven_axe' }],
   'enUS/avatars.json': [
     { slug: 'athena', hidden: false },

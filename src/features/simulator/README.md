@@ -19,6 +19,7 @@ dummy that never acts.
 | `gear-relic-bonuses.ts` | Gear, set, Gear Resonance and relic bonuses (from `gear`, `gear-sets`, `gear-resonance`, `relic` and `oracle-scrolls`) and how they raise a character's stats.                                 |
 | `bonus-systems.ts`      | The other bonus systems: Luminary Codex, skins, Noble Phantasms, subclasses, talent trees, Dragon Crown, Wyrm Star Power, Stellar Power, Golden Alliances, howlkins, Wyrmspells and affection. |
 | `simulator-model.ts`    | What the page feeds the engine (team, stats, dummy) and how it shows results.                                                                                                                  |
+| `setup-url.ts`          | A setup as a link (`?s=`, base64url JSON): the team page's "Simulate this team" opens the simulator with its team, wyrm and wyrmspells.                                                        |
 | `use-battle-tables.ts`  | Loads the battle tables and the stat files for the page.                                                                                                                                       |
 
 ## The data, as the engine reads it

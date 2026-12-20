@@ -220,6 +220,11 @@ export function normalizeTeamFromPartial(
     members: normalizedMembers,
     ...(normalizedBench ? { bench: normalizedBench } : {}),
     ...(normalizedWyrmspells ? { wyrmspells: normalizedWyrmspells } : {}),
+    ...(typeof partial.wyrm === 'string'
+      ? { wyrm: toEntitySlug(partial.wyrm) }
+      : fallback.wyrm
+        ? { wyrm: fallback.wyrm }
+        : {}),
     last_updated:
       typeof partial.last_updated === 'number'
         ? partial.last_updated
