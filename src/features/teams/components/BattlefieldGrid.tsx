@@ -18,16 +18,12 @@ import { StaticSurface } from '@/components/ui/Surface';
 import { useIsMobile, useMobileTooltip } from '@/hooks';
 import type { Character } from '@/features/characters/types';
 import type { TeamMember } from '@/features/teams/types';
+import { ROW_CLASS_HINTS } from '@/features/teams/team-builder-constants';
 import { resolveCharacterByNameAndQuality } from '@/features/characters/utils/character-route';
 
 const BG_ROW_COLORS = ['red', 'orange', 'blue'] as const;
 const BG_ROW_LABELS = ['Front', 'Middle', 'Back'] as const;
 const BG_COL_LABELS = ['Left', 'Center', 'Right'] as const;
-const BG_ROW_HINTS = [
-  'Guardian · Warrior · Assassin',
-  'Warrior · Priest · Mage · Archer · Assassin',
-  'Priest · Mage · Archer · Assassin',
-] as const;
 
 function buildPositionGrid(members: TeamMember[]): (TeamMember | null)[][] {
   const grid: (TeamMember | null)[][] = Array.from({ length: 3 }, () =>
@@ -99,7 +95,7 @@ export function BattlefieldGrid({
           align="stretch"
           wrap="nowrap"
         >
-          <Tooltip label={BG_ROW_HINTS[rowIdx]} withArrow position="right">
+          <Tooltip label={ROW_CLASS_HINTS[rowIdx]} withArrow position="right">
             <Box
               style={{
                 width: isMobile ? 20 : 24,
