@@ -9,18 +9,18 @@ dummy that never acts.
 
 ## Modules
 
-| File                    | Role                                                                                                                                                                                           |
-| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `tables.ts`             | Types for the battle tables in `data/global/battle/` (exported by the data repository's `dtdata mine battle-data`), loading them and indexing them by id.                                      |
-| `formula.ts`            | The tables' expression language: parse once, evaluate many times.                                                                                                                              |
-| `loadout.ts`            | A character's battle skills at a star, with a level for each skill type; a wyrm's at its star, with its wyrmspells.                                                                            |
-| `engine.ts`             | `simulate()`: a timeline of events in milliseconds.                                                                                                                                            |
-| `stat-preset.ts`        | Characters' stats from the stat files in `data/global/` (`class-stats`, `class-peak-levels`, `character-stats`, `star-levels`), and the star names the page offers.                            |
-| `gear-relic-bonuses.ts` | Gear, set, Gear Resonance and relic bonuses (from `gear`, `gear-sets`, `gear-resonance`, `relic` and `oracle-scrolls`) and how they raise a character's stats.                                 |
-| `bonus-systems.ts`      | The other bonus systems: Luminary Codex, skins, Noble Phantasms, subclasses, talent trees, Dragon Crown, Wyrm Star Power, Stellar Power, Golden Alliances, howlkins, Wyrmspells and affection. |
-| `simulator-model.ts`    | What the page feeds the engine (team, stats, dummy) and how it shows results.                                                                                                                  |
-| `setup-url.ts`          | A setup as a link (`?s=`, base64url JSON): the team page's "Simulate this team" opens the simulator with its team, wyrm and wyrmspells.                                                        |
-| `use-battle-tables.ts`  | Loads the battle tables and the stat files for the page.                                                                                                                                       |
+| File                    | Role                                                                                                                                                                                                                                     |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `tables.ts`             | Types for the battle tables in `data/global/battle/` (exported by the data repository's `dtdata mine battle-data`), loading them and indexing them by id.                                                                                |
+| `formula.ts`            | The tables' expression language: parse once, evaluate many times.                                                                                                                                                                        |
+| `loadout.ts`            | A character's battle skills at a star, with a level for each skill type; a wyrm's at its star, with its wyrmspells.                                                                                                                      |
+| `engine.ts`             | `simulate()`: a timeline of events in milliseconds.                                                                                                                                                                                      |
+| `stat-preset.ts`        | Characters' stats from the stat files in `data/global/` (`class-stats`, `class-peak-levels`, `character-stats`, `star-levels`), and the star names the page offers.                                                                      |
+| `gear-relic-bonuses.ts` | Gear, set, Gear Resonance and relic bonuses (from `gear`, `gear-sets`, `gear-resonance`, `relic` and `oracle-scrolls`) and how they raise a character's stats.                                                                           |
+| `bonus-systems.ts`      | The other bonus systems: Luminary Codex, skins, Noble Phantasms, subclasses, talent trees, Dragon Crown, Wyrm Star Power, Stellar Power, Golden Alliances, howlkins, Wyrmspells and affection.                                           |
+| `simulator-model.ts`    | What the page feeds the engine (team, stats, dummy) and how it shows results.                                                                                                                                                            |
+| `setup-url.ts`          | The whole setup as a link (`?s=`, base64url JSON): team, cells, stars, sets, wyrm, wyrmspells and every setting that differs from the defaults. The page keeps it in the URL as it changes; "Simulate this team" and "Copy link" use it. |
+| `use-battle-tables.ts`  | Loads the battle tables and the stat files for the page.                                                                                                                                                                                 |
 
 ## The data, as the engine reads it
 
@@ -419,3 +419,10 @@ The page charts the team's damage so far, a point per second, from `hits`
 each later run's change against it. Runs compare by DPS, not total damage, so a
 longer fight doesn't read as a stronger team. The pinned run lives only in the
 page's state and is gone on reload.
+
+The setup lives in the page's URL (`?s=`), so a reload or a shared link brings
+back the same team and settings and gives the same numbers. Only what differs
+from the page's defaults is written. A link's settings are checked field by
+field when read: a group with a wrong field (a level, gear, relics, stats or
+the dummy) is left out, and the page keeps its default. Bonus-system settings
+are kept field by field, so links made before a setting existed still open.

@@ -8,19 +8,86 @@ import {
 } from '../../src/features/simulator/setup-url.ts';
 import { placeMembers } from '../../src/features/simulator/simulator-model.ts';
 
-test('a setup survives the link, names and all', () => {
+test('a setup survives the link, names, settings and all', () => {
   const setup = {
     members: [
-      { slug: 'zeus_ssr_ex', cell: 3 },
+      { slug: 'zeus_ssr_ex', cell: 3, star: 12, sets: ['dawn_set'] },
       { slug: 'Athena', quality: 'SSR EX' },
     ],
     wyrm: 'blazing_dragon',
-    spells: ['attack_aura', null, null, 'dragons_will'],
+    wyrmStar: 10,
+    wyrmStats: {
+      attack: 1000,
+      hp: 20000,
+      armor: 300,
+      magicResist: 300,
+      penetration: 0,
+      attackSpeed: 0,
+    },
+    spells: [
+      { slug: 'attack_aura' },
+      null,
+      null,
+      { slug: 'dragons_will', quality: 5, star: 20 },
+    ],
+    settings: {
+      statsMode: 'preset',
+      level: { grade: 4, level: 100, peakLevel: 0 },
+      gear: {
+        quality: null,
+        resonanceLevel: 3,
+        extraAttackPercent: 10,
+        extraHpPercent: 0,
+      },
+      relic: { scrolls: ['a', 'b'], categoryLevel: 2, star: 1 },
+      systems: { skins: true, stellarRank: null, codexPerFaction: 4 },
+      dummy: { hp: 1e12, armor: 0, magicResist: 0 },
+      skillLevel: 5,
+      durationSeconds: 120,
+      critChance: 50,
+      critDamage: 200,
+    },
   };
   const text = encodeSetup(setup);
   assert.match(text, /^[A-Za-z0-9_-]+$/);
   assert.deepEqual(decodeSetup(text), setup);
   assert.ok(simulatorPath(setup).startsWith('/toolbox/battle-simulator?s='));
+});
+
+test('a wyrmspell at its highest is written as its slug, as older links have it', () => {
+  const text = encodeSetup({
+    members: [],
+    spells: [{ slug: 'attack_aura' }, null],
+  });
+  assert.match(
+    Buffer.from(text, 'base64url').toString(),
+    /"spells":\["attack_aura",null\]/,
+  );
+  assert.deepEqual(decodeSetup(text).spells, [{ slug: 'attack_aura' }, null]);
+});
+
+test("settings that don't fit are left out, and the rest of the link still opens", () => {
+  const decoded = decodeSetup(
+    encodeSetup({
+      members: [{ slug: 'zeus_ssr_ex', star: -1, sets: [1] }],
+      wyrmStar: 'ten',
+      wyrmStats: { attack: 1000 },
+      spells: [{ slug: 'attack_aura', quality: Infinity }, 7],
+      settings: {
+        statsMode: 'other',
+        level: { grade: 4, level: '100', peakLevel: 0 },
+        systems: { skins: 'yes', codexPerFaction: 2, retired: 1 },
+        dummy: { hp: -5, armor: 0, magicResist: 0 },
+        critChance: 'lots',
+        durationSeconds: 30,
+      },
+    }),
+  );
+  assert.deepEqual(decoded, {
+    members: [{ slug: 'zeus_ssr_ex' }],
+    spells: [{ slug: 'attack_aura' }, null],
+    settings: { systems: { codexPerFaction: 2 }, durationSeconds: 30 },
+  });
 });
 
 test('a link that is not a setup is refused', () => {
@@ -49,7 +116,7 @@ test('a team becomes a setup with its cells, wyrm and wyrmspells in slot order',
   assert.deepEqual(setup, {
     members: [{ slug: 'anubis_ssr_plus', cell: 1 }, { slug: 'zeus_ssr_ex' }],
     wyrm: 'jade_dragon',
-    spells: [null, null, 'arcane_roar', null],
+    spells: [null, null, { slug: 'arcane_roar' }, null],
   });
 });
 
