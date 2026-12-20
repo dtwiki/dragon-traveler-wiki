@@ -309,6 +309,37 @@ export function placeMembers(
   return { cells, dropped };
 }
 
+/**
+ * How much higher `current` is than `baseline`, as a fraction (0.05 is 5%
+ * more); null without a baseline to compare with. Runs compare by DPS, so a
+ * longer fight doesn't read as a better team.
+ */
+export function relativeChange(
+  current: number,
+  baseline: number | undefined,
+): number | null {
+  if (baseline == null || baseline <= 0) return null;
+  return current / baseline - 1;
+}
+
+/**
+ * The team's damage so far at each step: entry `i` is everything dealt by
+ * `i * stepMs`, from 0 to the fight's end (the last step may be shorter).
+ */
+export function cumulativeDamage(
+  result: SimulationResult,
+  stepMs: number,
+): number[] {
+  const steps = Math.ceil(result.durationMs / stepMs);
+  const perStep: number[] = Array(steps + 1).fill(0);
+  for (const hit of result.hits) {
+    const step = Math.min(steps, Math.ceil(hit.time / stepMs));
+    perStep[step] += hit.damage;
+  }
+  let total = 0;
+  return perStep.map((damage) => (total += damage));
+}
+
 /** Names for a unit that isn't a character, as the wyrm. */
 export interface UnitNames {
   name: string;
