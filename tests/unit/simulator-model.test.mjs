@@ -59,6 +59,7 @@ const empty = {
   wyrmspells: [],
   wyrmspellStars: [],
   wyrmspellSlots: [],
+  skillStrategies: [],
 };
 
 const tables = indexBattleTables({
@@ -228,11 +229,17 @@ test('skipped mechanics read as words, most frequent first', () => {
       'formula scope R': 3,
       'buff fact Buff_P': 1,
       'buff removal mode 1': 1,
+      'control state': 2,
     }),
     [
       { label: 'Passives that trigger on event 25', count: 9 },
       { label: 'Formula references to R', count: 3 },
       { label: 'Skill effects of type 16', count: 3 },
+      {
+        label:
+          'Control effects (stun, launch, knockdown): the unit keeps acting',
+        count: 2,
+      },
       { label: 'Buff checks of kind P', count: 1 },
       { label: 'Buff removals of mode 1', count: 1 },
     ],

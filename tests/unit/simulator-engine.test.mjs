@@ -142,6 +142,7 @@ function baseTables() {
     wyrmspells: [],
     wyrmspellStars: [],
     wyrmspellSlots: [],
+    skillStrategies: [],
   };
 }
 
@@ -671,6 +672,7 @@ test('tables load by path and reject repeated ids or non-row data', async () => 
     'myth-magic.json': raw.wyrmspells,
     'myth-magic-star.json': raw.wyrmspellStars,
     'myth-skill-slot.json': raw.wyrmspellSlots,
+    'a-skill-strategy.json': raw.skillStrategies,
   };
   const requested = [];
   const tables = await loadBattleTables(async (path) => {

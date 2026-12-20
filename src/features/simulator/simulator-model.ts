@@ -64,7 +64,7 @@ export const DEFAULT_DUMMY_STATS: DummyStats = {
  * reducing damage (`P_28 * 125`). Its in-game value is not in the data yet; with
  * the dummy's default of no armor it does not change the result.
  */
-const DEFENSE_GROWTH = 1;
+export const DEFENSE_GROWTH = 1;
 
 export function sharedStatProps(stats: SharedStats): Record<number, number> {
   return {
@@ -466,6 +466,10 @@ const UNSUPPORTED_LABELS: [RegExp, string][] = [
   [/^buff fact Buff_(\w+)$/, 'Buff checks of kind $1'],
   [/^buff removal mode (\d+)$/, 'Buff removals of mode $1'],
   [/^stat raised outside an HP change$/, 'Stat raises meant for a single hit'],
+  [
+    /^control state$/,
+    'Control effects (stun, launch, knockdown): the unit keeps acting',
+  ],
   [
     /^passives triggering each other too deeply$/,
     'Passives setting each other off without end',

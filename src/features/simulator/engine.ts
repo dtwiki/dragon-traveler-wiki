@@ -1,6 +1,7 @@
 /**
  * A battle simulator that runs the game's skill data: a team of characters,
- * with the units they summon, against a training dummy that never acts. Rules come from the battle tables
+ * with the units they summon, against a training dummy that never acts or
+ * against an enemy team that fights back. Rules come from the battle tables
  * and from observing fights; where the data does not say how something works,
  * the engine follows the assumptions listed in this folder's README, and anything
  * it cannot run yet is counted in `SimulationResult.unsupported` rather than
@@ -33,6 +34,7 @@ import type {
   PassiveSkillRow,
   ProjectileRow,
   SelectTargetRow,
+  SkillStrategyRow,
   TransformationRow,
 } from './tables.ts';
 
@@ -172,13 +174,14 @@ const TRIGGERS = {
 const START_TRIGGERS = [TRIGGERS.setup, TRIGGERS.enter, TRIGGERS.battleStart];
 const SUPPORTED_TRIGGERS = new Set<number>(Object.values(TRIGGERS));
 /**
- * Taking fatal damage ("When receiving fatal damage", "Upon death"), which
- * never happens: the dummy doesn't fight back and the team doesn't fall.
+ * Taking fatal damage ("When receiving fatal damage", "Upon death"): `P1` the
+ * unit, with the HP change's values. Against the dummy it never happens, since
+ * the dummy doesn't fight back and the team doesn't fall.
  */
 const FATAL_DAMAGE_TRIGGER = 27;
 /**
- * Switching targets ("Resets when changing targets"), which never happens
- * against one dummy.
+ * Switching targets ("Resets when changing targets"): `P1` the unit, `P2` its
+ * new target. Against one dummy it never happens.
  */
 const TARGET_SWITCH_TRIGGER = 28;
 
@@ -368,6 +371,18 @@ const SORT_BY_WEIGHT = 1;
  * which isn't modelled: they weigh every candidate the same.
  */
 const UNPLACED_WEIGHT = 1;
+/**
+ * Whom a unit attacks when its hero names no selection (summons, wyrms): the
+ * selection most heroes use, the nearest enemy, then the one lowest on HP.
+ */
+const DEFAULT_TARGET_SELECT = 24;
+/**
+ * Where units stand in a battle, in the field's units (attack ranges are 1.5
+ * to 4.5): rows of a side's grid this far apart, front rows this far from
+ * each other. The game places formations in code, so these are a guess that
+ * keeps the order of distances: the nearest enemies are the facing front row.
+ */
+const FIELD = { rowGap: 2, columnGap: 2, frontGap: 4, columns: 3 } as const;
 
 /** `UniversalSelectTarget.source` values. */
 const TARGET_SOURCES = {
@@ -414,6 +429,31 @@ export interface UnitInput {
   /** Property values by Prop id, such as the main stats 1001-1005. */
   stats: Readonly<Record<number, number>>;
   loadout?: CharacterLoadout | WyrmLoadout;
+  /**
+   * Its grid cell, 0-8 by rows from the front (0-2 the front row), where it
+   * stands in a battle. Against the dummy where units stand isn't modelled.
+   */
+  cell?: number;
+  /** A boss's skill rotation (`ASkillStrategy`), which it casts instead. */
+  strategy?: number;
+}
+
+/** An enemy team that fights back: its Luminaries and its wyrm. */
+export interface EnemySide {
+  units: readonly UnitInput[];
+  wyrm?: UnitInput;
+}
+
+/** How a battle against an enemy team ended. */
+export type BattleOutcome = 'win' | 'loss' | 'timeout';
+
+/** A fighter's state as the fight ends. */
+export interface FighterResult {
+  id: string;
+  side: 'team' | 'enemy';
+  alive: boolean;
+  hp: number;
+  maxHp: number;
 }
 
 export interface SimulationOptions {
@@ -447,14 +487,25 @@ export interface UnitResult {
 
 export interface SimulationResult {
   durationMs: number;
+  /** When the fight ended: `durationMs`, or earlier when a side fell. */
+  endedAtMs: number;
+  /** The team's damage to its opponent. */
   totalDamage: number;
   units: UnitResult[];
+  /** The team's hits on its opponent. */
   hits: DamageHit[];
+  /** Against an enemy team: who won, and each Luminary's state as it ended. */
+  battle?: {
+    outcome: BattleOutcome;
+    fighters: FighterResult[];
+    /** The enemies' damage to the team, by enemy. */
+    enemyUnits: UnitResult[];
+  };
   /** What the engine met but cannot run yet, with how often. */
   unsupported: Record<string, number>;
   /**
-   * What the engine met that never happens in this fight, by design (the team
-   * never falls), with how often.
+   * What the engine met that never happens in this fight, by design (against
+   * the dummy the team never falls), with how often.
    */
   outOfScope: Record<string, number>;
   errors: string[];
@@ -496,6 +547,8 @@ interface BuffInstance {
   aura?: { halo: BuffHaloRow; scope: Scope; members: Unit[] };
   /** Passives it grants its holder while it lasts. */
   passives: PassiveState[];
+  /** Whom its holder must attack while it lasts ([Taunt]). */
+  forcedTarget?: Unit;
 }
 
 interface ActiveState {
@@ -529,6 +582,19 @@ interface Form {
   suspended: SkillStates;
 }
 
+/**
+ * A boss's place in its skill rotation: the next entry, the cycle it's in, and
+ * the rotation's own clock, which stops while a pausing skill is cast.
+ */
+interface Rotation {
+  row: SkillStrategyRow;
+  index: number;
+  cycle: number;
+  clock: number;
+  clockAt: number;
+  paused: boolean;
+}
+
 interface Summon {
   summoner: Unit;
   /** The summoner's skill that summoned it, which its damage is counted under. */
@@ -556,6 +622,11 @@ interface Unit {
   nextGeneral: number;
   form?: Form;
   result: UnitResult;
+  /** Where it stands in a battle; against the dummy, nowhere. */
+  position?: { x: number; y: number };
+  /** Whom it attacks in a battle. */
+  target?: Unit;
+  rotation?: Rotation;
 }
 
 /**
@@ -683,12 +754,18 @@ function atLevel(values: readonly number[], level: number): number {
   return values[Math.min(level, values.length) - 1];
 }
 
+/**
+ * Run a fight of `team` (and `options.wyrm`) against `opponent`: a training
+ * dummy that never acts and stays at full HP, or an enemy team that fights
+ * back until one side falls or time runs out.
+ */
 export function simulate(
   tables: BattleTables,
   team: readonly UnitInput[],
-  dummy: UnitInput,
+  opponent: UnitInput | EnemySide,
   options: SimulationOptions,
 ): SimulationResult {
+  const enemySide = 'units' in opponent ? opponent : undefined;
   const queue = new EventQueue();
   const random = seededRandom(options.seed ?? 1);
   const unsupported: Record<string, number> = {};
@@ -698,9 +775,12 @@ export function simulate(
   const critMultiplier =
     1 + (options.critChance ?? 0) * ((options.critDamage ?? 1) - 1);
   let now = 0;
-  let energy = options.energy?.start ?? 0;
-  let energyAt = 0;
-  let teamSkillLockUntil = 0;
+  /** Each side's energy for Overdrives and the lock `team_cd` puts on its skills. */
+  const pools = {
+    team: { energy: options.energy?.start ?? 0, at: 0, lockUntil: 0 },
+    enemy: { energy: options.energy?.start ?? 0, at: 0, lockUntil: 0 },
+  };
+  let outcome: BattleOutcome | undefined;
 
   let reportCount = 0;
   const report = (what: string) => {
@@ -777,18 +857,56 @@ export function simulate(
       result: { id: input.id, damage: 0, damageBySkill: {}, castsBySkill: {} },
     };
     for (const skill of skills) addSkillStates(unit, skill);
+    if (enemySide && input.cell !== undefined) {
+      // Each side's grid faces the other's: front rows nearest, columns lined up.
+      const row = Math.floor(input.cell / FIELD.columns);
+      const depth = FIELD.frontGap / 2 + row * FIELD.rowGap;
+      unit.position = {
+        x: side === 'team' ? -depth : depth,
+        y: ((input.cell % FIELD.columns) - 1) * FIELD.columnGap,
+      };
+    }
+    if (input.strategy) {
+      const row = tables.skillStrategies.get(input.strategy);
+      if (row) {
+        unit.rotation = {
+          row,
+          index: 0,
+          cycle: 0,
+          clock: 0,
+          clockAt: now,
+          paused: false,
+        };
+      } else {
+        fail(`Skill rotation ${input.strategy} of ${input.id} is missing`);
+      }
+    }
     return unit;
   };
 
-  const units = team.map((input) => makeUnit(input, 'team'));
-  if (options.wyrm) {
-    const wyrm = makeUnit(options.wyrm, 'team', undefined, UNIT_TYPES.wyrm);
-    wyrm.base.set(PROPS.wyrmEnergyMax, WYRM_ENERGY_MAX);
-    units.push(wyrm);
-  }
-  const enemy = makeUnit(dummy, 'enemy');
+  /** A side's Luminaries, then its wyrm, which isn't on the field to be attacked. */
+  const sideUnits = (
+    inputs: readonly UnitInput[],
+    side: Unit['side'],
+    wyrmInput?: UnitInput,
+  ): Unit[] => {
+    const made = inputs.map((input) => makeUnit(input, side));
+    if (wyrmInput) {
+      const wyrm = makeUnit(wyrmInput, side, undefined, UNIT_TYPES.wyrm);
+      wyrm.base.set(PROPS.wyrmEnergyMax, WYRM_ENERGY_MAX);
+      made.push(wyrm);
+    }
+    return made;
+  };
+  const units = sideUnits(team, 'team', options.wyrm);
+  const enemies = enemySide
+    ? sideUnits(enemySide.units, 'enemy', enemySide.wyrm)
+    : [];
+  const dummy = enemySide
+    ? undefined
+    : makeUnit(opponent as UnitInput, 'enemy');
   /** Every unit in the fight, summons included, in the order they arrived. */
-  const everyone = [...units, enemy];
+  const everyone = [...units, ...enemies, ...(dummy ? [dummy] : [])];
   /** Projectiles on the field, in the order they were launched. */
   const projectiles: Projectile[] = [];
   /** Stats raised for the HP change being worked out, while there is one. */
@@ -800,7 +918,7 @@ export function simulate(
   const rawProp = (unit: Unit, id: number): number => {
     // The training dummy is always at full HP, so damage it takes never changes
     // what HP-based skills deal to it.
-    if (unit === enemy && id === PROPS.currentHp)
+    if (unit === dummy && id === PROPS.currentHp)
       return prop(unit, PROPS.maxHp);
     let value = unit.base.get(id) ?? 0;
     for (const instance of unit.buffs) {
@@ -1102,6 +1220,59 @@ export function simulate(
     return atMin + share * (atMax - atMin);
   };
 
+  /** `<key>:<weight>;...` as a map, as `weight_type` and `weight_locate` have them. */
+  const keyedWeights = (spec: string | undefined): Map<number, number> => {
+    const weights = new Map<number, number>();
+    for (const part of (spec ?? '').split(';')) {
+      const [key, weight] = part.split(':').map(Number);
+      if (!Number.isNaN(key) && !Number.isNaN(weight)) weights.set(key, weight);
+    }
+    return weights;
+  };
+
+  /** A unit's class (`Post`, 1-6); summons and wyrms have none. */
+  const classOf = (unit: Unit): number => {
+    const hero = unit.input.loadout?.hero;
+    return hero && 'Post' in hero ? (hero.Post ?? 0) : 0;
+  };
+
+  /**
+   * Each candidate's distance term (`weight_distance`): `l` straight-line, `x`
+   * across the field and `y` along it, each scaled as a weight and added. Where
+   * units stand is only known in a battle; elsewhere it's the same for all.
+   */
+  const distanceWeights = (
+    spec: string | undefined,
+    candidates: Unit[],
+    scope: Scope,
+  ): number[] => {
+    const from = scope.actor.position;
+    const parts = (spec ?? '')
+      .split(';')
+      .map((part) => /^([lxy]):(.+)$/.exec(part.trim()))
+      .filter((match) => match !== null);
+    if (
+      !enemySide ||
+      !from ||
+      parts.length === 0 ||
+      candidates.some((unit) => !unit.position)
+    )
+      return candidates.map(() => UNPLACED_WEIGHT);
+    const totals = candidates.map(() => 0);
+    for (const [, axis, scale] of parts) {
+      const values = candidates.map((unit) => {
+        const to = unit.position as { x: number; y: number };
+        const dx = Math.abs(to.x - from.x);
+        const dy = Math.abs(to.y - from.y);
+        return axis === 'x' ? dx : axis === 'y' ? dy : Math.hypot(dx, dy);
+      });
+      values.forEach((value, index) => {
+        totals[index] += scaledWeight(scale, values, value);
+      });
+    }
+    return totals;
+  };
+
   /** Candidates ranked by the selection's weights, highest first. */
   const rankByWeight = (
     row: SelectTargetRow,
@@ -1122,11 +1293,15 @@ export function simulate(
       const instance = unit.buffs.find((b) => b.buff.id === id);
       return instance?.stacks ?? 0;
     });
-    const types = new Map<number, number>();
-    for (const part of (row.weight_type ?? '').split(';')) {
-      const [kind, weight] = part.split(':').map(Number);
-      if (!Number.isNaN(kind) && !Number.isNaN(weight)) types.set(kind, weight);
-    }
+    const types = keyedWeights(row.weight_type);
+    const distances = distanceWeights(row.weight_distance, candidates, scope);
+    const classes = keyedWeights(row.weight_locate);
+    // A class weight scales distance, so it only means something where units
+    // stand: against the dummy it weighs every candidate the same.
+    const locate = (unit: Unit): number =>
+      enemySide && classes.size > 0
+        ? (classes.get(classOf(unit)) ?? UNPLACED_WEIGHT)
+        : UNPLACED_WEIGHT;
     const formula = row.weight_func ?? '';
     const weights = candidates.map((unit, index) =>
       evaluate(
@@ -1138,8 +1313,10 @@ export function simulate(
               return `(${buffs[index]})`;
             case 'T':
               return `(${types.get(unit.type) ?? 0})`;
+            case 'D':
+              return `(${distances[index]})`;
             default:
-              return `(${UNPLACED_WEIGHT})`;
+              return `(${locate(unit)})`;
           }
         }),
         { ...scope, target: unit, projectile: undefined },
@@ -1195,12 +1372,10 @@ export function simulate(
       case TARGET_SOURCES.self:
         return narrow(row, [scope.actor], scope);
       case TARGET_SOURCES.currentTarget:
-      case TARGET_SOURCES.enemyTeam:
-        return narrow(
-          row,
-          scope.actor.side === enemy.side ? [] : [enemy],
-          scope,
-        );
+      case TARGET_SOURCES.enemyTeam: {
+        const target = currentTarget(scope.actor);
+        return narrow(row, target ? [target] : [], scope);
+      }
       case TARGET_SOURCES.allies:
         return narrow(row, allies, scope);
       case TARGET_SOURCES.enemies:
@@ -1211,6 +1386,70 @@ export function simulate(
         report(`target source ${row.source}`);
         return [];
     }
+  };
+
+  const NO_SKILL: SkillLoadout = {
+    battleSkillId: 0,
+    skillType: 0,
+    level: 1,
+    activeSkillIds: [],
+    passiveSkillIds: [],
+  };
+
+  /**
+   * Whom a unit would attack now: the enemy its hero's `default_target_select`
+   * picks among those on the field (a wyrm isn't), as the nearest weighs most.
+   */
+  const pickTarget = (unit: Unit): Unit | undefined => {
+    const onField = everyone.filter(
+      (other) => other.side !== unit.side && other.position,
+    );
+    if (onField.length === 0) return undefined;
+    const hero = unit.input.loadout?.hero;
+    const selectId =
+      (hero && 'default_target_select' in hero
+        ? hero.default_target_select?.[0]
+        : undefined) ?? DEFAULT_TARGET_SELECT;
+    const row = tables.selectTargets.get(selectId);
+    if (!row) {
+      fail(`Target selection ${selectId} is missing`);
+      return onField[0];
+    }
+    const [picked] = narrow(row, onField, {
+      actor: unit,
+      target: unit,
+      skill: NO_SKILL,
+    });
+    return picked ?? onField[0];
+  };
+
+  /**
+   * Whom a unit attacks: against the dummy, the dummy for the team. In a battle,
+   * whom a [Taunt] makes it attack, else its target while that stands, else
+   * whom it would pick.
+   */
+  function currentTarget(unit: Unit): Unit | undefined {
+    if (!enemySide) return unit.side === 'team' ? dummy : undefined;
+    const forced = unit.buffs.find((b) => b.forcedTarget?.alive)?.forcedTarget;
+    if (forced) return forced;
+    if (unit.target?.alive) return unit.target;
+    return pickTarget(unit);
+  }
+
+  /**
+   * Settles whom a unit attacks before it acts, firing trigger 29 for a new
+   * target and 28 when it had one before.
+   */
+  const aim = (unit: Unit) => {
+    if (!enemySide) return;
+    const next = currentTarget(unit);
+    if (next === unit.target) return;
+    const previous = unit.target;
+    unit.target = next;
+    if (!next) return;
+    const event: EventData = { params: [], units: [unit, next] };
+    if (previous) emit(TARGET_SWITCH_TRIGGER, unit, event);
+    emit(TRIGGERS.targetTaken, unit, event);
   };
 
   /** Projectiles on the field that a selection's filter keeps. */
@@ -1274,6 +1513,7 @@ export function simulate(
     result.damage += amount;
     result.damageBySkill[skillId] =
       (result.damageBySkill[skillId] ?? 0) + amount;
+    if (dealer.side !== 'team') return;
     hits.push({
       time: now,
       unitId: result.id,
@@ -1342,6 +1582,9 @@ export function simulate(
     }
     const dealer = owner(scope);
     const { target, origin } = scope;
+    // A hit that lands after its target fell (a projectile still flying, a
+    // step already under way) finds no one.
+    if (!target.alive) return;
     const critChance = options.critChance ?? 0;
     // Damage counts crits as their expected value; the crit flag that passives
     // react to is rolled, so they fire about as often as crits land.
@@ -1385,7 +1628,7 @@ export function simulate(
       recordDamage(scope, -change);
     }
     let fell = false;
-    if (target !== enemy) {
+    if (target !== dummy) {
       const before = rawProp(target, PROPS.currentHp);
       const hp = before + (change < 0 ? -absorb(target, -change) : change);
       target.base.set(
@@ -1423,11 +1666,17 @@ export function simulate(
     };
     emit(TRIGGERS.attacked, target, taken);
     emit(TRIGGERS.taken, target, taken);
-    // A summon brought to 0 HP is defeated. The team doesn't fall: a Luminary
-    // at 0 HP fights on ("Dies after attacking" too).
-    if (fell) {
+    // A summon brought to 0 HP is defeated. Against the dummy the team doesn't
+    // fall: a Luminary at 0 HP fights on ("Dies after attacking" too). In a
+    // battle, a unit hears of the fatal hit first ("When receiving fatal
+    // damage"), and falls unless that brought its HP back.
+    if (fell && target.alive) {
       if (target.summon) leave(target);
-      else skip('defeating a Luminary');
+      else if (!enemySide) skip('defeating a Luminary');
+      else {
+        emit(FATAL_DAMAGE_TRIGGER, target, taken);
+        if (rawProp(target, PROPS.currentHp) <= 0) leave(target);
+      }
     }
   };
 
@@ -1672,19 +1921,28 @@ export function simulate(
       case BUFF_FACTOR_TYPES.buffBlock:
         instance.blockedClasses.push(...listOf(factor.factor_param));
         return;
-      // Whom a unit attacks and where it is: the team only has the dummy to
-      // attack, and positions aren't modelled.
-      case BUFF_FACTOR_TYPES.forcedTarget:
+      // Whom a unit attacks: against the dummy the team only has the dummy to
+      // attack. In a battle the holder attacks whom the selection picks
+      // ([Taunt]: 3, the caster) while the buff lasts.
+      case BUFF_FACTOR_TYPES.forcedTarget: {
+        if (!enemySide) return;
+        const [forced] = selectTargets(Number(factor.factor_param), scope);
+        if (forced && forced.side !== scope.target.side)
+          instance.forcedTarget = forced;
+        return;
+      }
+      // Where the possessing caster rides isn't modelled.
       case BUFF_FACTOR_TYPES.possess:
         return;
       // The dummy never hits anyone, so there's no damage to redirect.
       case BUFF_FACTOR_TYPES.redirectDamage:
-        skip('redirecting damage');
+        if (enemySide) report(`buff factor type ${factor.factor_type}`);
+        else skip('redirecting damage');
         return;
       // The dummy never acts, so sealing its skills changes nothing; a seal on
-      // the team isn't run.
+      // anyone else isn't run.
       case BUFF_FACTOR_TYPES.seal:
-        if (scope.target !== enemy)
+        if (scope.target !== dummy)
           report(`buff factor type ${factor.factor_type}`);
         return;
       case BUFF_FACTOR_TYPES.aura: {
@@ -2015,8 +2273,9 @@ export function simulate(
         summon(action, scope);
         return;
       case ACTION_TYPES.defeat:
-        // Only summons leave the fight here: the dummy and the team stay.
-        if (scope.target.summon) leave(scope.target);
+        // Against the dummy only summons leave the fight: the dummy and the
+        // team stay.
+        if (scope.target.summon || enemySide) leave(scope.target);
         else skip('defeating a Luminary');
         return;
       case ACTION_TYPES.removeBuff:
@@ -2054,9 +2313,12 @@ export function simulate(
         return;
       }
       // Where units stand or how they're posed (launched, knocked down) isn't
-      // modelled.
+      // modelled. In a battle being launched or knocked down stops a unit
+      // acting, which isn't run.
       case ACTION_TYPES.move:
       case ACTION_TYPES.attackState: {
+        if (enemySide && action.action_type === ACTION_TYPES.attackState)
+          report('control state');
         // Where units go isn't modelled, but being moved fires trigger 37.
         const moveId =
           action.action_type === ACTION_TYPES.move
@@ -2078,14 +2340,27 @@ export function simulate(
       case ACTION_TYPES.aimOverdrive:
         return;
       // The dummy never acts, so control states ([Taunt], "cannot move") change
-      // nothing; and attack variants are picked afresh at every cast, so
-      // restarting an attack as a new form begins changes nothing either.
+      // nothing against it; in a battle they aren't run. Attack variants are
+      // picked afresh at every cast, so restarting an attack as a new form
+      // begins changes nothing.
       case ACTION_TYPES.controlState:
+        if (enemySide) report('control state');
+        return;
       case ACTION_TYPES.restartAttack:
         return;
-      // Whom a unit attacks: the team only ever has the dummy to attack.
+      // Whom a unit attacks: against the dummy the team only ever has the
+      // dummy. In a battle the target attacks whom the selection picks ("all
+      // Mummies on the field charge at the designated target").
       case ACTION_TYPES.commandTarget:
-      case ACTION_TYPES.takeTarget:
+      case ACTION_TYPES.takeTarget: {
+        if (!enemySide) return;
+        const [picked] = selectTargets(action.action_param_id, scope);
+        if (picked && picked.side !== scope.target.side)
+          scope.target.target = picked;
+        return;
+      }
+      // Once a forced target ends, whom a unit attacks is settled afresh as it
+      // next acts.
       case ACTION_TYPES.releaseTarget:
         return;
       default:
@@ -2096,45 +2371,47 @@ export function simulate(
   const attackSpeed = (unit: Unit): number =>
     unit.attackSpeed * (1 + prop(unit, PROPS.attackSpeedPercent) / 100);
 
-  const currentEnergy = (): number => {
+  const currentEnergy = (side: Unit['side']): number => {
     if (!options.energy) return Number.POSITIVE_INFINITY;
-    energy = Math.min(
+    const pool = pools[side];
+    pool.energy = Math.min(
       options.energy.max,
-      energy + ((now - energyAt) / 1000) * options.energy.perSecond,
+      pool.energy + ((now - pool.at) / 1000) * options.energy.perSecond,
     );
-    energyAt = now;
-    return energy;
+    pool.at = now;
+    return pool.energy;
   };
 
   /**
-   * Whom a skill is cast at: the dummy, or for an Overdrive the ally auto
-   * battle aims it at (`UltraSkill`: Xuanwu's "Can select 1 melee ally" picks
-   * the one with the highest Attack). A support Overdrive aimed otherwise goes
-   * to the Luminary with the lowest share of its HP, as most support texts have
-   * it.
+   * Whom a skill is cast at: the unit's target, or for an Overdrive the ally
+   * auto battle aims it at (`UltraSkill`: Xuanwu's "Can select 1 melee ally"
+   * picks the one with the highest Attack). A support Overdrive aimed otherwise
+   * goes to the Luminary with the lowest share of its HP, as most support texts
+   * have it. With no target, nothing is cast.
    */
   const castTarget = (
     unit: Unit,
     row: ActiveSkillRow,
     skill: SkillLoadout,
-  ): Unit => {
-    if (row.skill_type !== OVERDRIVE_SKILL_TYPE) return enemy;
+  ): Unit | undefined => {
+    const target = currentTarget(unit);
+    if (row.skill_type !== OVERDRIVE_SKILL_TYPE) return target;
     const aim = tables.ultraSkills.get(row.id);
     const aimRow = aim && tables.selectTargets.get(aim.auto_select_info);
     // Overdrives aimed at an enemy or a spot (around the caster, at the target)
-    // land on the dummy.
+    // land on the unit's target.
     if (
       aimRow?.source === TARGET_SOURCES.allies ||
       aimRow?.source === TARGET_SOURCES.everyone
     ) {
       const [picked] = selectTargets(aimRow.id, {
         actor: unit,
-        target: enemy,
+        target: target ?? unit,
         skill,
       });
       if (picked) return picked;
     }
-    if (row.skilleffect_type !== SUPPORT_SKILL) return enemy;
+    if (row.skilleffect_type !== SUPPORT_SKILL) return target;
     const allies = everyone.filter(
       (other) => other.side === unit.side && other.type === UNIT_TYPES.luminary,
     );
@@ -2158,9 +2435,11 @@ export function simulate(
     result.castsBySkill[skill.battleSkillId] =
       (result.castsBySkill[skill.battleSkillId] ?? 0) + 1;
     state.readyAt = now + atLevel(row.cd_duration, skill.level);
-    if (row.team_cd > 0) teamSkillLockUntil = now + row.team_cd;
-    if (options.energy && row.cost_type === ENERGY_COST_TYPE)
-      energy -= row.cost;
+    if (row.team_cd > 0) pools[unit.side].lockUntil = now + row.team_cd;
+    if (options.energy && row.cost_type === ENERGY_COST_TYPE) {
+      currentEnergy(unit.side);
+      pools[unit.side].energy -= row.cost;
+    }
     if (row.cost_type === WYRM_ENERGY_COST_TYPE) {
       unit.base.set(PROPS.wyrmEnergy, prop(unit, PROPS.wyrmEnergy) - row.cost);
       propChanged(unit, unit, PROPS.wyrmEnergy, -row.cost);
@@ -2173,7 +2452,7 @@ export function simulate(
     for (const actionId of row.cost_action) {
       runAction(actionId, { actor: unit, target: unit, skill });
     }
-    const target = castTarget(unit, row, skill);
+    const target = castTarget(unit, row, skill) ?? unit;
     const scope: Scope = { actor: unit, target, skill };
     const castEvent: EventData = {
       params: [0, row.id, row.skill_type],
@@ -2381,7 +2660,7 @@ export function simulate(
     return (
       !options.energy ||
       row.cost_type !== ENERGY_COST_TYPE ||
-      currentEnergy() >= row.cost
+      currentEnergy(unit.side) >= row.cost
     );
   };
 
@@ -2405,20 +2684,90 @@ export function simulate(
     }
   };
 
-  const usable = (unit: Unit, state: ActiveState): boolean =>
-    checkConditions(state.row.conditions, {
-      actor: unit,
-      target: castTarget(unit, state.row, state.skill),
-      skill: state.skill,
-    });
+  const usable = (unit: Unit, state: ActiveState): boolean => {
+    const target = castTarget(unit, state.row, state.skill);
+    return (
+      target !== undefined &&
+      checkConditions(state.row.conditions, {
+        actor: unit,
+        target,
+        skill: state.skill,
+      })
+    );
+  };
+
+  /** A rotation entry's skill: the unit's own state for it, else a new one. */
+  const rotationState = (
+    unit: Unit,
+    activeId: number,
+    battleSkillId: number,
+  ): ActiveState | undefined => {
+    const own = [...unit.actives, ...unit.generalAttacks].find(
+      (state) => state.row.id === activeId,
+    );
+    if (own) return own;
+    const row = tables.activeSkills.get(activeId);
+    const skillRow = tables.battleSkills.get(battleSkillId);
+    if (!row || !skillRow) {
+      fail(`Rotation skill ${activeId} (${battleSkillId}) is missing`);
+      return undefined;
+    }
+    const level =
+      unit.input.loadout?.skills.find((s) => s.battleSkillId === battleSkillId)
+        ?.level ?? 1;
+    return { row, skill: battleSkillLoadout(skillRow, level), readyAt: 0 };
+  };
+
+  /**
+   * A boss casts its rotation's entries as its clock reaches them, one after
+   * another, cycle after cycle; the clock stops while a pausing entry is cast.
+   */
+  const followRotation = (unit: Unit, rotation: Rotation) => {
+    // A unit thinks again as its cast ends, so a pause ends here.
+    if (!rotation.paused) rotation.clock += now - rotation.clockAt;
+    rotation.clockAt = now;
+    rotation.paused = false;
+    const { row } = rotation;
+    const count = row.ASkillList.length;
+    const period = row.SkillStrategyPeriod;
+    if (count === 0 || (rotation.cycle > 0 && period <= 0)) {
+      queue.push(now + IDLE_RETRY_MS, () => think(unit));
+      return;
+    }
+    const due =
+      (row.SkillISelectStrategyTime[rotation.index] ?? 0) +
+      rotation.cycle * period;
+    if (rotation.clock < due) {
+      queue.push(now + (due - rotation.clock), () => think(unit));
+      return;
+    }
+    const state = rotationState(
+      unit,
+      row.ASkillList[rotation.index],
+      row.BattleSkillList[rotation.index] ?? 0,
+    );
+    rotation.paused = row.StrategyTimePauseFlag[rotation.index] === 1;
+    rotation.index += 1;
+    if (rotation.index >= count) {
+      rotation.index = 0;
+      rotation.cycle += 1;
+    }
+    if (state) cast(unit, state);
+    else queue.push(now + IDLE_RETRY_MS, () => think(unit));
+  };
 
   const think = (unit: Unit) => {
-    if (now >= options.durationMs || !unit.alive) return;
+    if (now >= options.durationMs || outcome || !unit.alive) return;
+    aim(unit);
+    if (unit.rotation) {
+      followRotation(unit, unit.rotation);
+      return;
+    }
     const ready = unit.actives
       .filter(
         (state) =>
           state.readyAt <= now &&
-          (state.row.team_cd === 0 || teamSkillLockUntil <= now) &&
+          (state.row.team_cd === 0 || pools[unit.side].lockUntil <= now) &&
           affordable(unit, state.row) &&
           usable(unit, state),
       )
@@ -2538,10 +2887,11 @@ export function simulate(
   function preparePassives(holder: Unit, passives = holder.passives) {
     for (const passive of passives) {
       const trigger = passive.row.trigger_event;
+      // Fatal damage and target switches only happen in a battle.
       if (trigger === FATAL_DAMAGE_TRIGGER) {
-        skip('fatal damage');
+        if (!enemySide) skip('fatal damage');
       } else if (trigger === TARGET_SWITCH_TRIGGER) {
-        skip('switching targets');
+        if (!enemySide) skip('switching targets');
       } else if (!SUPPORTED_TRIGGERS.has(trigger)) {
         report(`passive trigger ${trigger}`);
       } else if (trigger === TRIGGERS.timer) {
@@ -2554,9 +2904,10 @@ export function simulate(
   }
 
   /**
-   * A summon leaves the fight when it is defeated, its time runs out or a
-   * newer one replaces it. Each counts as being defeated, so effects such as
-   * "after a Mummy is defeated" fire; who defeated it (`P2`) is left out.
+   * A unit leaves the fight when it is defeated, and a summon also when its time
+   * runs out or a newer one replaces it. Each counts as being defeated, so
+   * effects such as "after a Mummy is defeated" fire; who defeated it (`P2`) is
+   * left out.
    */
   const leave = (unit: Unit) => {
     if (!unit.alive) return;
@@ -2652,13 +3003,15 @@ export function simulate(
       params: [],
       units: [unit, summoner],
     });
-    emit(TRIGGERS.targetTaken, unit, { params: [], units: [unit, enemy] });
+    if (dummy)
+      emit(TRIGGERS.targetTaken, unit, { params: [], units: [unit, dummy] });
+    else aim(unit);
     const life = atLevel(minion.live_duration, level);
     if (life > 0) queue.push(now + life, () => leave(unit));
     queue.push(now + Math.max(0, minion.birth_duration), () => think(unit));
   }
 
-  for (const unit of units) {
+  for (const unit of [...units, ...enemies]) {
     if (!unit.base.has(PROPS.currentHp)) {
       unit.base.set(PROPS.currentHp, prop(unit, PROPS.maxHp));
     }
@@ -2674,23 +3027,55 @@ export function simulate(
       }
     }
   }
-  for (const unit of units) {
-    emit(TRIGGERS.targetTaken, unit, { params: [], units: [unit, enemy] });
+  if (dummy) {
+    for (const unit of units) {
+      emit(TRIGGERS.targetTaken, unit, { params: [], units: [unit, dummy] });
+    }
+  } else {
+    for (const unit of [...units, ...enemies]) aim(unit);
   }
-  for (const unit of units) queue.push(0, () => think(unit));
+  for (const unit of [...units, ...enemies]) queue.push(0, () => think(unit));
 
+  /** A side stands while one of its Luminaries does; summons and wyrms don't count. */
+  const stands = (side: Unit['side']) =>
+    everyone.some(
+      (unit) => unit.side === side && unit.type === UNIT_TYPES.luminary,
+    );
+  let endedAtMs = options.durationMs;
   for (let event = queue.pop(); event; event = queue.pop()) {
     if (event.time > options.durationMs) break;
     now = event.time;
     event.run();
+    if (!enemySide) continue;
+    if (!stands('enemy')) outcome = 'win';
+    else if (!stands('team')) outcome = 'loss';
+    if (outcome) {
+      endedAtMs = now;
+      break;
+    }
   }
 
   const unitResults = units.map((unit) => unit.result);
+  const fighter = (unit: Unit): FighterResult => ({
+    id: unit.input.id,
+    side: unit.side,
+    alive: unit.alive,
+    hp: unit.alive ? rawProp(unit, PROPS.currentHp) : 0,
+    maxHp: prop(unit, PROPS.maxHp),
+  });
   return {
     durationMs: options.durationMs,
+    endedAtMs,
     totalDamage: unitResults.reduce((sum, unit) => sum + unit.damage, 0),
     units: unitResults,
     hits,
+    battle: enemySide && {
+      outcome: outcome ?? 'timeout',
+      fighters: [...units, ...enemies]
+        .filter((unit) => unit.type === UNIT_TYPES.luminary)
+        .map(fighter),
+      enemyUnits: enemies.map((unit) => unit.result),
+    },
     unsupported,
     outOfScope,
     errors,
