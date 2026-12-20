@@ -3,7 +3,7 @@ import { PROPS, type SimulationResult, type UnitInput } from './engine.ts';
 import { resolveCharacter, SKILL_TYPES } from './loadout.ts';
 import type { BattleTables } from './tables.ts';
 
-export const TEAM_SIZE = 5;
+export const TEAM_SIZE = 6;
 
 /** A character's stats as their stat screen shows them. */
 export interface SharedStats {
