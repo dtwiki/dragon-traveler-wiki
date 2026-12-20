@@ -340,11 +340,11 @@ export default function SimulatorPage() {
           icon={<IoFlaskOutline />}
           title="Experimental"
         >
-          The simulator runs the game&apos;s own skill data: a team of up to
-          five fights a training dummy that never fights back. Stats come from
-          each character&apos;s Class Level, aptitude, star, gear, relics and
-          other bonus systems; or give everyone the same stats to compare skill
-          kits rather than builds. Some mechanics aren&apos;t simulated yet, and
+          The simulator runs the game&apos;s own skill data: a team of up to six
+          fights a training dummy that never fights back. Stats come from each
+          character&apos;s Class Level, aptitude, star, gear, relics and other
+          bonus systems; or give everyone the same stats to compare skill kits
+          rather than builds. Some mechanics aren&apos;t simulated yet, and
           those are listed after each run. Crit, team energy and several other
           rules are still being checked against real fights, so treat the
           numbers as estimates.
@@ -374,13 +374,13 @@ export default function SimulatorPage() {
               </Group>
             </Title>
             {loading ? (
-              <SimpleGrid cols={{ base: 1, sm: 2, lg: 5 }} spacing="md">
+              <SimpleGrid cols={{ base: 1, sm: 2, md: 3 }} spacing="md">
                 {slots.map((_, index) => (
                   <Skeleton key={index} height={120} radius="sm" />
                 ))}
               </SimpleGrid>
             ) : (
-              <SimpleGrid cols={{ base: 1, sm: 2, lg: 5 }} spacing="md">
+              <SimpleGrid cols={{ base: 1, sm: 2, md: 3 }} spacing="md">
                 {slots.map((slot, index) => {
                   const star = slotStar(slot);
                   const choices =
