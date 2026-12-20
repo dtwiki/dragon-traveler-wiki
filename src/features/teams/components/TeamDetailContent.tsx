@@ -1,14 +1,12 @@
 import {
   Badge,
   Box,
-  Button,
   Group,
   SimpleGrid,
   Stack,
   Text,
   Title,
 } from '@mantine/core';
-import { IoFlaskOutline } from 'react-icons/io5';
 import { Link } from 'react-router';
 import { getWyrmIcon } from '@/assets';
 import SafeImage from '@/components/ui/SafeImage';
@@ -16,7 +14,6 @@ import { InteractiveSurface } from '@/components/ui/Surface';
 import { LINK_BLOCK_RESET_STYLE } from '@/constants/styles';
 import { IMAGE_SIZE } from '@/constants/ui';
 import { useWyrms } from '@/features/wiki/hooks/use-wiki-data';
-import { simulatorPathForTeam } from '@/features/teams/utils/team-page';
 import type { RefObject } from 'react';
 import WyrmspellCard from '@/features/wiki/wyrmspells/components/WyrmspellCard';
 import { useMobileTooltip } from '@/hooks';
@@ -151,16 +148,6 @@ export default function TeamDetailContent({
               {team.members.length} members
             </Badge>
           </Group>
-          <Button
-            component={Link}
-            to={simulatorPathForTeam(team)}
-            variant="light"
-            color={accentPrimary}
-            size="xs"
-            leftSection={<IoFlaskOutline />}
-          >
-            Simulate this team
-          </Button>
         </Group>
         <Box ref={exportRef} style={{ padding: 8 }}>
           <Stack gap="md">
