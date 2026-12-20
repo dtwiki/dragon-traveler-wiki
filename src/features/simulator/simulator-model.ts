@@ -256,6 +256,59 @@ export function resolveSpell(
   return star == null ? null : { quality, star };
 }
 
+/** A character to place, with the rows its class may stand in. */
+export interface Placement {
+  key: string;
+  cell?: number;
+  validRows: readonly number[];
+}
+
+/**
+ * Members on the grid, as a team page lays them out: those whose cell suits
+ * their class keep it, and the rest take the first free cell they can stand
+ * in. Past `TEAM_SIZE`, or with no cell left, a member is `dropped`.
+ */
+export function placeMembers(
+  members: readonly Placement[],
+  gridSize: number,
+  columns: number,
+): { cells: (string | null)[]; dropped: string[] } {
+  const cells: (string | null)[] = Array(gridSize).fill(null);
+  const fits = (member: Placement, cell: number) =>
+    member.validRows.includes(Math.floor(cell / columns));
+  const rest: Placement[] = [];
+  let placed = 0;
+  for (const member of members) {
+    const { cell } = member;
+    if (
+      placed < TEAM_SIZE &&
+      cell != null &&
+      cell >= 0 &&
+      cell < gridSize &&
+      cells[cell] == null &&
+      fits(member, cell)
+    ) {
+      cells[cell] = member.key;
+      placed++;
+    } else {
+      rest.push(member);
+    }
+  }
+  const dropped: string[] = [];
+  for (const member of rest) {
+    const free = cells.findIndex(
+      (taken, cell) => taken == null && fits(member, cell),
+    );
+    if (placed >= TEAM_SIZE || free < 0) {
+      dropped.push(member.key);
+      continue;
+    }
+    cells[free] = member.key;
+    placed++;
+  }
+  return { cells, dropped };
+}
+
 /** Names for a unit that isn't a character, as the wyrm. */
 export interface UnitNames {
   name: string;

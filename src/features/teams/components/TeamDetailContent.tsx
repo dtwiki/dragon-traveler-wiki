@@ -1,11 +1,29 @@
-import { Badge, Box, Group, SimpleGrid, Stack, Title } from '@mantine/core';
+import {
+  Badge,
+  Box,
+  Button,
+  Group,
+  SimpleGrid,
+  Stack,
+  Text,
+  Title,
+} from '@mantine/core';
+import { IoFlaskOutline } from 'react-icons/io5';
+import { Link } from 'react-router';
+import { getWyrmIcon } from '@/assets';
+import SafeImage from '@/components/ui/SafeImage';
+import { InteractiveSurface } from '@/components/ui/Surface';
+import { LINK_BLOCK_RESET_STYLE } from '@/constants/styles';
+import { IMAGE_SIZE } from '@/constants/ui';
+import { useWyrms } from '@/features/wiki/hooks/use-wiki-data';
+import { simulatorPathForTeam } from '@/features/teams/utils/team-page';
 import type { RefObject } from 'react';
 import WyrmspellCard from '@/features/wiki/wyrmspells/components/WyrmspellCard';
 import { useMobileTooltip } from '@/hooks';
 import type { Character } from '@/features/characters/types';
 import type { Team, TeamWyrmspells } from '@/features/teams/types';
 import type { Wyrmspell } from '@/features/wiki/wyrmspells/types';
-import { hasTeamWyrmspells } from '@/features/teams/utils/team-page';
+import { hasTeamWyrmSetup } from '@/features/teams/utils/team-page';
 import { BattlefieldGrid } from '@/features/teams/components/BattlefieldGrid';
 import { BenchSection } from '@/features/teams/components/BenchSection';
 
@@ -57,16 +75,44 @@ export default function TeamDetailContent({
   exportRef,
   exporting,
 }: TeamDetailContentProps) {
-  const hasWyrmspells = hasTeamWyrmspells(team);
+  const { data: wyrms } = useWyrms();
+  const wyrm = team.wyrm
+    ? wyrms.find((entry) => entry.slug === team.wyrm)
+    : undefined;
 
   return (
     <Stack gap="xl">
-      {hasWyrmspells && (
+      {hasTeamWyrmSetup(team) && (
         <Stack gap="md">
           <Title order={2} size="h3">
-            Wyrmspells
+            {team.wyrm ? 'Wyrm & Wyrmspells' : 'Wyrmspells'}
           </Title>
-          <SimpleGrid cols={{ base: 1, sm: 2, md: 4 }} spacing="md">
+          <SimpleGrid cols={{ base: 1, sm: 2, md: 5 }} spacing="md">
+            {wyrm && (
+              <InteractiveSurface
+                component={Link}
+                to={`/wyrms/${wyrm.slug}`}
+                p="sm"
+                style={LINK_BLOCK_RESET_STYLE}
+              >
+                <Stack gap="xs" align="center">
+                  <SafeImage
+                    src={getWyrmIcon(wyrm.slug)}
+                    alt={wyrm.name}
+                    w={IMAGE_SIZE.CARD_ICON_SM}
+                    h={IMAGE_SIZE.CARD_ICON_SM}
+                    fit="contain"
+                    loading="lazy"
+                  />
+                  <Text size="sm" fw={600} ta="center" className="dt-link-text">
+                    {wyrm.name}
+                  </Text>
+                  <Text size="xs" c="dimmed" ta="center">
+                    Wyrm · {wyrm.phase}
+                  </Text>
+                </Stack>
+              </InteractiveSurface>
+            )}
             {renderWyrmspellCard(
               team.wyrmspells || {},
               'breach',
@@ -105,6 +151,16 @@ export default function TeamDetailContent({
               {team.members.length} members
             </Badge>
           </Group>
+          <Button
+            component={Link}
+            to={simulatorPathForTeam(team)}
+            variant="light"
+            color={accentPrimary}
+            size="xs"
+            leftSection={<IoFlaskOutline />}
+          >
+            Simulate this team
+          </Button>
         </Group>
         <Box ref={exportRef} style={{ padding: 8 }}>
           <Stack gap="md">

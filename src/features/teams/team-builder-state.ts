@@ -21,6 +21,7 @@ export interface TeamBuilderState {
   benchNotes: Record<string, string>;
   slotNotes: string[];
   teamWyrmspells: TeamWyrmspells;
+  teamWyrm: string | null;
   meta: TeamBuilderMetaState;
 }
 
@@ -35,6 +36,7 @@ export type TeamBuilderAction =
   | { type: 'SET_SLOT_NOTES'; payload: string[] }
   | { type: 'SET_BENCH_NOTE'; characterKey: string; note?: string }
   | { type: 'SET_WYRMSPELL'; key: keyof TeamWyrmspells; value?: string }
+  | { type: 'SET_WYRM'; value: string | null }
   | { type: 'RESET' };
 
 export function createEmptyTeamBuilderState(): TeamBuilderState {
@@ -46,6 +48,7 @@ export function createEmptyTeamBuilderState(): TeamBuilderState {
     benchNotes: {},
     slotNotes: Array<string>(GRID_SIZE).fill(''),
     teamWyrmspells: {},
+    teamWyrm: null,
     meta: {
       name: '',
       contentType: DEFAULT_CONTENT_TYPE,
@@ -104,6 +107,8 @@ export function teamBuilderReducer(
       }
       return { ...state, teamWyrmspells };
     }
+    case 'SET_WYRM':
+      return { ...state, teamWyrm: action.value };
     case 'RESET':
       return createEmptyTeamBuilderState();
     default:

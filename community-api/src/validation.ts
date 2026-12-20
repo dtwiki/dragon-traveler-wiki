@@ -46,6 +46,7 @@ const teamSchema = z
         dragons_call: slug.optional(),
       })
       .optional(),
+    wyrm: slug.optional(),
     last_updated: z.number().int().nonnegative().optional(),
   })
   .superRefine((team, ctx) => {
@@ -179,18 +180,22 @@ export async function validateCatalogReferences(
   kind: CommunityKind,
   payload: CommunityPayload,
 ): Promise<void> {
-  const [characters, noblePhantasms, wyrmspells, factions] = await Promise.all([
-    fetchCatalog(env, 'enUS/characters.json'),
-    kind === 'tier_list'
-      ? fetchCatalog(env, 'enUS/noble-phantasm.json')
-      : Promise.resolve([]),
-    kind === 'team'
-      ? fetchCatalog(env, 'enUS/wyrmspells.json')
-      : Promise.resolve([]),
-    kind === 'team'
-      ? fetchCatalog(env, 'enUS/factions.json')
-      : Promise.resolve([]),
-  ]);
+  const [characters, noblePhantasms, wyrmspells, factions, wyrms] =
+    await Promise.all([
+      fetchCatalog(env, 'enUS/characters.json'),
+      kind === 'tier_list'
+        ? fetchCatalog(env, 'enUS/noble-phantasm.json')
+        : Promise.resolve([]),
+      kind === 'team'
+        ? fetchCatalog(env, 'enUS/wyrmspells.json')
+        : Promise.resolve([]),
+      kind === 'team'
+        ? fetchCatalog(env, 'enUS/factions.json')
+        : Promise.resolve([]),
+      kind === 'team' && (payload as TeamPayload).wyrm
+        ? fetchCatalog(env, 'enUS/wyrms.json')
+        : Promise.resolve([]),
+    ]);
   const characterKeys = new Set(
     characters.map((entry) => `${entry.slug}:${entry.quality ?? ''}`),
   );
@@ -216,6 +221,8 @@ export async function validateCatalogReferences(
       if (value && !spellSlugs.has(value))
         throw new Error(`Unknown wyrmspell reference: ${value}`);
     });
+    if (team.wyrm && !wyrms.some((entry) => entry.slug === team.wyrm))
+      throw new Error(`Unknown wyrm reference: ${team.wyrm}`);
     return;
   }
   const tierList = payload as TierListPayload;

@@ -1,6 +1,17 @@
 import type { RefObject } from 'react';
 import type { Team } from '@/features/teams/types';
 import { downloadElementAsImage } from '@/utils/export-image';
+import { simulatorPath, teamSetup } from '@/features/simulator/setup-url';
+
+/** The battle simulator, opened with this team. */
+export function simulatorPathForTeam(team: Team): string {
+  return simulatorPath(teamSetup(team));
+}
+
+/** Whether the team names a wyrm or any wyrmspell. */
+export function hasTeamWyrmSetup(team: Team): boolean {
+  return Boolean(team.wyrm) || hasTeamWyrmspells(team);
+}
 
 export function hasTeamWyrmspells(team: Team): boolean {
   const spells = team.wyrmspells;

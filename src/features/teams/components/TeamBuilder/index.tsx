@@ -15,6 +15,7 @@ import { hasSavedTeam, saveTeam } from '@/features/teams/saved-teams';
 import type { Team } from '@/features/teams/types';
 import PublishModal from '@/features/community/PublishModal';
 import type { Wyrmspell } from '@/features/wiki/wyrmspells/types';
+import { useWyrms } from '@/features/wiki/hooks/use-wiki-data';
 import { useDarkMode, useIsMobile, useMobileTooltip } from '@/hooks';
 import { useSavedBuilderItem } from '@/hooks/use-saved-builder-item';
 import type { PoolLayout } from '@/hooks';
@@ -68,6 +69,7 @@ export default function TeamBuilder({
   onPoolLayoutChange: setLayout,
   canUseSidePoolLayout: canUseSideLayout,
 }: TeamBuilderProps) {
+  const { data: wyrms } = useWyrms();
   const [pasteModalOpened, { open: openPasteModal, close: closePasteModal }] =
     useDisclosure(false);
   const [
@@ -105,6 +107,7 @@ export default function TeamBuilder({
     handleRemoveFromTeam,
     handleSlotNoteChange,
     handleWyrmspellChange,
+    handleWyrmChange,
     hasAnyBuilderData,
     json,
     meta,
@@ -115,6 +118,7 @@ export default function TeamBuilder({
     teamData,
     teamSize,
     teamWyrmspells,
+    teamWyrm,
   } = useTeamBuilderState({
     characters,
     charMap,
@@ -197,6 +201,9 @@ export default function TeamBuilder({
           />
 
           <WyrmspellSelector
+            wyrms={wyrms}
+            teamWyrm={teamWyrm}
+            onWyrmChange={handleWyrmChange}
             wyrmspells={wyrmspells}
             teamWyrmspells={teamWyrmspells}
             onChange={handleWyrmspellChange}
@@ -319,7 +326,7 @@ export default function TeamBuilder({
           opened={clearConfirmOpened}
           onCancel={closeClearConfirm}
           title="Clear team builder?"
-          message="This will remove all team slots, bench entries, notes, overdrive order, selected wyrmspells, and metadata fields (name, content type, faction, and description) in the builder."
+          message="This will remove all team slots, bench entries, notes, overdrive order, selected wyrm and wyrmspells, and metadata fields (name, content type, faction, and description) in the builder."
           confirmLabel="Clear All"
           confirmColor="red"
           onConfirm={() => {
