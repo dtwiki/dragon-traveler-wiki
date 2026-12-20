@@ -2,6 +2,7 @@ import type {
   BattleSkillRow,
   BattleTables,
   HeroRow,
+  HeroSkillRow,
   MythRow,
 } from './tables.ts';
 
@@ -73,6 +74,29 @@ export function battleSkillLoadout(
   };
 }
 
+/** A hero's skills at a star: the highest `HeroesSkill` row at or below it. */
+export function heroStarSkills(
+  tables: BattleTables,
+  hero: HeroRow,
+  star: number,
+): HeroSkillRow | undefined {
+  return [...tables.heroSkills.values()]
+    .filter((row) => row.BaseHero === hero.HeroSkill && row.Star <= star)
+    .sort((a, b) => a.Star - b.Star)
+    .at(-1);
+}
+
+/** A battle skill row by id, or an error naming whose skill it is. */
+export function battleSkillRow(
+  tables: BattleTables,
+  id: number,
+  owner: string,
+): BattleSkillRow {
+  const row = tables.battleSkills.get(id);
+  if (!row) throw new Error(`${owner} skill ${id} is not in battle-skill.json`);
+  return row;
+}
+
 /**
  * A character's battle skills at a star: its general attacks, then the skills
  * of the highest `HeroesSkill` row at or below that star.
@@ -85,10 +109,7 @@ export function resolveCharacter(
 ): CharacterLoadout {
   const hero = [...tables.heroes.values()].find((row) => row.slug === slug);
   if (!hero) throw new Error(`No battle data for character ${slug}`);
-  const starRows = [...tables.heroSkills.values()]
-    .filter((row) => row.BaseHero === hero.HeroSkill && row.Star <= star)
-    .sort((a, b) => a.Star - b.Star);
-  const starRow = starRows.at(-1);
+  const starRow = heroStarSkills(tables, hero, star);
   if (!starRow) throw new Error(`${slug} has no skills at ${star} stars`);
   const ids = [
     ...hero.GeneralAttack,
@@ -96,12 +117,9 @@ export function resolveCharacter(
     starRow.TalentSkill,
     starRow.UltraSkill,
   ].filter((id) => id > 0);
-  const skills = ids.map((id) => {
-    const row = tables.battleSkills.get(id);
-    if (!row)
-      throw new Error(`${slug} skill ${id} is not in battle-skill.json`);
-    return skillLoadout(row, levels);
-  });
+  const skills = ids.map((id) =>
+    skillLoadout(battleSkillRow(tables, id, slug), levels),
+  );
   return { slug, hero, star, skills };
 }
 
@@ -148,20 +166,25 @@ export function resolveWyrm(
 ): WyrmLoadout {
   const myth = [...tables.myths.values()].find((row) => row.slug === slug);
   if (!myth) throw new Error(`No battle data for wyrm ${slug}`);
+  return resolveMyth(tables, myth, slug, star, spells);
+}
+
+/** A wyrm's battle skills from its `Myths` row, as `resolveWyrm` has them. */
+export function resolveMyth(
+  tables: BattleTables,
+  myth: MythRow,
+  slug: string,
+  star: number,
+  spells: readonly WyrmspellPick[] = [],
+): WyrmLoadout {
   const starRow = [...tables.mythSkills.values()]
     .filter((row) => row.BaseMyth === myth.MythSkill && row.Star <= star)
     .sort((a, b) => a.Star - b.Star)
     .at(-1);
   if (!starRow) throw new Error(`${slug} has no skills at ${star} stars`);
-  const skillOf = (id: number, owner: string): BattleSkillRow => {
-    const row = tables.battleSkills.get(id);
-    if (!row)
-      throw new Error(`${owner} skill ${id} is not in battle-skill.json`);
-    return row;
-  };
   const skills = [...myth.GeneralAttack, ...starRow.Skill, starRow.TalentSkill]
     .filter((id) => id > 0)
-    .map((id) => battleSkillLoadout(skillOf(id, slug), star));
+    .map((id) => battleSkillLoadout(battleSkillRow(tables, id, slug), star));
   for (const pick of spells) {
     const spell = [...tables.wyrmspells.values()].find(
       (row) => row.slug === pick.slug,
@@ -173,7 +196,9 @@ export function resolveWyrm(
     const level = tables.wyrmspellStars.get(pick.star)?.SkillLevel;
     if (level == null)
       throw new Error(`Wyrmspell star ${pick.star} is not in the data`);
-    skills.push(battleSkillLoadout(skillOf(id, pick.slug), level));
+    skills.push(
+      battleSkillLoadout(battleSkillRow(tables, id, pick.slug), level),
+    );
   }
   return { slug, hero: myth, star, skills };
 }

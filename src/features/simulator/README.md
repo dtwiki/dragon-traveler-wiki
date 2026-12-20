@@ -3,24 +3,26 @@
 An engine that runs the game's own skill data. Rules come from the battle
 tables and from watching fights. Where the data doesn't say how something works,
 the engine follows an assumption listed below. Anything it can't run yet is
-counted in the result rather than guessed. This first version runs a team of
-up to six characters and a wyrm, with the units they summon, against a training
-dummy that never acts.
+counted in the result rather than guessed. It runs a team of up to six
+characters and a wyrm, with the units they summon, against a training dummy
+that never acts, or against an enemy team that fights back: a story stage, a
+Trial floor, a Heart Trial or a boss, by its game battle.
 
 ## Modules
 
-| File                    | Role                                                                                                                                                                                                                                     |
-| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `tables.ts`             | Types for the battle tables in `data/global/battle/` (exported by the data repository's `dtdata mine battle-data`), loading them and indexing them by id.                                                                                |
-| `formula.ts`            | The tables' expression language: parse once, evaluate many times.                                                                                                                                                                        |
-| `loadout.ts`            | A character's battle skills at a star, with a level for each skill type; a wyrm's at its star, with its wyrmspells.                                                                                                                      |
-| `engine.ts`             | `simulate()`: a timeline of events in milliseconds.                                                                                                                                                                                      |
-| `stat-preset.ts`        | Characters' stats from the stat files in `data/global/` (`class-stats`, `class-peak-levels`, `character-stats`, `star-levels`), and the star names the page offers.                                                                      |
-| `gear-relic-bonuses.ts` | Gear, set, Gear Resonance and relic bonuses (from `gear`, `gear-sets`, `gear-resonance`, `relic` and `oracle-scrolls`) and how they raise a character's stats.                                                                           |
-| `bonus-systems.ts`      | The other bonus systems: Luminary Codex, skins, Noble Phantasms, subclasses, talent trees, Dragon Crown, Wyrm Star Power, Stellar Power, Golden Alliances, howlkins, Wyrmspells and affection.                                           |
-| `simulator-model.ts`    | What the page feeds the engine (team, stats, dummy) and how it shows results.                                                                                                                                                            |
-| `setup-url.ts`          | The whole setup as a link (`?s=`, base64url JSON): team, cells, stars, sets, wyrm, wyrmspells and every setting that differs from the defaults. The page keeps it in the URL as it changes; "Simulate this team" and "Copy link" use it. |
-| `use-battle-tables.ts`  | Loads the battle tables and the stat files for the page.                                                                                                                                                                                 |
+| File                    | Role                                                                                                                                                                                                                                                                   |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `tables.ts`             | Types for the battle tables in `data/global/battle/` (exported by the data repository's `dtdata mine battle-data`), loading them and indexing them by id.                                                                                                              |
+| `formula.ts`            | The tables' expression language: parse once, evaluate many times.                                                                                                                                                                                                      |
+| `loadout.ts`            | A character's battle skills at a star, with a level for each skill type; a wyrm's at its star, with its wyrmspells.                                                                                                                                                    |
+| `engine.ts`             | `simulate()`: a timeline of events in milliseconds.                                                                                                                                                                                                                    |
+| `stat-preset.ts`        | Characters' stats from the stat files in `data/global/` (`class-stats`, `class-peak-levels`, `character-stats`, `star-levels`), and the star names the page offers.                                                                                                    |
+| `gear-relic-bonuses.ts` | Gear, set, Gear Resonance and relic bonuses (from `gear`, `gear-sets`, `gear-resonance`, `relic` and `oracle-scrolls`) and how they raise a character's stats.                                                                                                         |
+| `bonus-systems.ts`      | The other bonus systems: Luminary Codex, skins, Noble Phantasms, subclasses, talent trees, Dragon Crown, Wyrm Star Power, Stellar Power, Golden Alliances, howlkins, Wyrmspells and affection.                                                                         |
+| `enemies.ts`            | An enemy team from a game battle (`battle_id`): its monsters' stats and skills from the enemy tables (`copy`, `copy-enemy`, `monsters`, `hero-level`, `post-level`, `heroes-star`, `equipments`, `monster-skill`, `monster-myths`), loaded apart since they are large. |
+| `simulator-model.ts`    | What the page feeds the engine (team, stats, dummy) and how it shows results.                                                                                                                                                                                          |
+| `setup-url.ts`          | The whole setup as a link (`?s=`, base64url JSON): team, cells, stars, sets, wyrm, wyrmspells and every setting that differs from the defaults. The page keeps it in the URL as it changes; "Simulate this team" and "Copy link" use it.                               |
+| `use-battle-tables.ts`  | Loads the battle tables and the stat files for the page.                                                                                                                                                                                                               |
 
 ## The data, as the engine reads it
 
@@ -188,12 +190,12 @@ dummy that never acts.
   most `exe_single_num_max` times.
 - **Targets** (`universal-select-target.json`) by `source`: 1 the projectile's
   hit target, 2 the projectile itself, 3 self, 4 the unit's current target
-  ("deals magic damage to the current target"; the dummy for the team), 5 the
-  cast target, 8 allies,
+  ("deals magic damage to the current target"; against the dummy, the dummy
+  for the team), 5 the cast target, 8 allies,
   10 enemies, 11 everyone ("[Global Effect] increases all characters' Damage
   Bonus"), 18 the opposing team as a whole, where its Overdrive Points are and
   its centre ("generates a [Frost Vortex] at the center of the enemy team"; the
-  dummy for the team), 20 projectiles on the field, oldest first, which a filter's
+  unit's current target), 20 projectiles on the field, oldest first, which a filter's
   `T.Prj_T_<tag>` picks by `prj_tags` ("all [Fissures] explode"). Actions on a
   projectile act where it is: launching another from it, ending it or
   summoning there. A selection's `filter` (`universal-filter.json`) then keeps the
@@ -208,8 +210,36 @@ dummy that never acts.
 min>,<weight at max>`, NAN the lowest and highest among the candidates: "the
   ally with the lowest HP" is `3:NAN,NAN,100,1`), `B` (`weight_buff`, the same
   over a buff's stacks), `T` (`weight_type`, `<unit kind>:<weight>;...`), `D`
-  and `L`. A buff's timed actions (factor type 1) act on its factor's
+  (`weight_distance`: `l:<min>,<max>,<weight at min>,<weight at max>` over the
+  straight-line distance, or `x:...;y:...` across and along the field, added)
+  and `L` (`weight_locate`, `<class>:<weight>;...` by the candidate's class,
+  `Post`). A buff's timed actions (factor type 1) act on its factor's
   `select_target`, 0 the holder (3, self, is the buff's caster).
+- **Whom units attack.** In a battle each unit attacks the enemy its hero's
+  `default_target_select` picks (selection 24 for summons and wyrms), and
+  keeps it while it stands. Most heroes use 24, `P-D*L`: distance weighs 0 to
+  1000 over 20 units of the field and HP 10 to 0, so the nearest enemy is
+  taken, and of equally near ones the lowest on HP; `L` makes some classes
+  count as farther (class 3 at 1.5). A [Taunt] (buff factor type 11) makes its
+  holder attack whom its selection picks while it lasts, and actions 17 and 33
+  turn a unit on whom theirs picks.
+- **Enemies** come from the battle a lineup or boss names (`battle_id`, a
+  `copy.json` row). Its wave (`copy-enemy.json`; every published battle has
+  one) holds monsters at positions 1-9, read as grid cells 0-8 (1-3 hold only
+  melee units, so they are the front row), and a wyrm in `role_id_10`
+  (`monster-myths.json`). A monster is a `heroes.json` hero (`HeroId`) at a
+  level: its Class Level (`HeroPostLevelId`, a `post-level.json` row) or else
+  `HeroSelfLevelId` (`hero-level.json`), whose `PostAttr` holds each class's
+  base attributes. Its star (`StarId`) gives `StarMag`.
+  Its skills are its hero's at that star; each list of its `MonsterSkill` row
+  (`monster-skill.json`) that isn't empty replaces the hero's, at the levels it
+  gives, and `AddSkill` adds more. A boss's `SkillStrategy` names its rotation
+  (`a-skill-strategy.json`): `ASkillList[i]` (of battle skill
+  `BattleSkillList[i]`) is cast `SkillISelectStrategyTime[i]` ms into each
+  `SkillStrategyPeriod`, and the rotation's clock stops while an entry whose
+  `StrategyTimePauseFlag` is 1 is cast. A boss follows its rotation and casts
+  nothing else. Damage-check bosses have HP attribute 321 of about 9 billion and
+  passives that raise their Attack and defences as the HP they've lost grows.
 - **Passive triggers** (`p-skill.json` `trigger_event`) aren't named in the
   data. Their meanings come from the skill text of the passives that use them
   and from the event values their conditions read:
@@ -227,6 +257,8 @@ min>,<weight at max>`, NAN the lowest and highest among the candidates: "the
   | 16, 17   | a skill's cast starts (16, "Whenever casting a skill") or ends (17, "After unleashing an Overdrive")                                                                                                        | `D2` the active skill, `D3` its `skill_type` (1 and 4 general attacks, 2 skills, 3 Overdrive)                                                                                                                                                                                                                                                                                                                                          |
   | 20, 21   | a step of an active skill begins (20, "Before dealing damage with a skill") or ends (21, "cooldown resets if the target is defeated", read from a mark the step leaves)                                     | `D2` the active skill, `D3` its `skill_type`, `D4` the step                                                                                                                                                                                                                                                                                                                                                                            |
   | 29       | a unit takes a target ("When continuously attacking the same target"); against one dummy, once as it enters the fight                                                                                       | `P1` the unit, `P2` its target                                                                                                                                                                                                                                                                                                                                                                                                         |
+  | 28       | in a battle, a unit switches targets ("Resets when changing targets"), before 29 fires for the new one                                                                                                      | `P1` the unit, `P2` its new target                                                                                                                                                                                                                                                                                                                                                                                                     |
+  | 27       | in a battle, a unit's HP is brought to 0 ("When receiving fatal damage", "Upon death"); it falls unless the passives that run bring its HP back                                                             | as for 11                                                                                                                                                                                                                                                                                                                                                                                                                              |
   | 35       | stacks of a buff are spent by action 30 ("When an allied Luminary consumes [Awakening]", "detonated by Overdrive")                                                                                          | `D1` the buff, `D2` its tag (104 Awakening), `D3` how many, `P1` its holder                                                                                                                                                                                                                                                                                                                                                            |
   | 36       | a summon enters the field with its starting buffs ("allied elite summons gain [Hellfire] for 6s upon entering the field")                                                                                   | `P1` the summon, `P2` its summoner                                                                                                                                                                                                                                                                                                                                                                                                     |
   | 37       | a unit is forcibly moved (action 16's `UniversalMove`, or action 4's state's `move_action_id`): "When enemy units ... are forcibly displaced (Drag, Knockback, Launch)"                                     | `D1` the move's `move_type` (7, 9, 10 drag, knockback, launch), `P1` the unit, `P2` who moved it                                                                                                                                                                                                                                                                                                                                       |
@@ -292,7 +324,8 @@ confirmed or corrected with recordings of real fights.
   starts when `team_cd` frees several at once, and can move a team's total by a
   few percent; the game's own order isn't known.
 - Team energy for Overdrives (`cost_type` 12) is an option. Without it,
-  Overdrives cast whenever their cooldown allows.
+  Overdrives cast whenever their cooldown allows. In a battle each side has its
+  own energy, on the same settings, and its own `team_cd` lock.
 - Crit is an expected-value multiplier from the options. The data has crit
   properties but no formula turning them into a chance.
 - Projectiles hit as they are created; travel time isn't modelled. Where they
@@ -301,21 +334,22 @@ confirmed or corrected with recordings of real fights.
 - A cap on how many of a projectile can exist ("Up to 8 [Fissures]") isn't in
   the data and isn't applied.
 - Passives run on the triggers above; others are listed as not simulated.
-  Trigger 27, taking fatal damage ("When receiving fatal damage", "Upon
-  death"), never happens here and is listed as not simulated by design, as is
-  trigger 28, switching targets ("Resets when changing targets"): the team
-  only has the one dummy to attack. Only the dummy and units hurting
-  themselves take damage, every hit lands, and the dummy stays at full HP, so
-  passives on being hurt or dodging, or on HP thresholds, rarely fire. Start passives fire for their holder
+  Against the dummy, trigger 27, taking fatal damage ("When receiving fatal
+  damage", "Upon death"), never happens and is listed as not simulated by
+  design, as is trigger 28, switching targets ("Resets when changing
+  targets"): the team only has the one dummy to attack. There only the dummy
+  and units hurting themselves take damage, every hit lands, and the dummy
+  stays at full HP, so passives on being hurt or dodging, or on HP
+  thresholds, rarely fire. Start passives fire for their holder
   (their `P1`) whatever their relation limits, which name whom their effects reach. Every
   unit but a summon counts as a Luminary.
-- Only summons are defeated: the dummy and the team never fall, so effects
-  that defeat them are listed as not simulated by design. A Luminary brought to
-  0 HP (such as by "Dies after attacking") is listed the same way and fights on
-  at 0 HP. A summon is defeated when a
-  type 35 action hits it, it reaches 0 HP, its time runs out or a newer one
-  replaces it; each
-  fires triggers 3 then 34, with no defeating unit (`P2`).
+- Against the dummy only summons are defeated: the dummy and the team never
+  fall, so effects that defeat them are listed as not simulated by design. A
+  Luminary brought to 0 HP (such as by "Dies after attacking") is listed the
+  same way and fights on at 0 HP. In a battle any unit falls at 0 HP, after
+  trigger 27, or when a type 35 action hits it. A summon also leaves when its
+  time runs out or a newer one replaces it; each fires triggers 3 then 34, with
+  no defeating unit (`P2`). A fallen Luminary's summons stay.
 - Summons don't take their summoner's buffs: `buff.json` has an
   `inherit_type`, but no skill text shows which value carries a buff over.
   `Minion.prop_inherit_type` isn't used either, since texts of both values say
@@ -399,11 +433,43 @@ confirmed or corrected with recordings of real fights.
   multiplier.
 - The dummy stands within every range check and is always at full HP, so HP-based
   damage stays the same for the whole fight.
+- In a battle:
+  - A side's grid faces the other's, front rows 4 units apart, rows and columns
+    2 apart, columns lined up. The game places formations in code; this keeps
+    the order of distances, so units take the facing front row first. Units
+    don't move, every unit stands within every range check, and summons stand
+    where their summoner does.
+  - A wyrm isn't on the field, so no unit takes it as its target; effects that
+    pick wyrms by their filter still reach it.
+  - A battle ends as the last Luminary of a side falls (summons and wyrms
+    don't count), and otherwise runs to time. Damage counts in full, past the
+    HP a target has left.
+  - Control states (stun, launch, knockdown: actions 4 and 15), redirected
+    damage and sealed skills aren't run: units keep acting through them, which
+    the result lists as not simulated.
+  - Enemy stats are estimates. A monster's main stat is its level's base
+    attribute times its aptitude and `StarMag`, raised by its percent
+    attributes (`x02`, `x10`) and then its flat ones (`x03` from gear, `x11`,
+    `x12`), as for characters; penetration has its base and aptitude only.
+    For monsters with no gear or corrections this matches their power
+    (`FightScore`) to about 0.3%; most monsters also carry Artifact Power
+    (921-924), which raises their power by a rule not in the data. Their other
+    attributes, such as the in-battle percent and flat ones (`x20`, `x21`),
+    are properties as they are. A correction below -100% leaves the stat at 0.
+  - A monster's own skills are at the highest level its level row gives any
+    skill slot (`SkillLevel`), since which slot is which skill isn't in the
+    data; `MonsterSkill` lists give their own levels. `PostSkill` isn't used.
+  - An enemy wyrm's stats are the average of its team's main stats, raised by
+    its corrections (`-30%` to `-58%` on Attack, HP and defences), as the
+    player's wyrm defaults to the team's average. It has its own skills at its
+    `MythStar` and no wyrmspells.
 
 ## Results
 
-`simulate()` returns total and per-character damage, damage and casts by skill,
-and every hit. It also returns:
+`simulate()` returns the team's total and per-character damage, damage and
+casts by skill, and every hit. Against an enemy team it also returns `battle`:
+the outcome (win, loss or timeout), each Luminary's HP as the fight ended
+(`endedAtMs`), and the enemies' damage. It also returns:
 
 - `unsupported`: what the engine met but can't run yet (action types, passive
   triggers, buff factor types, target sources), with how often. A character

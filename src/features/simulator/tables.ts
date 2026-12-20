@@ -15,6 +15,14 @@ export interface HeroRow {
   JobDepartment: number[];
   /** 1 melee, 2 ranged: Prop 39, as "if the target is melee" reads it. */
   JobRangeType: number;
+  /** Its class (1-6), which a target selection's `weight_locate` weighs. */
+  Post?: number;
+  /** The `UniversalSelectTarget` rows it picks whom to attack with. */
+  default_target_select?: number[];
+  /** Aptitude: `[attribute, factor]` for 104, 304, 404, 504 and 454. */
+  AttrTalent?: [number, number][];
+  /** Attributes it always has, `[attribute, value]`. */
+  ExtraAtt?: [number, number][];
 }
 
 /** A wyrm (m.db `Myths`): its basic attack, attack speed and factions. */
@@ -208,6 +216,14 @@ export interface SelectTargetRow {
   weight_type?: string;
   /** `B`: `<buff>:<min stacks>,<max stacks>,<weight at min>,<weight at max>`. */
   weight_buff?: string;
+  /**
+   * `D`: how far a candidate is, as `l:<min>,<max>,<weight at min>,<weight at
+   * max>` (straight-line distance), or `x:...;y:...` (across and along the
+   * field, added).
+   */
+  weight_distance?: string;
+  /** `L`: `<class>:<weight>;...`, a factor on the candidate's distance. */
+  weight_locate?: string;
 }
 
 /** A forced move: a dash, a knockback, a drag. */
@@ -357,6 +373,21 @@ export interface PropRow {
   Type: number;
 }
 
+/**
+ * A boss's skill rotation (a.db `ASkillStrategy`): `ASkillList[i]` is cast
+ * `SkillISelectStrategyTime[i]` ms into each `SkillStrategyPeriod`, and its
+ * `BattleSkillList[i]` is the battle skill it belongs to.
+ */
+export interface SkillStrategyRow {
+  id: number;
+  ASkillList: number[];
+  BattleSkillList: number[];
+  SkillISelectStrategyTime: number[];
+  SkillStrategyPeriod: number;
+  /** 1: the rotation's clock stops while that skill is cast. */
+  StrategyTimePauseFlag: number[];
+}
+
 /** File name (under `data/global/battle/`) of each table the engine reads. */
 export const BATTLE_TABLE_FILES = {
   heroes: 'heroes.json',
@@ -391,6 +422,7 @@ export const BATTLE_TABLE_FILES = {
   wyrmspells: 'myth-magic.json',
   wyrmspellStars: 'myth-magic-star.json',
   wyrmspellSlots: 'myth-skill-slot.json',
+  skillStrategies: 'a-skill-strategy.json',
 } as const;
 
 export type BattleTableName = keyof typeof BATTLE_TABLE_FILES;
@@ -428,6 +460,7 @@ interface RowTypes {
   wyrmspells: WyrmspellRow;
   wyrmspellStars: WyrmspellStarRow;
   wyrmspellSlots: WyrmspellSlotRow;
+  skillStrategies: SkillStrategyRow;
 }
 
 export type BattleTables = {
@@ -442,21 +475,45 @@ export function battleTablePath(name: BattleTableName): string {
   return `data/global/battle/${BATTLE_TABLE_FILES[name]}`;
 }
 
+/** Rows by id; a repeated id means the export of `file` is broken. */
+export function indexById<Row extends { id: number }>(
+  file: string,
+  rows: readonly Row[],
+): ReadonlyMap<number, Row> {
+  const map = new Map<number, Row>();
+  for (const row of rows) {
+    if (map.has(row.id)) throw new Error(`${file} repeats id ${row.id}`);
+    map.set(row.id, row);
+  }
+  return map;
+}
+
+/**
+ * A battle table's rows, checked for ids only: the columns come from the data
+ * export, whose own tests check them.
+ */
+export async function fetchRows(
+  fetchJson: (path: string) => Promise<unknown>,
+  file: string,
+): Promise<{ id: number }[]> {
+  const path = `data/global/battle/${file}`;
+  const rows = await fetchJson(path);
+  const isRow = (row: unknown) =>
+    typeof row === 'object' &&
+    row !== null &&
+    typeof (row as { id?: unknown }).id === 'number';
+  if (!Array.isArray(rows) || !rows.every(isRow)) {
+    throw new Error(`${path} is not an array of rows`);
+  }
+  return rows as { id: number }[];
+}
+
 /** Index each table's rows by id; a repeated id means the export is broken. */
 export function indexBattleTables(raw: RawBattleTables): BattleTables {
   const index = <Row extends { id: number }>(
     name: BattleTableName,
     rows: readonly Row[],
-  ): ReadonlyMap<number, Row> => {
-    const map = new Map<number, Row>();
-    for (const row of rows) {
-      if (map.has(row.id)) {
-        throw new Error(`${BATTLE_TABLE_FILES[name]} repeats id ${row.id}`);
-      }
-      map.set(row.id, row);
-    }
-    return map;
-  };
+  ): ReadonlyMap<number, Row> => indexById(BATTLE_TABLE_FILES[name], rows);
   return {
     heroes: index('heroes', raw.heroes),
     heroSkills: index('heroSkills', raw.heroSkills),
@@ -490,6 +547,7 @@ export function indexBattleTables(raw: RawBattleTables): BattleTables {
     wyrmspells: index('wyrmspells', raw.wyrmspells),
     wyrmspellStars: index('wyrmspellStars', raw.wyrmspellStars),
     wyrmspellSlots: index('wyrmspellSlots', raw.wyrmspellSlots),
+    skillStrategies: index('skillStrategies', raw.skillStrategies),
   };
 }
 
@@ -499,20 +557,11 @@ export async function loadBattleTables(
 ): Promise<BattleTables> {
   const names = Object.keys(BATTLE_TABLE_FILES) as BattleTableName[];
   const loaded = await Promise.all(
-    names.map(async (name) => {
-      const rows = await fetchJson(battleTablePath(name));
-      const isRow = (row: unknown) =>
-        typeof row === 'object' &&
-        row !== null &&
-        typeof (row as { id?: unknown }).id === 'number';
-      if (!Array.isArray(rows) || !rows.every(isRow)) {
-        throw new Error(`${battleTablePath(name)} is not an array of rows`);
-      }
-      return [name, rows] as const;
-    }),
+    names.map(
+      async (name) =>
+        [name, await fetchRows(fetchJson, BATTLE_TABLE_FILES[name])] as const,
+    ),
   );
-  // Rows are checked for ids only: the columns come from the data export, whose
-  // own tests check them.
   return indexBattleTables(
     Object.fromEntries(loaded) as unknown as RawBattleTables,
   );
