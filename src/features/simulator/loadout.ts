@@ -1,4 +1,9 @@
-import type { BattleSkillRow, BattleTables, HeroRow } from './tables.ts';
+import type {
+  BattleSkillRow,
+  BattleTables,
+  HeroRow,
+  MythRow,
+} from './tables.ts';
 
 /** `BattleSkill.Skill_Type` values of a character's skills. */
 export const SKILL_TYPES = {
@@ -98,4 +103,77 @@ export function resolveCharacter(
     return skillLoadout(row, levels);
   });
   return { slug, hero, star, skills };
+}
+
+/** `BattleSkill.Skill_Type` of a wyrm's own skills. */
+export const WYRM_SKILL_TYPE = 6;
+
+export interface WyrmLoadout {
+  slug: string;
+  hero: MythRow;
+  star: number;
+  skills: SkillLoadout[];
+}
+
+/** A wyrmspell in a slot: its quality id and its star (1-36). */
+export interface WyrmspellPick {
+  slug: string;
+  quality: number;
+  star: number;
+}
+
+/** A wyrm's highest star: the last of its `MythsSkill` rows (6, 12 or 18). */
+export function maxWyrmStar(tables: BattleTables, slug: string): number {
+  const myth = [...tables.myths.values()].find((row) => row.slug === slug);
+  let star = 1;
+  for (const row of tables.mythSkills.values()) {
+    if (myth && row.BaseMyth === myth.MythSkill)
+      star = Math.max(star, row.Star);
+  }
+  return star;
+}
+
+/**
+ * A wyrm's battle skills at a star, with its wyrmspells. Its skills are at the
+ * level of its star: their formulas count stars across all three phases, as a
+ * Final Phase wyrm's `(Lv-13)` starts from its first star, the 13th.
+ * A wyrmspell's skill is the one for its quality, at the `SkillLevel` its star
+ * gives.
+ */
+export function resolveWyrm(
+  tables: BattleTables,
+  slug: string,
+  star: number,
+  spells: readonly WyrmspellPick[] = [],
+): WyrmLoadout {
+  const myth = [...tables.myths.values()].find((row) => row.slug === slug);
+  if (!myth) throw new Error(`No battle data for wyrm ${slug}`);
+  const starRow = [...tables.mythSkills.values()]
+    .filter((row) => row.BaseMyth === myth.MythSkill && row.Star <= star)
+    .sort((a, b) => a.Star - b.Star)
+    .at(-1);
+  if (!starRow) throw new Error(`${slug} has no skills at ${star} stars`);
+  const skillOf = (id: number, owner: string): BattleSkillRow => {
+    const row = tables.battleSkills.get(id);
+    if (!row)
+      throw new Error(`${owner} skill ${id} is not in battle-skill.json`);
+    return row;
+  };
+  const skills = [...myth.GeneralAttack, ...starRow.Skill, starRow.TalentSkill]
+    .filter((id) => id > 0)
+    .map((id) => battleSkillLoadout(skillOf(id, slug), star));
+  for (const pick of spells) {
+    const spell = [...tables.wyrmspells.values()].find(
+      (row) => row.slug === pick.slug,
+    );
+    if (!spell) throw new Error(`No battle data for wyrmspell ${pick.slug}`);
+    const id = spell.Skill[pick.quality - 1] ?? 0;
+    if (id <= 0)
+      throw new Error(`${pick.slug} has no skill at quality ${pick.quality}`);
+    const level = tables.wyrmspellStars.get(pick.star)?.SkillLevel;
+    if (level == null)
+      throw new Error(`Wyrmspell star ${pick.star} is not in the data`);
+    skills.push(battleSkillLoadout(skillOf(id, pick.slug), level));
+  }
+  return { slug, hero: myth, star, skills };
 }

@@ -39,6 +39,8 @@ test('operators follow precedence and associativity', () => {
   assert.equal(evaluateFormula('7%4', context), 3);
   assert.equal(evaluateFormula('1+2>=3&&4!=5', context), 1);
   assert.equal(evaluateFormula('0||0', context), 0);
+  assert.equal(evaluateFormula('1&1&&1', context), 1);
+  assert.equal(evaluateFormula('1&0&&1', context), 0);
   assert.equal(evaluateFormula('3<=-1', context), 0);
 });
 

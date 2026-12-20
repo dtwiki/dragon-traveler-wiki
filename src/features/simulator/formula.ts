@@ -48,6 +48,8 @@ type Token =
 
 const OPERATORS = [
   '&&',
+  // Longer operators first, so `&&` is never read as two `&`.
+  '&',
   '||',
   '==',
   '!=',
@@ -127,6 +129,9 @@ export function parseRef(name: string): FormulaRef {
 const BINARY: Record<string, [number, (a: number, b: number) => number]> = {
   '||': [1, (a, b) => (a !== 0 || b !== 0 ? 1 : 0)],
   '&&': [2, (a, b) => (a !== 0 && b !== 0 ? 1 : 0)],
+  // On conditions, which are 0 or 1, as C#'s `&` on bools: [Arcane Roar]'s
+  // passive is gated on `111&136&&3`.
+  '&': [2, (a, b) => (a !== 0 && b !== 0 ? 1 : 0)],
   '==': [3, (a, b) => (a === b ? 1 : 0)],
   '!=': [3, (a, b) => (a !== b ? 1 : 0)],
   '>=': [4, (a, b) => (a >= b ? 1 : 0)],

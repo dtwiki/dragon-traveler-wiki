@@ -3,8 +3,9 @@
 An engine that runs the game's own skill data. Rules come from the battle
 tables and from watching fights. Where the data doesn't say how something works,
 the engine follows an assumption listed below. Anything it can't run yet is
-counted in the result rather than guessed. This first version runs a team,
-with the units it summons, against a training dummy that never acts.
+counted in the result rather than guessed. This first version runs a team of
+up to six characters and a wyrm, with the units they summon, against a training
+dummy that never acts.
 
 ## Modules
 
@@ -12,7 +13,7 @@ with the units it summons, against a training dummy that never acts.
 | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `tables.ts`             | Types for the battle tables in `data/global/battle/` (exported by the data repository's `dtdata mine battle-data`), loading them and indexing them by id.                                      |
 | `formula.ts`            | The tables' expression language: parse once, evaluate many times.                                                                                                                              |
-| `loadout.ts`            | A character's battle skills at a star, with a level for each skill type.                                                                                                                       |
+| `loadout.ts`            | A character's battle skills at a star, with a level for each skill type; a wyrm's at its star, with its wyrmspells.                                                                            |
 | `engine.ts`             | `simulate()`: a timeline of events in milliseconds.                                                                                                                                            |
 | `stat-preset.ts`        | Characters' stats from the stat files in `data/global/` (`class-stats`, `class-peak-levels`, `character-stats`, `star-levels`), and the star names the page offers.                            |
 | `gear-relic-bonuses.ts` | Gear, set, Gear Resonance and relic bonuses (from `gear`, `gear-sets`, `gear-resonance`, `relic` and `oracle-scrolls`) and how they raise a character's stats.                                 |
@@ -89,6 +90,10 @@ with the units it summons, against a training dummy that never acts.
   how an Overdrive is aimed for a while (`action_param` `<UltraSkill>#...`);
   every aim it swaps in is at an enemy, a spot or the caster, which land on the
   dummy, so it does nothing here.
+  Type 20 gives the target a battle skill's passives for the rest of the
+  fight ([Temporal Roar] gives its allies "the next basic attack ... can
+  trigger {punishment}"); as with a buff that grants a skill, their effects
+  count for whoever gave it, under the skill that did.
   Type 19 transforms a unit (`universal-transformation.json`, as into
   [Bloodferno Form]) for `duration` ms, ending the form it is in first: each
   `skill_add` pair `<new>-<replaced>` swaps a battle skill in, at the level and
@@ -230,11 +235,30 @@ min>,<weight at max>`, NAN the lowest and highest among the candidates: "the
   `trigger_limit_relation` says whom the event must be about, seen from the
   passive's holder (1 self, 2 ally, 4 enemy), and
   `trigger_limit_entity_detail_type` what kind of unit (5 Luminary, 6 Wyrm,
-  8 summon). A unit's kind is also its `P_34`: 1 Luminary, 4 summon. A passive also has a chance (`probability`), cooldowns (`cd_time`,
+  8 summon). A unit's kind is also its `P_34`: 1 Luminary, 2 wyrm, 4 summon. A passive also has a chance (`probability`), cooldowns (`cd_time`,
   first `cd_time_begin`, in ms) and a use limit (`exe_num_max`, -1 for none).
   In a passive's factors, a target selection with `source` 1 picks event unit
   `P<select_target_point>`.
 
+- **Wyrms.** A wyrm's `myths.json` row (by wiki `slug`) lists its general
+  attack, and its `MythSkill` picks `myths-skill.json` rows, one per star, each
+  with its `Skill_Type` 6 battle skill (`TalentSkill`): passives and its
+  Overdrive. A wyrm's skills are at the level of its star counted across its
+  phases (1-18): a Growth Phase wyrm's formulas read `(Lv-7)` and a Final Phase
+  wyrm's `(Lv-13)`, from the 7th and 13th stars. It is unit kind 2 (`P_34`, the
+  `type_id` its filters read).
+- **Wyrm Energy** is the wyrm's property 8, up to property 9, which is 5 ("maximum
+  5 points"). Its Overdrive's `cost_type` 8 spends `cost` of it as it's cast;
+  "consumes all" Overdrives spend the rest through actions on property 8. Its
+  opening passive gives 2. `a-skill-factor.json` row 1 gives allied wyrms 1
+  (filter 31 picks unit kind 2); no skill names it, and it runs each time an
+  allied Luminary casts an Overdrive.
+- **Wyrmspells** (`myth-magic.json`) have a battle skill per quality, `Skill[q -
+1]` for quality id `q` (1 C, 2 N, 3 R, 4 SR, 5 SSR, 6 SSR+, 7 SSR EX, 8 UR,
+  9 UR+). Its star (`myth-magic-star.json`, 1-36) gives its skill level, 1-6;
+  a spell reaches the stars whose `Quality` is at most its own. Slot `n` of
+  `myth-skill-slot.json` takes spells whose `Type` is its `MagicType`. The
+  wyrm holds their skills, so their damage counts as its own.
 - **Skill levels.** The game's skill text lists nine levels for each skill, so
   `MAX_SKILL_LEVEL` is 9. Class Level (`post-level.json`) and stars
   (`heroes-star.json`) unlock `[slot, level]` pairs, but how those add up to a
@@ -256,6 +280,9 @@ confirmed or corrected with recordings of real fights.
 - Skills cast as soon as they are off cooldown and their conditions hold,
   highest `priority` first. `team_cd` keeps the team from starting another such
   skill for that many ms.
+- The wyrm's stats are inputs, as its stat screen shows them: its own Attack
+  and HP grow with its star, level and tier, but the tables give those steps
+  only as team bonuses, not as the wyrm's stats.
 - Team energy for Overdrives (`cost_type` 12) is an option. Without it,
   Overdrives cast whenever their cooldown allows.
 - Crit is an expected-value multiplier from the options. The data has crit
