@@ -283,6 +283,10 @@ confirmed or corrected with recordings of real fights.
 - The wyrm's stats are inputs, as its stat screen shows them: its own Attack
   and HP grow with its star, level and tier, but the tables give those steps
   only as team bonuses, not as the wyrm's stats.
+- Units act in the order they stand: the grid's front row first, left to
+  right, then the wyrm. Who goes first settles ties, such as which skill
+  starts when `team_cd` frees several at once, and can move a team's total by a
+  few percent; the game's own order isn't known.
 - Team energy for Overdrives (`cost_type` 12) is an option. Without it,
   Overdrives cast whenever their cooldown allows.
 - Crit is an expected-value multiplier from the options. The data has crit

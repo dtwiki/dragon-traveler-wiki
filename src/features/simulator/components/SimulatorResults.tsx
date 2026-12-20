@@ -1,21 +1,7 @@
-import StatCard from '@/components/ui/StatCard';
 import { StaticSurface } from '@/components/ui/Surface';
-import {
-  Alert,
-  List,
-  SimpleGrid,
-  Stack,
-  Table,
-  Text,
-  Title,
-} from '@mantine/core';
+import { Alert, List, Stack, Table, Text, Title } from '@mantine/core';
 import { Fragment } from 'react';
-import {
-  IoFlash,
-  IoInformationCircleOutline,
-  IoTime,
-  IoWarningOutline,
-} from 'react-icons/io5';
+import { IoInformationCircleOutline, IoWarningOutline } from 'react-icons/io5';
 import type { SimulationResult } from '@/features/simulator/engine';
 import {
   describeOutOfScope,
@@ -26,7 +12,6 @@ import {
 interface SimulatorResultsProps {
   result: SimulationResult;
   rows: CharacterRow[];
-  accent: string;
 }
 
 const formatNumber = (value: number) => Math.round(value).toLocaleString();
@@ -35,35 +20,12 @@ const formatPercent = (value: number) => `${(value * 100).toFixed(1)}%`;
 export default function SimulatorResults({
   result,
   rows,
-  accent,
 }: SimulatorResultsProps) {
-  const seconds = result.durationMs / 1000;
   const unsupported = describeUnsupported(result.unsupported);
   const outOfScope = describeOutOfScope(result.outOfScope);
 
   return (
     <Stack gap="lg">
-      <SimpleGrid cols={{ base: 1, sm: 3 }} spacing="md">
-        <StatCard
-          icon={<IoFlash />}
-          title="Total damage"
-          value={formatNumber(result.totalDamage)}
-          color={accent}
-        />
-        <StatCard
-          icon={<IoFlash />}
-          title="Damage per second"
-          value={formatNumber(seconds > 0 ? result.totalDamage / seconds : 0)}
-          color={accent}
-        />
-        <StatCard
-          icon={<IoTime />}
-          title="Fight length"
-          value={`${seconds.toLocaleString()} s`}
-          color={accent}
-        />
-      </SimpleGrid>
-
       <StaticSurface p={{ base: 'sm', sm: 'lg' }}>
         <Stack gap="sm">
           <Title order={2} size="h3">

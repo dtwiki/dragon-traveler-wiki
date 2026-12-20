@@ -10,6 +10,17 @@ import SimulatorBonusSettings, {
 import SimulatorCharacterSelect from '@/features/simulator/components/SimulatorCharacterSelect';
 import SimulatorSystemSettings from '@/features/simulator/components/SimulatorSystemSettings';
 import SimulatorWyrm from '@/features/simulator/components/SimulatorWyrm';
+import SimulatorBattlefield, {
+  type BattlefieldUnit,
+} from '@/features/simulator/components/SimulatorBattlefield';
+import SimulatorSummary from '@/features/simulator/components/SimulatorSummary';
+import { getWyrmIcon } from '@/assets';
+import { FILTER_TOOLBAR_STICKY_TOP } from '@/components/layout/FilterToolbar';
+import {
+  GRID_SIZE,
+  ROW_STRIP_LABELS,
+} from '@/features/teams/team-builder-constants';
+import { getValidRows } from '@/features/teams/utils/team-builder';
 import {
   DEFAULT_SYSTEM_SETTINGS,
   systemBonuses,
@@ -72,9 +83,13 @@ import { useGradientAccent } from '@/hooks';
 import { useRegionFiltered } from '@/hooks/use-region-filter';
 import { parseNumberInput } from '@/utils';
 import {
+  Accordion,
   Alert,
   Button,
   Container,
+  Divider,
+  Drawer,
+  Grid,
   Group,
   MultiSelect,
   NumberInput,
@@ -87,12 +102,15 @@ import {
   Title,
 } from '@mantine/core';
 import { useContext, useMemo, useState } from 'react';
+
+const GRID_COLUMNS = 3;
 import {
-  IoFlameOutline,
   IoFlaskOutline,
   IoPeople,
   IoPlay,
   IoSettingsOutline,
+  IoSkullOutline,
+  IoStatsChartOutline,
 } from 'react-icons/io5';
 
 interface Slot {
@@ -147,8 +165,10 @@ export default function SimulatorPage() {
   }));
 
   const [slots, setSlots] = useState<Slot[]>(() =>
-    Array.from({ length: TEAM_SIZE }, () => EMPTY_SLOT),
+    Array.from({ length: GRID_SIZE }, () => EMPTY_SLOT),
   );
+  /** The cell or the wyrm whose drawer is open. */
+  const [editing, setEditing] = useState<number | 'wyrm' | null>(null);
   const [statsMode, setStatsMode] = useState<StatsMode>('preset');
   const [stats, setStats] = useState<SharedStats>(DEFAULT_SHARED_STATS);
   const [levelChoice, setLevelChoice] = useState<LevelSettings | null>(null);
@@ -385,10 +405,119 @@ export default function SimulatorPage() {
     }
   };
 
+  /** The editor for one cell's character: who, their star and gear sets. */
+  const slotEditor = (index: number) => {
+    const slot = slots[index];
+    const row = Math.floor(index / GRID_COLUMNS);
+    const rowCharacters = characters.filter((character) =>
+      getValidRows(character.character_class).includes(row),
+    );
+    const star = slotStar(slot);
+    const choices =
+      slot.slug && tables && statTables
+        ? starChoices(statTables.stars, maxStar(tables, slot.slug))
+        : [];
+    let preview: string | null = null;
+    if (slot.slug && star != null && statsMode === 'preset') {
+      try {
+        const own = slotStats(slot, star);
+        preview = `Attack ${formatStat(own.attack)} · HP ${formatStat(own.hp)}`;
+      } catch (error) {
+        preview = error instanceof Error ? error.message : String(error);
+      }
+    }
+    const worn = chosenSets(slot.sets);
+    const piecesUsed = setPieces(worn);
+    return (
+      <Stack gap="sm">
+        <SimulatorCharacterSelect
+          label="Character"
+          characters={rowCharacters}
+          taken={taken}
+          value={slot.slug}
+          onChange={(slug) => setSlot(index, { ...EMPTY_SLOT, slug })}
+        />
+        <Select
+          label="Star"
+          disabled={!slot.slug}
+          allowDeselect={false}
+          data={choices.map((c) => ({
+            value: String(c.star),
+            label: c.label,
+          }))}
+          value={star == null ? null : String(star)}
+          onChange={(value) =>
+            setSlot(index, {
+              ...slot,
+              star: value == null ? null : Number(value),
+            })
+          }
+        />
+        {statsMode === 'preset' && gear.quality && (
+          <MultiSelect
+            label="Gear sets"
+            placeholder={slot.slug ? 'No set bonus' : undefined}
+            disabled={!slot.slug}
+            data={wearableSets.map((set) => ({
+              value: set.slug,
+              label: `${set.name} (${set.set_bonus?.quantity ?? 0})`,
+              disabled:
+                !worn.includes(set) &&
+                piecesUsed + (set.set_bonus?.quantity ?? 0) > GEAR_PIECES,
+            }))}
+            value={worn.map((set) => set.slug)}
+            onChange={(sets) => setSlot(index, { ...slot, sets })}
+          />
+        )}
+        {preview && (
+          <Text size="xs" c="dimmed">
+            {preview}
+          </Text>
+        )}
+      </Stack>
+    );
+  };
+
   const loading =
     battle.loading ||
     charactersLoading ||
     bonusSources.some((source) => source.loading);
+
+  const cells = slots.map((slot): BattlefieldUnit | null => {
+    const star = slotStar(slot);
+    const character = slot.slug ? characterMap.get(slot.slug) : undefined;
+    if (!slot.slug || star == null) return null;
+    let preview: string | undefined;
+    if (statsMode === 'preset') {
+      try {
+        const own = slotStats(slot, star);
+        preview = `ATK ${formatStat(own.attack)} · HP ${formatStat(own.hp)}`;
+      } catch (error) {
+        preview = error instanceof Error ? error.message : String(error);
+      }
+    }
+    const choices =
+      tables && statTables
+        ? starChoices(statTables.stars, maxStar(tables, slot.slug))
+        : [];
+    return {
+      slug: slot.slug,
+      name: character?.name ?? slot.slug,
+      quality: character?.quality,
+      detail: choices.find((c) => c.star === star)?.label ?? `Star ${star}`,
+      preview,
+    };
+  });
+  const pickedWyrm = wyrms.find((wyrm) => wyrm.slug === wyrmChoice.slug);
+  const wyrmCell: BattlefieldUnit | null =
+    pickedWyrm && tables
+      ? {
+          slug: pickedWyrm.slug,
+          name: pickedWyrm.name,
+          detail: `${wyrmSlot()?.star ?? ''}★ · ${wyrmChoice.spells.filter((spell) => spell.slug).length} wyrmspells`,
+        }
+      : null;
+  const editingCell = typeof editing === 'number' ? editing : null;
 
   return (
     <Container size={PAGE_WIDTH.WIDE} py={{ base: 'lg', sm: 'xl' }}>
@@ -426,354 +555,390 @@ export default function SimulatorPage() {
           />
         )}
 
-        <StaticSurface p={{ base: 'sm', sm: 'lg' }}>
-          <Stack gap="md">
-            <Title order={2} size="h3">
-              <Group gap="xs">
-                <IoPeople />
-                Team
-              </Group>
-            </Title>
-            {loading ? (
-              <SimpleGrid cols={{ base: 1, sm: 2, md: 3 }} spacing="md">
-                {slots.map((_, index) => (
-                  <Skeleton key={index} height={120} radius="sm" />
-                ))}
-              </SimpleGrid>
-            ) : (
-              <SimpleGrid cols={{ base: 1, sm: 2, md: 3 }} spacing="md">
-                {slots.map((slot, index) => {
-                  const star = slotStar(slot);
-                  const choices =
-                    slot.slug && tables && statTables
-                      ? starChoices(
-                          statTables.stars,
-                          maxStar(tables, slot.slug),
-                        )
-                      : [];
-                  let preview: string | null = null;
-                  if (slot.slug && star != null && statsMode === 'preset') {
-                    try {
-                      const own = slotStats(slot, star);
-                      preview = `Attack ${formatStat(own.attack)} · HP ${formatStat(own.hp)}`;
-                    } catch (error) {
-                      preview =
-                        error instanceof Error ? error.message : String(error);
-                    }
-                  }
-                  const worn = chosenSets(slot.sets);
-                  const piecesUsed = setPieces(worn);
-                  return (
-                    <Stack key={index} gap="xs">
-                      <SimulatorCharacterSelect
-                        label={`Slot ${index + 1}`}
-                        characters={characters}
-                        taken={taken}
-                        value={slot.slug}
-                        onChange={(slug) =>
-                          setSlot(index, { ...EMPTY_SLOT, slug })
-                        }
-                      />
-                      <Select
-                        label="Star"
-                        disabled={!slot.slug}
-                        allowDeselect={false}
-                        data={choices.map((c) => ({
-                          value: String(c.star),
-                          label: c.label,
-                        }))}
-                        value={star == null ? null : String(star)}
+        <Grid gap="lg" align="flex-start">
+          <Grid.Col span={{ base: 12, lg: 8 }}>
+            <Stack gap="lg">
+              <StaticSurface p={{ base: 'sm', sm: 'lg' }}>
+                <Stack gap="md">
+                  <Group justify="space-between" align="baseline">
+                    <Title order={2} size="h3">
+                      <Group gap="xs">
+                        <IoPeople />
+                        Your team
+                      </Group>
+                    </Title>
+                    <Text size="sm" c="dimmed">
+                      {taken.size}/{TEAM_SIZE} characters
+                    </Text>
+                  </Group>
+                  {loading ? (
+                    <Skeleton height={440} radius="sm" />
+                  ) : (
+                    <SimulatorBattlefield
+                      cells={cells}
+                      wyrm={wyrmCell}
+                      wyrmIcon={
+                        pickedWyrm ? getWyrmIcon(pickedWyrm.slug) : undefined
+                      }
+                      full={taken.size >= TEAM_SIZE}
+                      accent={accent.primary}
+                      onSelect={setEditing}
+                    />
+                  )}
+                </Stack>
+              </StaticSurface>
+
+              <StaticSurface p={{ base: 'sm', sm: 'lg' }}>
+                <Stack gap="md">
+                  <Title order={2} size="h3">
+                    <Group gap="xs">
+                      <IoSkullOutline />
+                      Opponent
+                    </Group>
+                  </Title>
+                  <Text size="sm" c="dimmed">
+                    Training dummy. It stays at full HP, so damage based on its
+                    HP stays the same all fight.
+                  </Text>
+                  <SimpleGrid cols={{ base: 2, sm: 3, lg: 5 }} spacing="md">
+                    {DUMMY_FIELDS.map(([key, label]) => (
+                      <NumberInput
+                        key={key}
+                        label={label}
+                        min={0}
+                        thousandSeparator=","
+                        value={dummy[key]}
                         onChange={(value) =>
-                          setSlot(index, {
-                            ...slot,
-                            star: value == null ? null : Number(value),
-                          })
+                          setDummy((current) => ({
+                            ...current,
+                            [key]: numberValue(value, 0),
+                          }))
                         }
                       />
-                      {statsMode === 'preset' && gear.quality && (
-                        <MultiSelect
-                          label="Gear sets"
-                          placeholder={slot.slug ? 'No set bonus' : undefined}
-                          disabled={!slot.slug}
-                          data={wearableSets.map((set) => ({
-                            value: set.slug,
-                            label: `${set.name} (${set.set_bonus?.quantity ?? 0})`,
-                            disabled:
-                              !worn.includes(set) &&
-                              piecesUsed + (set.set_bonus?.quantity ?? 0) >
-                                GEAR_PIECES,
-                          }))}
-                          value={worn.map((set) => set.slug)}
-                          onChange={(sets) => setSlot(index, { ...slot, sets })}
-                        />
-                      )}
-                      {preview && (
-                        <Text size="xs" c="dimmed">
-                          {preview}
-                        </Text>
+                    ))}
+                  </SimpleGrid>
+                </Stack>
+              </StaticSurface>
+
+              <Accordion variant="separated" radius="md">
+                <Accordion.Item value="stats">
+                  <Accordion.Control icon={<IoStatsChartOutline />}>
+                    <Text fw={600}>Stats &amp; bonuses</Text>
+                    <Text size="xs" c="dimmed">
+                      {statsMode === 'preset'
+                        ? 'From Class Level, star, gear, relics and other bonus systems'
+                        : 'The same stats for everyone'}
+                    </Text>
+                  </Accordion.Control>
+                  <Accordion.Panel>
+                    <Stack gap="md">
+                      <SegmentedControl
+                        value={statsMode}
+                        onChange={(value) => setStatsMode(value as StatsMode)}
+                        data={[
+                          {
+                            value: 'preset',
+                            label: 'From Class Level and star',
+                          },
+                          { value: 'shared', label: 'Same for everyone' },
+                        ]}
+                        style={{ alignSelf: 'flex-start' }}
+                      />
+                      {statsMode === 'preset' ? (
+                        <>
+                          <Text size="sm" c="dimmed">
+                            Every class at this Class Level. Each
+                            character&apos;s stats are their class&apos;s stats
+                            times their aptitude and star multiplier, plus the
+                            gear, relic and other bonuses below. How the game
+                            combines these isn&apos;t confirmed, so treat them
+                            as approximate.
+                          </Text>
+                          <SimpleGrid
+                            cols={{ base: 2, sm: 3, lg: 5 }}
+                            spacing="md"
+                          >
+                            <Select
+                              label="Class Level grade"
+                              allowDeselect={false}
+                              disabled={!levelSettings}
+                              data={grades.map(({ grade }) => ({
+                                value: String(grade),
+                                label: GRADE_NAMES[grade - 1] ?? String(grade),
+                              }))}
+                              value={
+                                levelSettings
+                                  ? String(levelSettings.grade)
+                                  : null
+                              }
+                              onChange={(value) => {
+                                const grade = grades.find(
+                                  (g) => String(g.grade) === value,
+                                );
+                                if (!grade || !levelSettings) return;
+                                setLevel({
+                                  grade: grade.grade,
+                                  level: Math.min(
+                                    levelSettings.level,
+                                    grade.maxLevel,
+                                  ),
+                                });
+                              }}
+                            />
+                            <NumberInput
+                              label="Class Level"
+                              disabled={!levelSettings}
+                              min={1}
+                              max={
+                                grades.find(
+                                  (g) => g.grade === levelSettings?.grade,
+                                )?.maxLevel
+                              }
+                              value={levelSettings?.level ?? ''}
+                              onChange={(value) => {
+                                const top =
+                                  grades.find(
+                                    (g) => g.grade === levelSettings?.grade,
+                                  )?.maxLevel ?? 1;
+                                setLevel({
+                                  level: clamp(numberValue(value, 1), 1, top),
+                                });
+                              }}
+                            />
+                            <NumberInput
+                              label="Peak level"
+                              description="After the last Class Level"
+                              disabled={!peakEnabled}
+                              min={peakLevels[0]?.level}
+                              max={peakLevels[peakLevels.length - 1]?.level}
+                              value={
+                                peakEnabled
+                                  ? (levelSettings?.peakLevel ?? '')
+                                  : ''
+                              }
+                              onChange={(value) =>
+                                setLevel({
+                                  peakLevel: clamp(
+                                    numberValue(value, 0),
+                                    peakLevels[0]?.level ?? 0,
+                                    peakLevels[peakLevels.length - 1]?.level ??
+                                      0,
+                                  ),
+                                })
+                              }
+                            />
+                          </SimpleGrid>
+                          <SimulatorBonusSettings
+                            qualities={qualities}
+                            maxResonanceLevel={maxResonanceLevel}
+                            gear={gear}
+                            onGearChange={(change) =>
+                              setGearChoice({ ...gear, ...change })
+                            }
+                            scrolls={scrolls}
+                            maxCategoryLevel={maxCategoryLevel}
+                            starLevels={starLevels}
+                            relic={relic}
+                            onRelicChange={(change) =>
+                              setRelicChoice({ ...relic, ...change })
+                            }
+                          />
+                          {systems && (
+                            <SimulatorSystemSettings
+                              systems={systems}
+                              settings={systemSettings}
+                              onChange={(change) =>
+                                setSystemSettings((current) => ({
+                                  ...current,
+                                  ...change,
+                                }))
+                              }
+                            />
+                          )}
+                        </>
+                      ) : (
+                        <>
+                          <Text size="sm" c="dimmed">
+                            Stats for every character, as shown on their stat
+                            screen.
+                          </Text>
+                          <SimpleGrid
+                            cols={{ base: 2, sm: 3, lg: 5 }}
+                            spacing="md"
+                          >
+                            {STAT_FIELDS.map(([key, label]) => (
+                              <NumberInput
+                                key={key}
+                                label={label}
+                                min={0}
+                                thousandSeparator=","
+                                value={stats[key]}
+                                onChange={(value) =>
+                                  setStats((current) => ({
+                                    ...current,
+                                    [key]: numberValue(value, 0),
+                                  }))
+                                }
+                              />
+                            ))}
+                          </SimpleGrid>
+                        </>
                       )}
                     </Stack>
-                  );
-                })}
-              </SimpleGrid>
-            )}
-          </Stack>
-        </StaticSurface>
+                  </Accordion.Panel>
+                </Accordion.Item>
+              </Accordion>
+            </Stack>
+          </Grid.Col>
 
-        <StaticSurface p={{ base: 'sm', sm: 'lg' }}>
-          <Stack gap="md">
-            <Title order={2} size="h3">
-              <Group gap="xs">
-                <IoFlameOutline />
-                Wyrm
-              </Group>
-            </Title>
-            {loading || !tables ? (
-              <Skeleton height={120} radius="sm" />
-            ) : (
-              <SimulatorWyrm
-                tables={tables}
-                wyrms={wyrms}
-                spells={spellData.data}
-                value={wyrmChoice}
-                onChange={setWyrmChoice}
-              />
-            )}
-          </Stack>
-        </StaticSurface>
-
-        <StaticSurface p={{ base: 'sm', sm: 'lg' }}>
-          <Stack gap="md">
-            <Title order={2} size="h3">
-              <Group gap="xs">
-                <IoSettingsOutline />
-                Settings
-              </Group>
-            </Title>
-            <SegmentedControl
-              value={statsMode}
-              onChange={(value) => setStatsMode(value as StatsMode)}
-              data={[
-                { value: 'preset', label: 'From Class Level and star' },
-                { value: 'shared', label: 'Same for everyone' },
-              ]}
-              style={{ alignSelf: 'flex-start' }}
-            />
-            {statsMode === 'preset' ? (
-              <>
-                <Text size="sm" c="dimmed">
-                  Every class at this Class Level. Each character&apos;s stats
-                  are their class&apos;s stats times their aptitude and star
-                  multiplier, plus the gear, relic and other bonuses below. How
-                  the game combines these isn&apos;t confirmed, so treat them as
-                  approximate.
-                </Text>
-                <SimpleGrid cols={{ base: 2, sm: 3, lg: 5 }} spacing="md">
-                  <Select
-                    label="Class Level grade"
-                    allowDeselect={false}
-                    disabled={!levelSettings}
-                    data={grades.map(({ grade }) => ({
-                      value: String(grade),
-                      label: GRADE_NAMES[grade - 1] ?? String(grade),
-                    }))}
-                    value={levelSettings ? String(levelSettings.grade) : null}
-                    onChange={(value) => {
-                      const grade = grades.find(
-                        (g) => String(g.grade) === value,
-                      );
-                      if (!grade || !levelSettings) return;
-                      setLevel({
-                        grade: grade.grade,
-                        level: Math.min(levelSettings.level, grade.maxLevel),
-                      });
-                    }}
-                  />
+          <Grid.Col
+            span={{ base: 12, lg: 4 }}
+            style={{
+              position: 'sticky',
+              top: FILTER_TOOLBAR_STICKY_TOP,
+            }}
+          >
+            <StaticSurface p={{ base: 'sm', sm: 'lg' }}>
+              <Stack gap="md">
+                <Title order={2} size="h3">
+                  <Group gap="xs">
+                    <IoSettingsOutline />
+                    Fight
+                  </Group>
+                </Title>
+                <SimpleGrid cols={2} spacing="sm">
                   <NumberInput
-                    label="Class Level"
-                    disabled={!levelSettings}
+                    label="Skill level"
+                    description={`1-${MAX_SKILL_LEVEL}, for every skill`}
                     min={1}
-                    max={
-                      grades.find((g) => g.grade === levelSettings?.grade)
-                        ?.maxLevel
+                    max={MAX_SKILL_LEVEL}
+                    value={skillLevel}
+                    onChange={(value) =>
+                      setSkillLevel(
+                        Math.min(
+                          MAX_SKILL_LEVEL,
+                          Math.max(1, numberValue(value, 1)),
+                        ),
+                      )
                     }
-                    value={levelSettings?.level ?? ''}
-                    onChange={(value) => {
-                      const top =
-                        grades.find((g) => g.grade === levelSettings?.grade)
-                          ?.maxLevel ?? 1;
-                      setLevel({ level: clamp(numberValue(value, 1), 1, top) });
-                    }}
                   />
                   <NumberInput
-                    label="Peak level"
-                    description="After the last Class Level"
-                    disabled={!peakEnabled}
-                    min={peakLevels[0]?.level}
-                    max={peakLevels[peakLevels.length - 1]?.level}
-                    value={peakEnabled ? (levelSettings?.peakLevel ?? '') : ''}
+                    label="Fight length (s)"
+                    min={1}
+                    max={MAX_DURATION_SECONDS}
+                    value={durationSeconds}
                     onChange={(value) =>
-                      setLevel({
-                        peakLevel: clamp(
-                          numberValue(value, 0),
-                          peakLevels[0]?.level ?? 0,
-                          peakLevels[peakLevels.length - 1]?.level ?? 0,
+                      setDurationSeconds(
+                        Math.min(
+                          MAX_DURATION_SECONDS,
+                          Math.max(
+                            1,
+                            numberValue(value, DEFAULT_DURATION_SECONDS),
+                          ),
                         ),
-                      })
+                      )
+                    }
+                  />
+                  <NumberInput
+                    label="Crit chance (%)"
+                    description="Applied as average damage"
+                    min={0}
+                    max={100}
+                    value={critChance}
+                    onChange={(value) =>
+                      setCritChance(Math.min(100, numberValue(value, 0)))
+                    }
+                  />
+                  <NumberInput
+                    label="Crit damage (%)"
+                    min={100}
+                    value={critDamage}
+                    onChange={(value) =>
+                      setCritDamage(Math.max(100, numberValue(value, 150)))
                     }
                   />
                 </SimpleGrid>
-                <SimulatorBonusSettings
-                  qualities={qualities}
-                  maxResonanceLevel={maxResonanceLevel}
-                  gear={gear}
-                  onGearChange={(change) =>
-                    setGearChoice({ ...gear, ...change })
-                  }
-                  scrolls={scrolls}
-                  maxCategoryLevel={maxCategoryLevel}
-                  starLevels={starLevels}
-                  relic={relic}
-                  onRelicChange={(change) =>
-                    setRelicChoice({ ...relic, ...change })
-                  }
-                />
-                {systems && (
-                  <SimulatorSystemSettings
-                    systems={systems}
-                    settings={systemSettings}
-                    onChange={(change) =>
-                      setSystemSettings((current) => ({
-                        ...current,
-                        ...change,
-                      }))
-                    }
-                  />
-                )}
-              </>
-            ) : (
-              <>
-                <Text size="sm" c="dimmed">
-                  Stats for every character, as shown on their stat screen.
-                </Text>
-                <SimpleGrid cols={{ base: 2, sm: 3, lg: 5 }} spacing="md">
-                  {STAT_FIELDS.map(([key, label]) => (
-                    <NumberInput
-                      key={key}
-                      label={label}
-                      min={0}
-                      thousandSeparator=","
-                      value={stats[key]}
-                      onChange={(value) =>
-                        setStats((current) => ({
-                          ...current,
-                          [key]: numberValue(value, 0),
-                        }))
-                      }
+                <Group>
+                  <Button
+                    leftSection={<IoPlay />}
+                    onClick={run}
+                    disabled={!tables || taken.size === 0}
+                  >
+                    Run simulation
+                  </Button>
+                  {taken.size === 0 && !loading && (
+                    <Text size="sm" c="dimmed">
+                      Pick at least one character.
+                    </Text>
+                  )}
+                </Group>
+                {result && (
+                  <>
+                    <Divider />
+                    <SimulatorSummary
+                      result={result}
+                      rows={rows}
+                      accent={accent.primary}
                     />
-                  ))}
-                </SimpleGrid>
-              </>
-            )}
-            <SimpleGrid cols={{ base: 2, sm: 3, lg: 5 }} spacing="md">
-              <NumberInput
-                label="Skill level"
-                description={`1-${MAX_SKILL_LEVEL}, for every skill`}
-                min={1}
-                max={MAX_SKILL_LEVEL}
-                value={skillLevel}
-                onChange={(value) =>
-                  setSkillLevel(
-                    Math.min(
-                      MAX_SKILL_LEVEL,
-                      Math.max(1, numberValue(value, 1)),
-                    ),
-                  )
-                }
-              />
-              <NumberInput
-                label="Fight length (s)"
-                min={1}
-                max={MAX_DURATION_SECONDS}
-                value={durationSeconds}
-                onChange={(value) =>
-                  setDurationSeconds(
-                    Math.min(
-                      MAX_DURATION_SECONDS,
-                      Math.max(1, numberValue(value, DEFAULT_DURATION_SECONDS)),
-                    ),
-                  )
-                }
-              />
-              <NumberInput
-                label="Crit chance (%)"
-                description="Applied as average damage"
-                min={0}
-                max={100}
-                value={critChance}
-                onChange={(value) =>
-                  setCritChance(Math.min(100, numberValue(value, 0)))
-                }
-              />
-              <NumberInput
-                label="Crit damage (%)"
-                min={100}
-                value={critDamage}
-                onChange={(value) =>
-                  setCritDamage(Math.max(100, numberValue(value, 150)))
-                }
-              />
-            </SimpleGrid>
-            <Text size="sm" c="dimmed">
-              Training dummy. It stays at full HP, so damage based on its HP
-              stays the same all fight.
-            </Text>
-            <SimpleGrid cols={{ base: 2, sm: 3, lg: 5 }} spacing="md">
-              {DUMMY_FIELDS.map(([key, label]) => (
-                <NumberInput
-                  key={key}
-                  label={label}
-                  min={0}
-                  thousandSeparator=","
-                  value={dummy[key]}
-                  onChange={(value) =>
-                    setDummy((current) => ({
-                      ...current,
-                      [key]: numberValue(value, 0),
-                    }))
-                  }
-                />
-              ))}
-            </SimpleGrid>
-            <Group>
-              <Button
-                leftSection={<IoPlay />}
-                onClick={run}
-                disabled={!tables || taken.size === 0}
-              >
-                Run simulation
-              </Button>
-              {taken.size === 0 && !loading && (
-                <Text size="sm" c="dimmed">
-                  Pick at least one character.
-                </Text>
-              )}
-            </Group>
-          </Stack>
-        </StaticSurface>
+                  </>
+                )}
+              </Stack>
+            </StaticSurface>
+          </Grid.Col>
+        </Grid>
 
         {runError && (
           <Alert variant="light" color="red" title="The simulation failed">
             {runError}
           </Alert>
         )}
-        {result && (
-          <SimulatorResults
-            result={result}
-            rows={rows}
-            accent={accent.primary}
-          />
-        )}
+        {result && <SimulatorResults result={result} rows={rows} />}
+
+        <Drawer
+          opened={editingCell != null}
+          onClose={() => setEditing(null)}
+          position="right"
+          title={
+            editingCell != null
+              ? `${ROW_STRIP_LABELS[Math.floor(editingCell / GRID_COLUMNS)]} row, position ${(editingCell % GRID_COLUMNS) + 1}`
+              : undefined
+          }
+        >
+          {editingCell != null && (
+            <Stack gap="md">
+              {slotEditor(editingCell)}
+              {slots[editingCell].slug && (
+                <Button
+                  variant="light"
+                  color="red"
+                  onClick={() => {
+                    setSlot(editingCell, EMPTY_SLOT);
+                    setEditing(null);
+                  }}
+                >
+                  Remove from team
+                </Button>
+              )}
+            </Stack>
+          )}
+        </Drawer>
+        <Drawer
+          opened={editing === 'wyrm'}
+          onClose={() => setEditing(null)}
+          position="right"
+          size="lg"
+          title="Wyrm"
+        >
+          {tables && (
+            <SimulatorWyrm
+              tables={tables}
+              wyrms={wyrms}
+              spells={spellData.data}
+              value={wyrmChoice}
+              onChange={setWyrmChoice}
+            />
+          )}
+        </Drawer>
       </Stack>
     </Container>
   );
