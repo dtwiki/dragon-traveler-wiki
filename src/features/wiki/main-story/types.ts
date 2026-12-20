@@ -5,6 +5,8 @@ import type { BossReward } from '../bosses/types.ts';
 
 /** The battle one player team fights; `enemies` only on stages with lineups. */
 export interface StoryTeam {
+  /** Its game battle (`battle/copy.json` id); TW-only entries have none. */
+  battle_id?: number;
   power: number;
   enemies?: BattleEnemy[];
 }
