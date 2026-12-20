@@ -173,6 +173,7 @@ test('results sum per character with DPS, share and skills by damage', () => {
   const rows = summarize(
     {
       durationMs: 10000,
+      endedAtMs: 10000,
       totalDamage: 4000,
       units: [
         {
@@ -413,6 +414,7 @@ test("the wyrm's results name its skill and its wyrmspells", () => {
   });
   const result = {
     durationMs: 1000,
+    endedAtMs: 1000,
     totalDamage: 10,
     units: [
       {
@@ -445,6 +447,7 @@ test("the wyrm's stand-in stats are the team's average", () => {
 test('damage so far adds up each second, ending at the total', () => {
   const result = {
     durationMs: 2500,
+    endedAtMs: 2500,
     totalDamage: 60,
     hits: [
       { time: 0, unitId: 'a', battleSkillId: 1, damage: 5 },
@@ -454,6 +457,21 @@ test('damage so far adds up each second, ending at the total', () => {
     ],
   };
   assert.deepEqual(cumulativeDamage(result, 1000), [5, 15, 35, 60]);
+});
+
+test('a battle won early counts its damage over the time it lasted', () => {
+  const result = {
+    durationMs: 60000,
+    endedAtMs: 2000,
+    totalDamage: 30,
+    units: [{ id: 'a', damage: 30, damageBySkill: {}, castsBySkill: {} }],
+    hits: [
+      { time: 500, unitId: 'a', battleSkillId: 1, damage: 10 },
+      { time: 2000, unitId: 'a', battleSkillId: 1, damage: 20 },
+    ],
+  };
+  assert.deepEqual(cumulativeDamage(result, 1000), [0, 10, 30]);
+  assert.equal(summarize(result, tables, new Map())[0].dps, 15);
 });
 
 test('a run compares with the pinned one as a fraction, or not at all', () => {
