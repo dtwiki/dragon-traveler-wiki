@@ -25,6 +25,8 @@ export interface BossLevel {
   first_clear_rewards?: BossReward[];
   /** The boss's power in this level's battle. */
   boss_power?: number;
+  /** Its game battle (`battle/copy.json` id); TW-only entries have none. */
+  battle_id?: number;
 }
 
 /** One run of a Boss Challenge event; recurring runs have no dates. */
@@ -33,6 +35,8 @@ export interface BossEvent {
   /** Server days, YYYY-MM-DD; an event ends on the morning of `end_date`. */
   start_date?: string;
   end_date?: string;
+  /** Its game battle (`battle/copy.json` id); TW-only entries have none. */
+  battle_id?: number;
 }
 
 export interface Boss {
@@ -57,5 +61,7 @@ export interface Boss {
   levels?: BossLevel[];
   endless_stage?: boolean;
   events?: BossEvent[];
+  /** A Guild Boss's game battle (`battle/copy.json` id). */
+  battle_id?: number;
   last_updated: number;
 }

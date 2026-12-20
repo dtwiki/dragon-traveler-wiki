@@ -42,6 +42,8 @@ export interface Trial {
 
 /** The battle one player team fights on a boss floor; mirrors data/<lang>/trial-battles.json. */
 export interface TrialTeam {
+  /** Its game battle (`battle/copy.json` id); TW-only entries have none. */
+  battle_id?: number;
   /** Total power of the enemies, without the enemy wyrm. */
   power: number;
   /** Only on the last floor of each area. */

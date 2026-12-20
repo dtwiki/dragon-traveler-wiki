@@ -83,6 +83,8 @@ export interface HeartTrial extends AffectionEntryBase {
 
 export interface HeartTrialBattle {
   difficulty: number;
+  /** Its game battle (`battle/copy.json` id); TW-only entries have none. */
+  battle_id?: number;
   enemies: BattleEnemy[];
   wyrm?: BattleWyrm;
 }
