@@ -7,6 +7,7 @@ import {
   WYRM_SKILL_TYPE,
 } from '../../src/features/simulator/loadout.ts';
 import {
+  averageStats,
   DEFAULT_SHARED_STATS,
   describeOutOfScope,
   describeUnsupported,
@@ -421,4 +422,13 @@ test("the wyrm's results name its skill and its wyrmspells", () => {
   );
   assert.equal(row.name, 'Jade Dragon');
   assert.equal(row.skills[0].label, 'Wrath Domain (Wyrm skill)');
+});
+
+test("the wyrm's stand-in stats are the team's average", () => {
+  const stats = (attack, hp) => ({ ...DEFAULT_SHARED_STATS, attack, hp });
+  assert.deepEqual(
+    averageStats([stats(100, 1000), stats(300, 3000)]),
+    stats(200, 2000),
+  );
+  assert.equal(averageStats([]), null);
 });

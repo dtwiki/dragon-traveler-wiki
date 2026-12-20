@@ -57,6 +57,7 @@ import {
   wyrmUnit,
   type UnitNames,
   type WyrmChoice,
+  averageStats,
   type WyrmSlot,
   type DummyStats,
   type SharedStats,
@@ -157,6 +158,7 @@ export default function SimulatorPage() {
     slug: null,
     star: null,
     stats: DEFAULT_SHARED_STATS,
+    ownStats: false,
     spells: Array.from({ length: WYRMSPELL_SLOTS }, () => ({
       slug: null,
       quality: null,
@@ -332,6 +334,20 @@ export default function SimulatorPage() {
     return wyrmData.data.filter((wyrm) => slugs.has(wyrm.slug));
   }, [tables, wyrmData.data]);
 
+  /** The placed characters' stats, or none while any can't be worked out. */
+  const teamStats = (): SharedStats[] | null => {
+    try {
+      return slots.flatMap((slot) => {
+        const star = slotStar(slot);
+        return slot.slug && star != null ? [slotStats(slot, star)] : [];
+      });
+    } catch {
+      // The run reports the stat problem itself; the estimate just waits.
+      return null;
+    }
+  };
+  const estimatedWyrmStats = averageStats(teamStats() ?? []);
+
   /** The wyrm as it runs: none until one is picked. */
   const wyrmSlot = (): WyrmSlot | null => {
     if (!wyrmChoice.slug || !tables) return null;
@@ -342,7 +358,10 @@ export default function SimulatorPage() {
         wyrmChoice.star != null && wyrmChoice.star <= top
           ? wyrmChoice.star
           : top,
-      stats: wyrmChoice.stats,
+      stats:
+        wyrmChoice.ownStats || !estimatedWyrmStats
+          ? wyrmChoice.stats
+          : estimatedWyrmStats,
       spells: wyrmChoice.spells.flatMap((choice) => {
         const picked = resolveSpell(tables, choice);
         return choice.slug && picked ? [{ slug: choice.slug, ...picked }] : [];
@@ -935,6 +954,7 @@ export default function SimulatorPage() {
               wyrms={wyrms}
               spells={spellData.data}
               value={wyrmChoice}
+              estimatedStats={estimatedWyrmStats}
               onChange={setWyrmChoice}
             />
           )}
