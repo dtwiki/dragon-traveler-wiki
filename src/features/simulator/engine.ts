@@ -16,11 +16,13 @@ import {
 import {
   battleSkillLoadout,
   type CharacterLoadout,
+  type WyrmLoadout,
   type SkillLoadout,
 } from './loadout.ts';
 import type {
   ActionRow,
   ActiveSkillRow,
+  BattleSkillRow,
   BattleTables,
   BuffHaloRow,
   BuffRow,
@@ -38,6 +40,9 @@ import type {
 export const PROPS = {
   currentHp: 1,
   maxHp: 2,
+  /** A wyrm's Wyrm Energy, which its Overdrive costs, and its most. */
+  wyrmEnergy: 8,
+  wyrmEnergyMax: 9,
   /** Current HP over Max HP (0-1), which "below 50% HP" checks read. */
   hpRatio: 3,
   /** Shields on the unit, as "deals damage equal to 200% of its shield". */
@@ -180,13 +185,23 @@ const TARGET_SWITCH_TRIGGER = 28;
 /** `trigger_limit_relation` values: who an event is about, seen from the holder. */
 const RELATIONS = { self: 1, ally: 2, enemy: 4 } as const;
 /** Kinds of unit (Prop 34), which target filters' `type_id` name too. */
-const UNIT_TYPES = { luminary: 1, summon: 4 } as const;
+const UNIT_TYPES = { luminary: 1, wyrm: 2, summon: 4 } as const;
 type UnitType = (typeof UNIT_TYPES)[keyof typeof UNIT_TYPES];
 /** A passive's `trigger_limit_entity_detail_type` value for each kind of unit. */
 const ENTITY_DETAILS: Record<UnitType, number> = {
   [UNIT_TYPES.luminary]: 5,
+  [UNIT_TYPES.wyrm]: 6,
   [UNIT_TYPES.summon]: 8,
 };
+/** `ASkill.cost_type` of a wyrm's Overdrive, paid in Wyrm Energy. */
+const WYRM_ENERGY_COST_TYPE = 8;
+/** "Requires at least 2 points of Wyrm Energy to cast (maximum 5 points)." */
+const WYRM_ENERGY_MAX = 5;
+/**
+ * The `ASkillFactor` that gives allied wyrms 1 Wyrm Energy. No skill names it:
+ * it runs as a Luminary casts an Overdrive.
+ */
+const WYRM_ENERGY_FACTOR = 1;
 /** `Minion.replace_type`: past its limit, a new summon replaces the oldest. */
 const REPLACE_OLDEST = 2;
 
@@ -210,6 +225,12 @@ const ACTION_TYPES = {
   changeProp: 2,
   /** Transforms a unit (`UniversalTransformation`), as into [Spider Form]. */
   transform: 19,
+  /**
+   * Gives the target a battle skill's passives for the rest of the fight, as
+   * [Temporal Roar] gives its allies "the next basic attack ... can trigger
+   * {punishment}" at the start.
+   */
+  grantSkill: 20,
   /** Puts a unit in a state such as launched (`UniversalAttackState`). */
   attackState: 4,
   addBuff: 5,
@@ -392,7 +413,7 @@ export interface UnitInput {
   id: string;
   /** Property values by Prop id, such as the main stats 1001-1005. */
   stats: Readonly<Record<number, number>>;
-  loadout?: CharacterLoadout;
+  loadout?: CharacterLoadout | WyrmLoadout;
 }
 
 export interface SimulationOptions {
@@ -406,6 +427,8 @@ export interface SimulationOptions {
    * skills cast whenever their cooldown allows.
    */
   energy?: { start: number; perSecond: number; max: number };
+  /** The team's wyrm, which fights beside it on Wyrm Energy. */
+  wyrm?: UnitInput;
 }
 
 export interface DamageHit {
@@ -758,6 +781,11 @@ export function simulate(
   };
 
   const units = team.map((input) => makeUnit(input, 'team'));
+  if (options.wyrm) {
+    const wyrm = makeUnit(options.wyrm, 'team', undefined, UNIT_TYPES.wyrm);
+    wyrm.base.set(PROPS.wyrmEnergyMax, WYRM_ENERGY_MAX);
+    units.push(wyrm);
+  }
   const enemy = makeUnit(dummy, 'enemy');
   /** Every unit in the fight, summons included, in the order they arrived. */
   const everyone = [...units, enemy];
@@ -1273,12 +1301,14 @@ export function simulate(
       return;
     }
     const { target } = scope;
-    const value = actionValue(action, scope);
+    let value = actionValue(action, scope);
+    const before = target.base.get(action.action_param_id) ?? 0;
+    if (action.action_param_id === PROPS.wyrmEnergy) {
+      const max = prop(target, PROPS.wyrmEnergyMax);
+      value = Math.min(max, Math.max(0, before + value)) - before;
+    }
     // Onto the value before buffs, which keep their own share until they end.
-    target.base.set(
-      action.action_param_id,
-      (target.base.get(action.action_param_id) ?? 0) + value,
-    );
+    target.base.set(action.action_param_id, before + value);
     propChanged(target, owner(scope), action.action_param_id, value);
   };
 
@@ -1688,26 +1718,7 @@ export function simulate(
           );
           return;
         }
-        // Its damage counts for the buff's caster, under the skill that granted
-        // it, as a summon's does ("grants an ally a light orb ... the orb fires").
-        const skill = {
-          ...battleSkillLoadout(row, scope.skill.level),
-          battleSkillId: scope.skill.battleSkillId,
-        };
-        for (const id of skill.passiveSkillIds) {
-          const passiveRow = tables.passiveSkills.get(id);
-          if (!passiveRow) {
-            fail(`PSkill ${id} of skill ${row.id} is missing`);
-            continue;
-          }
-          instance.passives.push({
-            row: passiveRow,
-            skill,
-            readyAt: now + atLevel(passiveRow.cd_time_begin, skill.level),
-            uses: 0,
-            caster: owner(scope),
-          });
-        }
+        instance.passives.push(...grantedPassives(row, scope));
         scope.target.passives.push(...instance.passives);
         preparePassives(scope.target, instance.passives);
         return;
@@ -1943,6 +1954,19 @@ export function simulate(
       case ACTION_TYPES.transform:
         transform(scope.target, action.action_param_id);
         return;
+      case ACTION_TYPES.grantSkill: {
+        const row = tables.battleSkills.get(action.action_param_id);
+        if (!row) {
+          fail(
+            `Skill ${action.action_param_id} of action ${action.id} is missing`,
+          );
+          return;
+        }
+        const passives = grantedPassives(row, scope);
+        scope.target.passives.push(...passives);
+        preparePassives(scope.target, passives);
+        return;
+      }
       case ACTION_TYPES.changePropAsIs:
         changeProp(action, scope, 0);
         return;
@@ -2137,6 +2161,15 @@ export function simulate(
     if (row.team_cd > 0) teamSkillLockUntil = now + row.team_cd;
     if (options.energy && row.cost_type === ENERGY_COST_TYPE)
       energy -= row.cost;
+    if (row.cost_type === WYRM_ENERGY_COST_TYPE) {
+      unit.base.set(PROPS.wyrmEnergy, prop(unit, PROPS.wyrmEnergy) - row.cost);
+      propChanged(unit, unit, PROPS.wyrmEnergy, -row.cost);
+    }
+    if (
+      unit.type === UNIT_TYPES.luminary &&
+      row.skill_type === OVERDRIVE_SKILL_TYPE
+    )
+      giveWyrmEnergy(unit, skill);
     for (const actionId of row.cost_action) {
       runAction(actionId, { actor: unit, target: unit, skill });
     }
@@ -2258,6 +2291,37 @@ export function simulate(
    * Transforms a unit, ending the form it is in first: a form with no skills or
    * stats of its own (Arachne's return to [Human Form]) only ends it.
    */
+  /**
+   * A granted skill's passives. Their damage counts for whoever granted them,
+   * under the skill that did, as a summon's does ("grants an ally a light orb
+   * ... the orb fires").
+   */
+  const grantedPassives = (
+    row: BattleSkillRow,
+    scope: Scope,
+  ): PassiveState[] => {
+    const skill = {
+      ...battleSkillLoadout(row, scope.skill.level),
+      battleSkillId: scope.skill.battleSkillId,
+    };
+    return skill.passiveSkillIds.flatMap((id) => {
+      const passiveRow = tables.passiveSkills.get(id);
+      if (!passiveRow) {
+        fail(`PSkill ${id} of skill ${row.id} is missing`);
+        return [];
+      }
+      return [
+        {
+          row: passiveRow,
+          skill,
+          readyAt: now + atLevel(passiveRow.cd_time_begin, skill.level),
+          uses: 0,
+          caster: owner(scope),
+        },
+      ];
+    });
+  };
+
   const transform = (unit: Unit, id: number) => {
     const row = tables.transformations.get(id);
     if (!row) {
@@ -2311,10 +2375,35 @@ export function simulate(
     });
   };
 
-  const affordable = (row: ActiveSkillRow): boolean =>
-    !options.energy ||
-    row.cost_type !== ENERGY_COST_TYPE ||
-    currentEnergy() >= row.cost;
+  const affordable = (unit: Unit, row: ActiveSkillRow): boolean => {
+    if (row.cost_type === WYRM_ENERGY_COST_TYPE)
+      return prop(unit, PROPS.wyrmEnergy) >= row.cost;
+    return (
+      !options.energy ||
+      row.cost_type !== ENERGY_COST_TYPE ||
+      currentEnergy() >= row.cost
+    );
+  };
+
+  /** A Luminary's Overdrive gives the wyrms on its side 1 Wyrm Energy. */
+  const giveWyrmEnergy = (unit: Unit, skill: SkillLoadout) => {
+    const hasWyrm = everyone.some(
+      (other) =>
+        other.alive &&
+        other.side === unit.side &&
+        other.type === UNIT_TYPES.wyrm,
+    );
+    if (!hasWyrm) return;
+    const factor = tables.activeSkillFactors.get(WYRM_ENERGY_FACTOR);
+    if (!factor) {
+      fail(`ASkill factor ${WYRM_ENERGY_FACTOR} (Wyrm Energy) is missing`);
+      return;
+    }
+    const scope: Scope = { actor: unit, target: unit, skill };
+    for (const each of selectScopes(factor.select_target, scope)) {
+      for (const actionId of factor.action) runAction(actionId, each);
+    }
+  };
 
   const usable = (unit: Unit, state: ActiveState): boolean =>
     checkConditions(state.row.conditions, {
@@ -2330,7 +2419,7 @@ export function simulate(
         (state) =>
           state.readyAt <= now &&
           (state.row.team_cd === 0 || teamSkillLockUntil <= now) &&
-          affordable(state.row) &&
+          affordable(unit, state.row) &&
           usable(unit, state),
       )
       .sort((a, b) => b.row.priority - a.row.priority);

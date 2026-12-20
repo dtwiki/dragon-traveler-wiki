@@ -9,6 +9,7 @@ import SimulatorBonusSettings, {
 } from '@/features/simulator/components/SimulatorBonusSettings';
 import SimulatorCharacterSelect from '@/features/simulator/components/SimulatorCharacterSelect';
 import SimulatorSystemSettings from '@/features/simulator/components/SimulatorSystemSettings';
+import SimulatorWyrm from '@/features/simulator/components/SimulatorWyrm';
 import {
   DEFAULT_SYSTEM_SETTINGS,
   systemBonuses,
@@ -27,16 +28,25 @@ import {
   setsAtQuality,
   type GearSettings,
 } from '@/features/simulator/gear-relic-bonuses';
-import { MAX_SKILL_LEVEL } from '@/features/simulator/loadout';
+import { MAX_SKILL_LEVEL, maxWyrmStar } from '@/features/simulator/loadout';
 import {
   DEFAULT_DUMMY_STATS,
   DEFAULT_SHARED_STATS,
   dummyUnit,
   maxStar,
+  resolveSpell,
   simulatableSlugs,
+  simulatableWyrms,
+  STAT_FIELDS,
   summarize,
   TEAM_SIZE,
   teamUnits,
+  WYRMSPELL_SLOTS,
+  wyrmNames,
+  wyrmUnit,
+  type UnitNames,
+  type WyrmChoice,
+  type WyrmSlot,
   type DummyStats,
   type SharedStats,
 } from '@/features/simulator/simulator-model';
@@ -55,6 +65,8 @@ import {
   useGearSets,
   useOracleScrolls,
   useRelics,
+  useWyrms,
+  useWyrmspells,
 } from '@/features/wiki/hooks/use-wiki-data';
 import { useGradientAccent } from '@/hooks';
 import { useRegionFiltered } from '@/hooks/use-region-filter';
@@ -76,6 +88,7 @@ import {
 } from '@mantine/core';
 import { useContext, useMemo, useState } from 'react';
 import {
+  IoFlameOutline,
   IoFlaskOutline,
   IoPeople,
   IoPlay,
@@ -97,15 +110,6 @@ const GRADE_NAMES = ['Ⅰ', 'Ⅱ', 'Ⅲ', 'Ⅳ', 'Ⅴ'];
 
 const DEFAULT_DURATION_SECONDS = 60;
 const MAX_DURATION_SECONDS = 600;
-
-const STAT_FIELDS: [keyof SharedStats, string][] = [
-  ['attack', 'Attack'],
-  ['hp', 'Max HP'],
-  ['armor', 'Armor'],
-  ['magicResist', 'Magic Resist'],
-  ['penetration', 'Penetration'],
-  ['attackSpeed', 'Attack speed (%)'],
-];
 
 const DUMMY_FIELDS: [keyof DummyStats, string][] = [
   ['hp', 'Max HP'],
@@ -129,6 +133,18 @@ export default function SimulatorPage() {
   const battle = useBattleTables();
   const { data: allCharacters, loading: charactersLoading } = useCharacters();
   const regionCharacters = useRegionFiltered(allCharacters);
+  const wyrmData = useWyrms();
+  const spellData = useWyrmspells();
+  const [wyrmChoice, setWyrmChoice] = useState<WyrmChoice>(() => ({
+    slug: null,
+    star: null,
+    stats: DEFAULT_SHARED_STATS,
+    spells: Array.from({ length: WYRMSPELL_SLOTS }, () => ({
+      slug: null,
+      quality: null,
+      star: null,
+    })),
+  }));
 
   const [slots, setSlots] = useState<Slot[]>(() =>
     Array.from({ length: TEAM_SIZE }, () => EMPTY_SLOT),
@@ -145,6 +161,8 @@ export default function SimulatorPage() {
   const scrollData = useOracleScrolls();
   const scrolls = useRegionFiltered(scrollData.data);
   const bonusSources = [
+    wyrmData,
+    spellData,
     gearData,
     setData,
     resonanceData,
@@ -288,10 +306,49 @@ export default function SimulatorPage() {
     () => new Set(slots.flatMap((slot) => (slot.slug ? [slot.slug] : []))),
     [slots],
   );
-  const rows = useMemo(
-    () => (result && tables ? summarize(result, tables, characterMap) : []),
-    [result, tables, characterMap],
-  );
+  const wyrms = useMemo(() => {
+    if (!tables) return [];
+    const slugs = simulatableWyrms(tables);
+    return wyrmData.data.filter((wyrm) => slugs.has(wyrm.slug));
+  }, [tables, wyrmData.data]);
+
+  /** The wyrm as it runs: none until one is picked. */
+  const wyrmSlot = (): WyrmSlot | null => {
+    if (!wyrmChoice.slug || !tables) return null;
+    const top = maxWyrmStar(tables, wyrmChoice.slug);
+    return {
+      slug: wyrmChoice.slug,
+      star:
+        wyrmChoice.star != null && wyrmChoice.star <= top
+          ? wyrmChoice.star
+          : top,
+      stats: wyrmChoice.stats,
+      spells: wyrmChoice.spells.flatMap((choice) => {
+        const picked = resolveSpell(tables, choice);
+        return choice.slug && picked ? [{ slug: choice.slug, ...picked }] : [];
+      }),
+    };
+  };
+
+  const [ranWyrm, setRanWyrm] = useState<WyrmSlot | null>(null);
+  const rows = useMemo(() => {
+    if (!result || !tables) return [];
+    const others = new Map<string, UnitNames>();
+    if (ranWyrm) {
+      const wyrm = wyrmData.data.find((w) => w.slug === ranWyrm.slug);
+      others.set(
+        ranWyrm.slug,
+        wyrmNames(
+          tables,
+          ranWyrm,
+          wyrm?.name ?? ranWyrm.slug,
+          wyrm?.skills[0]?.name,
+          new Map(spellData.data.map((spell) => [spell.slug, spell.name])),
+        ),
+      );
+    }
+    return summarize(result, tables, characterMap, others);
+  }, [result, tables, characterMap, ranWyrm, wyrmData.data, spellData.data]);
 
   const setSlot = (index: number, slot: Slot) =>
     setSlots((current) => current.map((s, i) => (i === index ? slot : s)));
@@ -304,6 +361,7 @@ export default function SimulatorPage() {
         if (!slot.slug || star == null) return [];
         return [{ slug: slot.slug, star, stats: slotStats(slot, star) }];
       });
+      const wyrm = wyrmSlot();
       setResult(
         simulate(
           tables,
@@ -313,13 +371,16 @@ export default function SimulatorPage() {
             durationMs: durationSeconds * 1000,
             critChance: critChance / 100,
             critDamage: critDamage / 100,
+            wyrm: wyrm ? wyrmUnit(tables, wyrm) : undefined,
           },
         ),
       );
+      setRanWyrm(wyrm);
       setRunError(null);
     } catch (error) {
       console.error('Simulation failed:', error);
       setResult(null);
+      setRanWyrm(null);
       setRunError(error instanceof Error ? error.message : String(error));
     }
   };
@@ -341,13 +402,13 @@ export default function SimulatorPage() {
           title="Experimental"
         >
           The simulator runs the game&apos;s own skill data: a team of up to six
-          fights a training dummy that never fights back. Stats come from each
-          character&apos;s Class Level, aptitude, star, gear, relics and other
-          bonus systems; or give everyone the same stats to compare skill kits
-          rather than builds. Some mechanics aren&apos;t simulated yet, and
-          those are listed after each run. Crit, team energy and several other
-          rules are still being checked against real fights, so treat the
-          numbers as estimates.
+          characters and a wyrm fights a training dummy that never fights back.
+          Stats come from each character&apos;s Class Level, aptitude, star,
+          gear, relics and other bonus systems; or give everyone the same stats
+          to compare skill kits rather than builds. Some mechanics aren&apos;t
+          simulated yet, and those are listed after each run. Crit, team energy
+          and several other rules are still being checked against real fights,
+          so treat the numbers as estimates.
         </Alert>
 
         {bonusError && (
@@ -455,6 +516,28 @@ export default function SimulatorPage() {
                   );
                 })}
               </SimpleGrid>
+            )}
+          </Stack>
+        </StaticSurface>
+
+        <StaticSurface p={{ base: 'sm', sm: 'lg' }}>
+          <Stack gap="md">
+            <Title order={2} size="h3">
+              <Group gap="xs">
+                <IoFlameOutline />
+                Wyrm
+              </Group>
+            </Title>
+            {loading || !tables ? (
+              <Skeleton height={120} radius="sm" />
+            ) : (
+              <SimulatorWyrm
+                tables={tables}
+                wyrms={wyrms}
+                spells={spellData.data}
+                value={wyrmChoice}
+                onChange={setWyrmChoice}
+              />
             )}
           </Stack>
         </StaticSurface>

@@ -1,7 +1,13 @@
 import type { Character, SkillType } from '@/features/characters/types';
 import { PROPS, type SimulationResult, type UnitInput } from './engine.ts';
-import { resolveCharacter, SKILL_TYPES } from './loadout.ts';
-import type { BattleTables } from './tables.ts';
+import {
+  resolveCharacter,
+  resolveWyrm,
+  SKILL_TYPES,
+  WYRM_SKILL_TYPE,
+  type WyrmspellPick,
+} from './loadout.ts';
+import type { BattleTables, WyrmspellRow } from './tables.ts';
 
 export const TEAM_SIZE = 6;
 
@@ -15,6 +21,16 @@ export interface SharedStats {
   /** Attack speed bonus in percent. */
   attackSpeed: number;
 }
+
+/** The stat screen's stats, as inputs. */
+export const STAT_FIELDS: [keyof SharedStats, string][] = [
+  ['attack', 'Attack'],
+  ['hp', 'Max HP'],
+  ['armor', 'Armor'],
+  ['magicResist', 'Magic Resist'],
+  ['penetration', 'Penetration'],
+  ['attackSpeed', 'Attack speed (%)'],
+];
 
 export interface DummyStats {
   hp: number;
@@ -109,6 +125,152 @@ export function teamUnits(
   }));
 }
 
+/** Wyrmspell slots, `MythSkillSlot` 1-4. */
+export const WYRMSPELL_SLOTS = 4;
+
+/** The team's wyrm: its star, its stat screen's stats and its wyrmspells. */
+export interface WyrmSlot {
+  slug: string;
+  star: number;
+  stats: SharedStats;
+  spells: readonly WyrmspellPick[];
+}
+
+/**
+ * The wyrm's stats come from its own star, level and tier screens, which the
+ * data doesn't say how to add up, so they are inputs.
+ */
+export function wyrmUnit(tables: BattleTables, wyrm: WyrmSlot): UnitInput {
+  return {
+    id: wyrm.slug,
+    stats: sharedStatProps(wyrm.stats),
+    loadout: resolveWyrm(tables, wyrm.slug, wyrm.star, wyrm.spells),
+  };
+}
+
+/** Wyrms' slugs that have battle data. */
+export function simulatableWyrms(tables: BattleTables): Set<string> {
+  const slugs = new Set<string>();
+  for (const myth of tables.myths.values()) {
+    if (myth.slug) slugs.add(myth.slug);
+  }
+  return slugs;
+}
+
+/** Wyrmspell quality ids (`MythMagic.Quality`) and their names. */
+export const WYRMSPELL_QUALITIES: Record<number, string> = {
+  1: 'C',
+  2: 'N',
+  3: 'R',
+  4: 'SR',
+  5: 'SSR',
+  6: 'SSR+',
+  7: 'SSR EX',
+  8: 'UR',
+  9: 'UR+',
+};
+
+/** The wyrmspells a slot takes, by slug: those of its `MagicType`. */
+export function wyrmspellsForSlot(
+  tables: BattleTables,
+  slotId: number,
+): WyrmspellRow[] {
+  const type = tables.wyrmspellSlots.get(slotId)?.MagicType;
+  return [...tables.wyrmspells.values()].filter(
+    (spell) => spell.slug && spell.Type === type,
+  );
+}
+
+/** The stars (1-36) a wyrmspell of a quality reaches. */
+export function wyrmspellStars(
+  tables: BattleTables,
+  quality: number,
+): number[] {
+  return [...tables.wyrmspellStars.values()]
+    .filter((row) => row.Quality <= quality)
+    .map((row) => row.id)
+    .sort((a, b) => a - b);
+}
+
+/** A wyrmspell slot's pick; `quality` and `star` are null for the highest. */
+export interface SpellChoice {
+  slug: string | null;
+  quality: number | null;
+  star: number | null;
+}
+
+export interface WyrmChoice {
+  slug: string | null;
+  /** Null for its highest star. */
+  star: number | null;
+  stats: SharedStats;
+  spells: SpellChoice[];
+}
+
+const highest = (values: readonly number[]) =>
+  values[values.length - 1] ?? null;
+
+/** The qualities a wyrmspell has a skill at, lowest first. */
+export function spellQualities(tables: BattleTables, slug: string): number[] {
+  const row = [...tables.wyrmspells.values()].find((r) => r.slug === slug);
+  return (row?.Quality ?? []).filter((q) => (row?.Skill[q - 1] ?? 0) > 0);
+}
+
+/** A slot's quality and star as they run: its pick, or the highest. */
+export function resolveSpell(
+  tables: BattleTables,
+  choice: SpellChoice,
+): { quality: number; star: number } | null {
+  if (!choice.slug) return null;
+  const qualities = spellQualities(tables, choice.slug);
+  const quality =
+    choice.quality != null && qualities.includes(choice.quality)
+      ? choice.quality
+      : highest(qualities);
+  if (quality == null) return null;
+  const stars = wyrmspellStars(tables, quality);
+  const star =
+    choice.star != null && stars.includes(choice.star)
+      ? choice.star
+      : highest(stars);
+  return star == null ? null : { quality, star };
+}
+
+/** Names for a unit that isn't a character, as the wyrm. */
+export interface UnitNames {
+  name: string;
+  /** Labels of its battle skills, by id. */
+  skills: ReadonlyMap<number, string>;
+}
+
+/** Result labels for the wyrm: its skill, then each wyrmspell by name. */
+export function wyrmNames(
+  tables: BattleTables,
+  wyrm: WyrmSlot,
+  wyrmName: string,
+  skillName: string | undefined,
+  spellNames: ReadonlyMap<string, string>,
+): UnitNames {
+  const skills = new Map<number, string>();
+  for (const skill of resolveWyrm(tables, wyrm.slug, wyrm.star).skills) {
+    skills.set(
+      skill.battleSkillId,
+      skill.skillType === WYRM_SKILL_TYPE
+        ? `${skillName ?? 'Wyrm skill'} (Wyrm skill)`
+        : 'Basic Attack',
+    );
+  }
+  for (const pick of wyrm.spells) {
+    const spell = [...tables.wyrmspells.values()].find(
+      (row) => row.slug === pick.slug,
+    );
+    const id = spell?.Skill[pick.quality - 1];
+    if (id)
+      skills.set(id, `${spellNames.get(pick.slug) ?? pick.slug} (Wyrmspell)`);
+  }
+  return { name: wyrmName, skills };
+}
+
 const SKILL_TYPE_NAMES: Record<number, SkillType | 'Basic Attack' | 'Talent'> =
   {
     [SKILL_TYPES.generalAttack]: 'Basic Attack',
@@ -152,11 +314,13 @@ export function summarize(
   result: SimulationResult,
   tables: BattleTables,
   characters: ReadonlyMap<string, Character>,
+  others: ReadonlyMap<string, UnitNames> = new Map(),
 ): CharacterRow[] {
   const seconds = result.durationMs / 1000;
   return result.units
     .map((unit) => {
       const character = characters.get(unit.id);
+      const named = others.get(unit.id);
       const ids = new Set(
         [
           ...Object.keys(unit.damageBySkill),
@@ -166,17 +330,19 @@ export function summarize(
       const skills = [...ids]
         .map((id) => ({
           battleSkillId: id,
-          label: skillLabel(
-            character,
-            tables.battleSkills.get(id)?.Skill_Type ?? -1,
-          ),
+          label:
+            named?.skills.get(id) ??
+            skillLabel(
+              character,
+              tables.battleSkills.get(id)?.Skill_Type ?? -1,
+            ),
           damage: unit.damageBySkill[id] ?? 0,
           casts: unit.castsBySkill[id] ?? 0,
         }))
         .sort((a, b) => b.damage - a.damage || b.casts - a.casts);
       return {
         slug: unit.id,
-        name: character?.name ?? unit.id,
+        name: character?.name ?? named?.name ?? unit.id,
         damage: unit.damage,
         dps: seconds > 0 ? unit.damage / seconds : 0,
         share: result.totalDamage > 0 ? unit.damage / result.totalDamage : 0,

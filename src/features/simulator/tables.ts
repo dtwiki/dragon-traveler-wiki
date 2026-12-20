@@ -17,6 +17,56 @@ export interface HeroRow {
   JobRangeType: number;
 }
 
+/** A wyrm (m.db `Myths`): its basic attack, attack speed and factions. */
+export interface MythRow {
+  id: number;
+  slug: string | null;
+  AtkSpd: number;
+  GeneralAttack: number[];
+  JobDepartment: number[];
+  JobRangeType: number;
+  /** The `BaseMyth` of its `MythsSkill` rows. */
+  MythSkill: number;
+}
+
+/** A wyrm's battle skills from a star on (`Skill_Type` 6). */
+export interface MythSkillRow {
+  id: number;
+  BaseMyth: number;
+  Star: number;
+  Skill: number[];
+  TalentSkill: number;
+}
+
+/** A wyrmspell (m.db `MythMagic`): a battle skill per quality. */
+export interface WyrmspellRow {
+  id: number;
+  slug: string | null;
+  /** Which kind of wyrmspell slot it goes in (`MythSkillSlot.MagicType`). */
+  Type: number;
+  /** The qualities it comes in; its skill at quality `q` is `Skill[q - 1]`. */
+  Quality: number[];
+  Skill: number[];
+}
+
+/**
+ * A wyrmspell star (1-36) and the skill level it gives; a spell reaches the
+ * stars whose `Quality` is at most its own (an SSR spell 30, a UR+ one 36).
+ */
+export interface WyrmspellStarRow {
+  id: number;
+  Quality: number;
+  SkillLevel: number;
+}
+
+/** A wyrmspell slot, which takes wyrmspells of its `MagicType`. */
+export interface WyrmspellSlotRow {
+  id: number;
+  MagicType: number;
+  /** The wyrm level that opens it. */
+  SlotUnlockLevel: number;
+}
+
 /** A summoned unit (m.db `Minion`), created by action type 9. */
 export interface MinionRow {
   id: number;
@@ -336,6 +386,11 @@ export const BATTLE_TABLE_FILES = {
   moves: 'universal-move.json',
   attackStates: 'universal-attack-state.json',
   transformations: 'universal-transformation.json',
+  myths: 'myths.json',
+  mythSkills: 'myths-skill.json',
+  wyrmspells: 'myth-magic.json',
+  wyrmspellStars: 'myth-magic-star.json',
+  wyrmspellSlots: 'myth-skill-slot.json',
 } as const;
 
 export type BattleTableName = keyof typeof BATTLE_TABLE_FILES;
@@ -368,6 +423,11 @@ interface RowTypes {
   moves: MoveRow;
   attackStates: AttackStateRow;
   transformations: TransformationRow;
+  myths: MythRow;
+  mythSkills: MythSkillRow;
+  wyrmspells: WyrmspellRow;
+  wyrmspellStars: WyrmspellStarRow;
+  wyrmspellSlots: WyrmspellSlotRow;
 }
 
 export type BattleTables = {
@@ -425,6 +485,11 @@ export function indexBattleTables(raw: RawBattleTables): BattleTables {
     moves: index('moves', raw.moves),
     attackStates: index('attackStates', raw.attackStates),
     transformations: index('transformations', raw.transformations),
+    myths: index('myths', raw.myths),
+    mythSkills: index('mythSkills', raw.mythSkills),
+    wyrmspells: index('wyrmspells', raw.wyrmspells),
+    wyrmspellStars: index('wyrmspellStars', raw.wyrmspellStars),
+    wyrmspellSlots: index('wyrmspellSlots', raw.wyrmspellSlots),
   };
 }
 

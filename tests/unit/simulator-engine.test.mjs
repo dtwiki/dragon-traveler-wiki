@@ -5,7 +5,9 @@ import {
   MAX_SKILL_LEVEL,
   maxSkillLevels,
   resolveCharacter,
+  resolveWyrm,
   SKILL_TYPES,
+  WYRM_SKILL_TYPE,
 } from '../../src/features/simulator/loadout.ts';
 import {
   indexBattleTables,
@@ -135,6 +137,11 @@ function baseTables() {
     moves: [],
     attackStates: [],
     transformations: [],
+    myths: [],
+    mythSkills: [],
+    wyrmspells: [],
+    wyrmspellStars: [],
+    wyrmspellSlots: [],
   };
 }
 
@@ -659,6 +666,11 @@ test('tables load by path and reject repeated ids or non-row data', async () => 
     'universal-move.json': raw.moves,
     'universal-attack-state.json': raw.attackStates,
     'universal-transformation.json': raw.transformations,
+    'myths.json': raw.myths,
+    'myths-skill.json': raw.mythSkills,
+    'myth-magic.json': raw.wyrmspells,
+    'myth-magic-star.json': raw.wyrmspellStars,
+    'myth-skill-slot.json': raw.wyrmspellSlots,
   };
   const requested = [];
   const tables = await loadBattleTables(async (path) => {
@@ -2184,5 +2196,149 @@ test('a transformation with nothing in it ends the form the unit is in', () => {
     [2500, 500],
     [3500, 400],
   ]);
+  assert.deepEqual(result.errors, []);
+});
+
+const OVERDRIVE = 3;
+
+/**
+ * The hero casts an Overdrive (500 damage) every second; its wyrm's Overdrive
+ * (7 damage) costs `cost` Wyrm Energy and is ready from `readyAt` ms.
+ */
+function withWyrm(cost, readyAt) {
+  const raw = baseTables();
+  raw.heroSkills[0].Skill = [102];
+  raw.battleSkills.push(
+    {
+      id: 102,
+      Skill_Type: SKILL_TYPES.overdrive,
+      askill_id: [12],
+      pskill_id: [],
+      ultraskill_id: -1,
+    },
+    {
+      id: 103,
+      Skill_Type: WYRM_SKILL_TYPE,
+      askill_id: [13],
+      pskill_id: [],
+      ultraskill_id: -1,
+    },
+  );
+  raw.activeSkills.push(
+    activeSkill(12, {
+      skill_type: OVERDRIVE,
+      cd_duration: [1000],
+      priority: 5,
+      step_list: [20],
+    }),
+    activeSkill(13, {
+      skill_type: OVERDRIVE,
+      cd_begin: [readyAt],
+      cost,
+      cost_type: 8,
+      step_list: [22],
+    }),
+  );
+  raw.activeSkillItems.push({
+    id: 22,
+    duration: 100,
+    conditions: '',
+    askill_factor_id: [34],
+  });
+  raw.activeSkillFactors.push(
+    { ...raw.activeSkillFactors[0], id: 34, action: [44] },
+    // As in the data: +1 Wyrm Energy to the allied wyrms (filter 31).
+    { ...raw.activeSkillFactors[0], id: 1, action: [100], select_target: 13 },
+  );
+  raw.actions.push(
+    action(44, { action_param: '7', other_param: 1 }),
+    action(100, { action_param: '1', action_param_id: 8 }),
+  );
+  raw.selectTargets.push({ id: 13, source: 11, select_num: 99, filter: 31 });
+  raw.filters.push({ id: 31, iff: '1,2', type_id: '2', prop_func: '' });
+  raw.myths.push({
+    id: 9,
+    slug: 'wyrm_w',
+    AtkSpd: 1,
+    GeneralAttack: [],
+    JobDepartment: [],
+    JobRangeType: 2,
+    MythSkill: 90,
+  });
+  raw.mythSkills.push({
+    id: 901,
+    BaseMyth: 90,
+    Star: 1,
+    Skill: [],
+    TalentSkill: 103,
+  });
+  return raw;
+}
+
+function runWithWyrm(raw, durationMs) {
+  const tables = indexBattleTables(raw);
+  const loadout = resolveCharacter(tables, 'hero_ssr', 1, maxSkillLevels());
+  return simulate(tables, [{ id: 'hero', stats: HERO_STATS, loadout }], DUMMY, {
+    durationMs,
+    wyrm: {
+      id: 'wyrm',
+      stats: HERO_STATS,
+      loadout: resolveWyrm(tables, 'wyrm_w', 1),
+    },
+  });
+}
+
+test("a wyrm's Overdrive runs on Wyrm Energy from its allies' Overdrives", () => {
+  // Overdrives at 0, 1000, 2000 and 3000 give 4 energy: two casts of 2.
+  const result = runWithWyrm(withWyrm(2, 0), 3999);
+  const wyrm = result.units.find((unit) => unit.id === 'wyrm');
+  assert.deepEqual(wyrm.castsBySkill, { 103: 2 });
+  assert.equal(wyrm.damage, 14);
+  assert.deepEqual(result.units[0].castsBySkill, { 102: 4 });
+  assert.deepEqual(result.unsupported, {});
+  assert.deepEqual(result.errors, []);
+});
+
+test('Wyrm Energy stops at 5', () => {
+  // Ten Overdrives by 9000, but the wyrm holds 5 when its Overdrive is ready
+  // at 6000: one cast of 5, and the three after it don't pay for another.
+  const result = runWithWyrm(withWyrm(5, 6000), 9500);
+  const wyrm = result.units.find((unit) => unit.id === 'wyrm');
+  assert.deepEqual(wyrm.castsBySkill, { 103: 1 });
+  assert.deepEqual(result.errors, []);
+});
+
+test("a granted skill's passives run for the rest of the fight, for the granter", () => {
+  const raw = withPassives(
+    baseTables(),
+    [passive(60, { trigger_event: 4, pskill_factor: [70] })],
+    [passiveFactor(70, [46], 1)],
+    [action(46, { action_type: 20, action_param_id: 200 })],
+  );
+  raw.battleSkills.push({
+    id: 200,
+    Skill_Type: 0,
+    askill_id: [],
+    pskill_id: [67],
+    ultraskill_id: -1,
+  });
+  raw.passiveSkills.push(
+    passive(67, { trigger_event: 24, timer: 1000, pskill_factor: [73] }),
+  );
+  raw.passiveSkillFactors.push({
+    ...passiveFactor(73, [44]),
+    select_target: 51,
+    select_target_point: 0,
+  });
+  raw.actions.push(hitAction(44, '13'));
+  raw.selectTargets.push({ id: 51, source: 10, select_num: 1 });
+  const result = run(raw);
+  assert.deepEqual(
+    result.hits.filter((hit) => hit.damage === 13).map((hit) => hit.time),
+    [1000],
+  );
+  // Counted under the skill that granted it: the general attack's.
+  assert.equal(result.units[0].damageBySkill[100], 3 * 500 + 13);
+  assert.deepEqual(result.unsupported, {});
   assert.deepEqual(result.errors, []);
 });
