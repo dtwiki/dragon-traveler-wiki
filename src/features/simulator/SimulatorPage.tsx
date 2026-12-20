@@ -32,10 +32,13 @@ import {
 } from '@/features/characters/utils/character-route';
 import {
   decodeSetup,
+  encodeSetup,
   SETUP_PARAM,
   teamSetup,
+  type SetupSettings,
   type SimulatorSetup,
 } from '@/features/simulator/setup-url';
+import { useClipboard } from '@mantine/hooks';
 import { useSearchParams } from 'react-router';
 import {
   DEFAULT_SYSTEM_SETTINGS,
@@ -121,11 +124,13 @@ import {
   Text,
   Title,
 } from '@mantine/core';
-import { useContext, useMemo, useState } from 'react';
+import { useContext, useEffect, useMemo, useState } from 'react';
 
 const GRID_COLUMNS = 3;
 import {
+  IoCheckmark,
   IoFlaskOutline,
+  IoLinkOutline,
   IoPeople,
   IoPlay,
   IoSettingsOutline,
@@ -148,6 +153,7 @@ const GRADE_NAMES = ['Ⅰ', 'Ⅱ', 'Ⅲ', 'Ⅳ', 'Ⅴ'];
 
 const DEFAULT_DURATION_SECONDS = 60;
 const MAX_DURATION_SECONDS = 600;
+const DEFAULT_CRIT_DAMAGE = 150;
 
 const DUMMY_FIELDS: [keyof DummyStats, string][] = [
   ['hp', 'Max HP'],
@@ -188,7 +194,7 @@ export default function SimulatorPage() {
   const [slots, setSlots] = useState<Slot[]>(() =>
     Array.from({ length: GRID_SIZE }, () => EMPTY_SLOT),
   );
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   /** A setup from the link or a saved team, placed once the data is in. */
   const [pendingSetup, setPendingSetup] = useState<SimulatorSetup | null>(
     () => {
@@ -237,7 +243,7 @@ export default function SimulatorPage() {
     DEFAULT_DURATION_SECONDS,
   );
   const [critChance, setCritChance] = useState(0);
-  const [critDamage, setCritDamage] = useState(150);
+  const [critDamage, setCritDamage] = useState(DEFAULT_CRIT_DAMAGE);
   const [result, setResult] = useState<SimulationResult | null>(null);
   /** A run kept to compare later runs with. */
   const [pinned, setPinned] = useState<{
@@ -546,6 +552,113 @@ export default function SimulatorPage() {
     charactersLoading ||
     bonusSources.some((source) => source.loading);
 
+  const applySettings = (settings: SetupSettings) => {
+    if (settings.statsMode) setStatsMode(settings.statsMode);
+    if (settings.stats) setStats(settings.stats);
+    if (settings.level) setLevelChoice(settings.level);
+    if (settings.gear) setGearChoice(settings.gear);
+    if (settings.relic) setRelicChoice(settings.relic);
+    if (settings.systems)
+      setSystemSettings({ ...DEFAULT_SYSTEM_SETTINGS, ...settings.systems });
+    if (settings.dummy) setDummy(settings.dummy);
+    if (settings.skillLevel != null)
+      setSkillLevel(clamp(Math.round(settings.skillLevel), 1, MAX_SKILL_LEVEL));
+    if (settings.durationSeconds != null)
+      setDurationSeconds(
+        clamp(settings.durationSeconds, 1, MAX_DURATION_SECONDS),
+      );
+    if (settings.critChance != null)
+      setCritChance(Math.min(100, settings.critChance));
+    if (settings.critDamage != null)
+      setCritDamage(Math.max(100, settings.critDamage));
+  };
+
+  /** The page as a setup, writing only what differs from its defaults. */
+  const currentSetup = (): SimulatorSetup => {
+    const same = (a: unknown, b: unknown) =>
+      JSON.stringify(a) === JSON.stringify(b);
+    const systems = Object.fromEntries(
+      Object.entries(systemSettings).filter(
+        ([key, value]) =>
+          !same(value, DEFAULT_SYSTEM_SETTINGS[key as keyof SystemSettings]),
+      ),
+    );
+    const settings: SetupSettings = {
+      ...(statsMode !== 'preset' ? { statsMode } : {}),
+      ...(!same(stats, DEFAULT_SHARED_STATS) ? { stats } : {}),
+      ...(levelChoice ? { level: levelChoice } : {}),
+      ...(gearChoice ? { gear: gearChoice } : {}),
+      ...(relicChoice ? { relic: relicChoice } : {}),
+      ...(Object.keys(systems).length > 0 ? { systems } : {}),
+      ...(!same(dummy, DEFAULT_DUMMY_STATS) ? { dummy } : {}),
+      ...(skillLevel !== MAX_SKILL_LEVEL ? { skillLevel } : {}),
+      ...(durationSeconds !== DEFAULT_DURATION_SECONDS
+        ? { durationSeconds }
+        : {}),
+      ...(critChance !== 0 ? { critChance } : {}),
+      ...(critDamage !== DEFAULT_CRIT_DAMAGE ? { critDamage } : {}),
+    };
+    const spells = wyrmChoice.spells.map((spell) =>
+      spell.slug
+        ? {
+            slug: spell.slug,
+            ...(spell.quality != null ? { quality: spell.quality } : {}),
+            ...(spell.star != null ? { star: spell.star } : {}),
+          }
+        : null,
+    );
+    return {
+      members: slots.flatMap((slot, cell) =>
+        slot.slug
+          ? [
+              {
+                slug: slot.slug,
+                cell,
+                ...(slot.star != null ? { star: slot.star } : {}),
+                ...(slot.sets.length > 0 ? { sets: slot.sets } : {}),
+              },
+            ]
+          : [],
+      ),
+      ...(wyrmChoice.slug ? { wyrm: wyrmChoice.slug } : {}),
+      ...(wyrmChoice.slug && wyrmChoice.star != null
+        ? { wyrmStar: wyrmChoice.star }
+        : {}),
+      ...(wyrmChoice.slug && wyrmChoice.ownStats
+        ? { wyrmStats: wyrmChoice.stats }
+        : {}),
+      ...(spells.some(Boolean) ? { spells } : {}),
+      ...(Object.keys(settings).length > 0 ? { settings } : {}),
+    };
+  };
+  const setup = currentSetup();
+  const encodedSetup =
+    setup.members.length > 0 || setup.wyrm || setup.settings
+      ? encodeSetup(setup)
+      : null;
+  const linkedSetup = searchParams.get(SETUP_PARAM);
+  useEffect(() => {
+    // A link's setup is read once the data is in; writing before then would
+    // replace it with the empty page.
+    if (pendingSetup != null || encodedSetup === linkedSetup) return;
+    setSearchParams(
+      (params) => {
+        const next = new URLSearchParams(params);
+        if (encodedSetup) next.set(SETUP_PARAM, encodedSetup);
+        else next.delete(SETUP_PARAM);
+        return next;
+      },
+      { replace: true, preventScrollReset: true },
+    );
+  }, [encodedSetup, linkedSetup, pendingSetup, setSearchParams]);
+  const clipboard = useClipboard({ timeout: 2000 });
+  const shareLink = () => {
+    const url = new URL(window.location.href);
+    if (encodedSetup) url.searchParams.set(SETUP_PARAM, encodedSetup);
+    else url.searchParams.delete(SETUP_PARAM);
+    return url.toString();
+  };
+
   const setupReady =
     pendingSetup != null && !loading && tables != null && characters.length > 0;
   if (setupReady) {
@@ -554,6 +667,7 @@ export default function SimulatorPage() {
     const preferred = buildPreferredCharacterByNameMap(characters);
     const byIdentity = buildCharacterByIdentityMap(characters);
     const missing: string[] = [];
+    const memberBySlug = new Map<string, SimulatorSetup['members'][number]>();
     const placements = setup.members.flatMap((member) => {
       const character = resolveCharacterByNameAndQuality(
         member.slug,
@@ -565,6 +679,7 @@ export default function SimulatorPage() {
         missing.push(member.slug);
         return [];
       }
+      memberBySlug.set(character.slug, member);
       return [
         {
           key: character.slug,
@@ -579,7 +694,11 @@ export default function SimulatorPage() {
       GRID_COLUMNS,
     );
     setSlots(
-      placed.map((slug) => (slug ? { ...EMPTY_SLOT, slug } : EMPTY_SLOT)),
+      placed.map((slug) => {
+        if (!slug) return EMPTY_SLOT;
+        const member = memberBySlug.get(slug);
+        return { slug, star: member?.star ?? null, sets: member?.sets ?? [] };
+      }),
     );
     const wyrmKnown = wyrms.some((wyrm) => wyrm.slug === setup.wyrm);
     if (setup.wyrm && !wyrmKnown) missing.push(setup.wyrm);
@@ -589,20 +708,25 @@ export default function SimulatorPage() {
       ),
     );
     const spells = wyrmChoice.spells.map((_, index) => {
-      const slug = setup.spells?.[index] ?? null;
-      if (slug && !spellSlugs.has(slug)) missing.push(slug);
-      return {
-        slug: slug && spellSlugs.has(slug) ? slug : null,
-        quality: null,
-        star: null,
-      };
+      const spell = setup.spells?.[index] ?? null;
+      if (spell && !spellSlugs.has(spell.slug)) missing.push(spell.slug);
+      return spell && spellSlugs.has(spell.slug)
+        ? {
+            slug: spell.slug,
+            quality: spell.quality ?? null,
+            star: spell.star ?? null,
+          }
+        : { slug: null, quality: null, star: null };
     });
     setWyrmChoice((current) => ({
       ...current,
       slug: wyrmKnown ? (setup.wyrm ?? null) : null,
-      star: null,
+      star: setup.wyrmStar ?? null,
+      ownStats: setup.wyrmStats != null,
+      stats: setup.wyrmStats ?? current.stats,
       spells,
     }));
+    if (setup.settings) applySettings(setup.settings);
     setResult(null);
     const left = [...missing, ...dropped];
     setSetupNotice(
@@ -1044,7 +1168,9 @@ export default function SimulatorPage() {
                     min={100}
                     value={critDamage}
                     onChange={(value) =>
-                      setCritDamage(Math.max(100, numberValue(value, 150)))
+                      setCritDamage(
+                        Math.max(100, numberValue(value, DEFAULT_CRIT_DAMAGE)),
+                      )
                     }
                   />
                 </SimpleGrid>
@@ -1055,6 +1181,15 @@ export default function SimulatorPage() {
                     disabled={!tables || taken.size === 0}
                   >
                     Run simulation
+                  </Button>
+                  <Button
+                    variant="light"
+                    leftSection={
+                      clipboard.copied ? <IoCheckmark /> : <IoLinkOutline />
+                    }
+                    onClick={() => clipboard.copy(shareLink())}
+                  >
+                    {clipboard.copied ? 'Link copied' : 'Copy link'}
                   </Button>
                   {taken.size === 0 && !loading && (
                     <Text size="sm" c="dimmed">
