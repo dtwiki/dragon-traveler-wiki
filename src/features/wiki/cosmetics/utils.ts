@@ -109,11 +109,13 @@ export function compareCosmetics(
 
 export const CHAT_STICKER_KIND_ORDER: readonly ChatStickerKind[] = [
   'sticker',
+  'event',
   'emoji',
 ];
 
 export const CHAT_STICKER_KIND_LABEL: Record<ChatStickerKind, string> = {
   sticker: 'Stickers',
+  event: 'Event stickers',
   emoji: 'Emoji',
 };
 

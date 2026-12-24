@@ -81,9 +81,12 @@ export interface GuildEmblem extends CollectibleBase {
   valid_days?: number;
 }
 
-export type ChatStickerKind = 'sticker' | 'emoji';
+export type ChatStickerKind = 'sticker' | 'event' | 'emoji';
 
-/** A chat sticker or emoji. Emoji have no game text and are named by number. */
+/**
+ * A chat sticker or emoji. Event stickers are unlocked by a limited-time event
+ * item. Emoji have no game text and are named by number.
+ */
 export interface ChatSticker {
   slug: string;
   name: string;

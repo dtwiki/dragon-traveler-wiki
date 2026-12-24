@@ -120,12 +120,22 @@ test('filterChatStickers matches the name within the chosen kinds', () => {
     { slug: 'thumbs_up', name: 'Thumbs Up', kind: 'sticker', last_updated: 0 },
     { slug: 'sorrow', name: 'Sorrow', kind: 'sticker', last_updated: 0 },
     { slug: 'emoji_01', name: 'Emoji 1', kind: 'emoji', last_updated: 0 },
+    {
+      slug: 'zeus_cheerful',
+      name: 'Zeus - Cheerful',
+      kind: 'event',
+      last_updated: 0,
+    },
   ];
   const slugs = (items) => items.map((item) => item.slug);
   assert.deepEqual(slugs(filterChatStickers(stickers, '', [])), [
     'thumbs_up',
     'sorrow',
     'emoji_01',
+    'zeus_cheerful',
+  ]);
+  assert.deepEqual(slugs(filterChatStickers(stickers, '', ['event'])), [
+    'zeus_cheerful',
   ]);
   assert.deepEqual(slugs(filterChatStickers(stickers, ' thumbs ', [])), [
     'thumbs_up',
