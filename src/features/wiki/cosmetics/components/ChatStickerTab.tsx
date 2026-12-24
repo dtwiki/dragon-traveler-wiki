@@ -33,6 +33,7 @@ const KIND_LAYOUT: Record<
   { size: number; cols: Record<string, number> }
 > = {
   sticker: { size: 128, cols: { base: 2, xs: 3, sm: 4, md: 6 } },
+  event: { size: 128, cols: { base: 2, xs: 3, sm: 4, md: 6 } },
   emoji: { size: 64, cols: { base: 4, xs: 5, sm: 8, md: 10 } },
 };
 
