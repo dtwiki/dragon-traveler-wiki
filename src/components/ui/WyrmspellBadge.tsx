@@ -17,18 +17,21 @@ import { Link } from 'react-router';
 export interface WyrmspellBadgeProps {
   /** Wyrmspell slug (e.g. "agility_aura") — the canonical key in wyrmspells.json. */
   slug: string;
+  quantity?: number;
   size?: MantineSize;
 }
 
 export default function WyrmspellBadge({
   slug,
+  quantity,
   size = 'sm',
 }: WyrmspellBadgeProps) {
   const { data: wyrmspells } = useWyrmspells();
   const { data: statusEffects } = useStatusEffects();
 
   const wyrmspell = wyrmspells.find((entry) => entry.slug === slug);
-  const label = wyrmspell?.name ?? slug;
+  const name = wyrmspell?.name ?? slug;
+  const label = `${name}${quantity != null ? ` x${quantity.toLocaleString()}` : ''}`;
 
   const iconSrc = getWyrmspellIcon(slug, wyrmspell?.type);
   const color = wyrmspell ? WYRMSPELL_TYPE_COLOR[wyrmspell.type] : 'gray';
@@ -47,7 +50,7 @@ export default function WyrmspellBadge({
               {iconSrc && (
                 <SafeImage
                   src={iconSrc}
-                  alt={label}
+                  alt={name}
                   w={32}
                   h={32}
                   fit="contain"

@@ -11,13 +11,23 @@ export interface StoryTeam {
   enemies?: BattleEnemy[];
 }
 
+/** A stage reward that is not a resource; a treasure also names its artifact. */
+export interface StageItemReward {
+  artifact_slug?: string;
+  treasure_slug?: string;
+  wyrmspell_slug?: string;
+  quantity: number;
+}
+
+export type StageReward = BossReward | StageItemReward;
+
 export interface StoryStage {
   stage: number;
   required_power: number;
   server_day?: number;
   /** Slug of the lore-chapters.json stage played here. */
   story?: string;
-  rewards: BossReward[];
+  rewards: StageReward[];
   teams: StoryTeam[];
 }
 

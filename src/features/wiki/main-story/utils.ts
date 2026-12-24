@@ -1,5 +1,10 @@
 import type { LoreChapter } from '../lore/types.ts';
-import type { IdleDrop, MainStoryChapter, StoryStage } from './types.ts';
+import type {
+  IdleDrop,
+  MainStoryChapter,
+  StageReward,
+  StoryStage,
+} from './types.ts';
 
 export function mainStoryPath(slug: string): string {
   return `/main-story/${slug}`;
@@ -60,4 +65,27 @@ export function buildStoryStageMap(
     }
   }
   return stages;
+}
+
+export type StageRewardLink =
+  | { kind: 'resource'; slug: string }
+  | { kind: 'wyrmspell'; slug: string }
+  | { kind: 'treasure'; artifactSlug: string; treasureSlug: string };
+
+/** The entry a stage reward links to, or null for a shape this wiki does not know. */
+export function stageRewardLink(reward: StageReward): StageRewardLink | null {
+  if ('resource_slug' in reward) {
+    return { kind: 'resource', slug: reward.resource_slug };
+  }
+  if (reward.wyrmspell_slug) {
+    return { kind: 'wyrmspell', slug: reward.wyrmspell_slug };
+  }
+  if (reward.artifact_slug && reward.treasure_slug) {
+    return {
+      kind: 'treasure',
+      artifactSlug: reward.artifact_slug,
+      treasureSlug: reward.treasure_slug,
+    };
+  }
+  return null;
 }
