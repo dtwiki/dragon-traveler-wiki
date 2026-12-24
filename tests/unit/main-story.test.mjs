@@ -9,6 +9,7 @@ import {
   matchesChapterSearch,
   peakPower,
   stageLabel,
+  stageRewardLink,
 } from '../../src/features/wiki/main-story/utils.ts';
 
 const chapter = {
@@ -87,5 +88,32 @@ test('gearDropLabel shows quality and stars past zero', () => {
   assert.equal(
     gearDropLabel({ ...rates, gear_quality: 'SR', star: 2 }),
     'SR gear ★2',
+  );
+});
+
+test('stageRewardLink names the resource, wyrmspell or treasure a reward grants', () => {
+  assert.deepEqual(stageRewardLink({ resource_slug: 'gold', quantity: 600 }), {
+    kind: 'resource',
+    slug: 'gold',
+  });
+  assert.deepEqual(
+    stageRewardLink({ wyrmspell_slug: 'attack_aura', quantity: 1 }),
+    { kind: 'wyrmspell', slug: 'attack_aura' },
+  );
+  assert.deepEqual(
+    stageRewardLink({
+      artifact_slug: 'sisyphus_monolith',
+      treasure_slug: 'shackles_of_death',
+      quantity: 1,
+    }),
+    {
+      kind: 'treasure',
+      artifactSlug: 'sisyphus_monolith',
+      treasureSlug: 'shackles_of_death',
+    },
+  );
+  assert.equal(
+    stageRewardLink({ treasure_slug: 'shackles_of_death', quantity: 1 }),
+    null,
   );
 });

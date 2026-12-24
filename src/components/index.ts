@@ -27,6 +27,8 @@ export { default as PaginationControl } from './ui/PaginationControl';
 export { default as QualityIcon } from './ui/QualityIcon';
 export { default as ResourceBadge } from './ui/ResourceBadge';
 export type { ResourceBadgeProps } from './ui/ResourceBadge';
+export { default as TreasureBadge } from './ui/TreasureBadge';
+export type { TreasureBadgeProps } from './ui/TreasureBadge';
 export { default as SafeImage } from './ui/SafeImage';
 export { default as SafeVideo } from './ui/SafeVideo';
 export { default as SortableTh } from './ui/SortableTh';

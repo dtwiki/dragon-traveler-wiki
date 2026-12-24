@@ -12,6 +12,8 @@ import RegionBadges from '@/components/ui/RegionBadges';
 import TwOnlyNotice from '@/components/common/TwOnlyNotice';
 import QualityIcon from '@/components/ui/QualityIcon';
 import ResourceBadge from '@/components/ui/ResourceBadge';
+import TreasureBadge from '@/components/ui/TreasureBadge';
+import WyrmspellBadge from '@/components/ui/WyrmspellBadge';
 import { StaticSurface } from '@/components/ui/Surface';
 import { NO_WRAP } from '@/constants/styles';
 import { PAGE_WIDTH } from '@/constants/ui';
@@ -24,6 +26,7 @@ import {
 import type {
   IdleRewards,
   MainStoryChapter,
+  StageReward,
   StoryStage,
 } from '@/features/wiki/main-story/types';
 import {
@@ -32,6 +35,7 @@ import {
   gearDropLabel,
   hasLineups,
   mainStoryPath,
+  stageRewardLink,
   stageLabel,
 } from '@/features/wiki/main-story/utils';
 import { useAdjacentItems, useDarkMode, useGradientAccent } from '@/hooks';
@@ -156,12 +160,8 @@ function StageTable({
             </Table.Td>
             <Table.Td>
               <Group gap={4}>
-                {stage.rewards.map((reward) => (
-                  <ResourceBadge
-                    key={reward.resource_slug}
-                    slug={reward.resource_slug}
-                    quantity={reward.quantity}
-                  />
+                {stage.rewards.map((reward, index) => (
+                  <StageRewardBadge key={index} reward={reward} />
                 ))}
               </Group>
             </Table.Td>
@@ -170,6 +170,26 @@ function StageTable({
       </Table.Tbody>
     </DataTable>
   );
+}
+
+function StageRewardBadge({ reward }: { reward: StageReward }) {
+  const link = stageRewardLink(reward);
+  switch (link?.kind) {
+    case 'resource':
+      return <ResourceBadge slug={link.slug} quantity={reward.quantity} />;
+    case 'wyrmspell':
+      return <WyrmspellBadge slug={link.slug} quantity={reward.quantity} />;
+    case 'treasure':
+      return (
+        <TreasureBadge
+          artifactSlug={link.artifactSlug}
+          treasureSlug={link.treasureSlug}
+          quantity={reward.quantity}
+        />
+      );
+    default:
+      return null;
+  }
 }
 
 function IdleRewardsTable({ rewards }: { rewards: IdleRewards }) {
